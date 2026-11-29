@@ -305,44 +305,31 @@ func (r *AssetRepository) ListVerifications(ctx context.Context, scope []uuid.UU
 }
 
 func (r *AssetRepository) DrainAndPublish(ctx context.Context, batch int32, pub *eventbus.Publisher) (int, error) {
-	tx, err := r.db.Pool.Begin(ctx)
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	q := r.q.WithTx(tx)
-	rows, err := q.ClaimUnpublishedOutbox(ctx, batch)
-	if err != nil {
-		return 0, err
-	}
-	if len(rows) == 0 {
-		return 0, nil
-	}
-
-	published := 0
-	var pubErr error
-	for _, row := range rows {
-		env := eventbus.Envelope{
-			EventID: row.ID.String(), EventType: row.EventType, AggregateType: row.AggregateType,
-			AggregateID: row.AggregateID.String(), OccurredAt: row.CreatedAt.Time,
-			CorrelationID: row.CorrelationID.String(), OrganizationID: row.OrganizationID.String(),
-			SchemaVersion: "v1", Data: json.RawMessage(row.Payload),
+	return eventbus.DrainOutbox(ctx, r.db.Pool, pub, func(ctx context.Context, tx pgx.Tx) ([]eventbus.OutboxItem, error) {
+		q := r.q.WithTx(tx)
+		rows, err := q.ClaimUnpublishedOutbox(ctx, batch)
+		if err != nil {
+			return nil, err
 		}
-		if err := pub.Publish(ctx, env); err != nil {
-			pubErr = err
-			break
+		items := make([]eventbus.OutboxItem, len(rows))
+		for i, row := range rows {
+			items[i] = eventbus.OutboxItem{
+				Envelope: eventbus.Envelope{
+					EventID:        row.ID.String(),
+					EventType:      row.EventType,
+					AggregateType:  row.AggregateType,
+					AggregateID:    row.AggregateID.String(),
+					OccurredAt:     row.CreatedAt.Time,
+					CorrelationID:  row.CorrelationID.String(),
+					OrganizationID: row.OrganizationID.String(),
+					SchemaVersion:  "v1",
+					Data:           row.Payload,
+				},
+				Mark: func(ctx context.Context) error {
+					return q.MarkOutboxPublished(ctx, astdb.MarkOutboxPublishedParams{ID: row.ID, CreatedAt: row.CreatedAt})
+				},
+			}
 		}
-		if err := q.MarkOutboxPublished(ctx, astdb.MarkOutboxPublishedParams{ID: row.ID, CreatedAt: row.CreatedAt}); err != nil {
-			pubErr = err
-			break
-		}
-		published++
-	}
-	if published > 0 {
-		if err := tx.Commit(ctx); err != nil {
-			return 0, err
-		}
-	}
-	return published, pubErr
+		return items, nil
+	})
 }

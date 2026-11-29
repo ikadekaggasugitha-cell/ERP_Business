@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"math/big"
 	"strings"
 
@@ -235,53 +234,31 @@ func (r *TaxRepository) ListTxnWithCount(ctx context.Context, scope []uuid.UUID,
 
 // DrainAndPublish drains tax.outbox under FOR UPDATE SKIP LOCKED inside a tx.
 func (r *TaxRepository) DrainAndPublish(ctx context.Context, limit int32, pub *eventbus.Publisher) (int, error) {
-	tx, err := r.db.Pool.Begin(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("begin outbox drain: %w", err)
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_ = tx.Rollback(ctx)
+	return eventbus.DrainOutbox(ctx, r.db.Pool, pub, func(ctx context.Context, tx pgx.Tx) ([]eventbus.OutboxItem, error) {
+		q := r.q.WithTx(tx)
+		rows, err := q.DrainOutbox(ctx, limit)
+		if err != nil {
+			return nil, err
 		}
-	}()
-	q := r.q.WithTx(tx)
-	rows, err := q.DrainOutbox(ctx, limit)
-	if err != nil {
-		return 0, err
-	}
-	if len(rows) == 0 {
-		return 0, nil
-	}
-	published := 0
-	var pubErr error
-	for _, row := range rows {
-		env := eventbus.Envelope{
-			EventID:        row.ID.String(),
-			EventType:      row.EventType,
-			AggregateType:  row.AggregateType,
-			AggregateID:    row.AggregateID.String(),
-			OccurredAt:     row.CreatedAt.Time,
-			CorrelationID:  row.CorrelationID.String(),
-			OrganizationID: row.OrganizationID.String(),
-			SchemaVersion:  "v1",
-			Data:           json.RawMessage(row.Payload),
+		items := make([]eventbus.OutboxItem, len(rows))
+		for i, row := range rows {
+			items[i] = eventbus.OutboxItem{
+				Envelope: eventbus.Envelope{
+					EventID:        row.ID.String(),
+					EventType:      row.EventType,
+					AggregateType:  row.AggregateType,
+					AggregateID:    row.AggregateID.String(),
+					OccurredAt:     row.CreatedAt.Time,
+					CorrelationID:  row.CorrelationID.String(),
+					OrganizationID: row.OrganizationID.String(),
+					SchemaVersion:  "v1",
+					Data:           row.Payload,
+				},
+				Mark: func(ctx context.Context) error {
+					return q.MarkOutboxPublished(ctx, taxdb.MarkOutboxPublishedParams{ID: row.ID, CreatedAt: row.CreatedAt})
+				},
+			}
 		}
-		if e := pub.Publish(ctx, env); e != nil {
-			pubErr = e
-			break
-		}
-		if e := q.MarkOutboxPublished(ctx, taxdb.MarkOutboxPublishedParams{ID: row.ID, CreatedAt: row.CreatedAt}); e != nil {
-			pubErr = e
-			break
-		}
-		published++
-	}
-	if published > 0 {
-		if err := tx.Commit(ctx); err != nil {
-			return 0, fmt.Errorf("commit outbox drain: %w", err)
-		}
-		committed = true
-	}
-	return published, pubErr
+		return items, nil
+	})
 }

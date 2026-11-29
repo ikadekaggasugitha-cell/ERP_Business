@@ -1,0 +1,347 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"os"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
+)
+
+type orgSummary struct {
+	ID                 string  `json:"id"`
+	Code               string  `json:"code"`
+	Name               string  `json:"name"`
+	Type               string  `json:"type"`
+	ParentID           *string `json:"parentId"`
+	FunctionalCurrency string  `json:"functionalCurrency"`
+}
+
+type dynamicUserSession struct {
+	UserID        string
+	FullName      string
+	Email         string
+	Roles         []string
+	OrgScope      []string
+	ActiveOrg     orgSummary
+	Organizations []orgSummary
+}
+
+var devOrganizations = []orgSummary{
+	{
+		ID:                 defaultOrgID,
+		Code:               "HLD-01",
+		Name:               "PT Sinergi Investasi Properti (Head Office / Holding)",
+		Type:               "HOLDING",
+		ParentID:           nil,
+		FunctionalCurrency: "IDR",
+	},
+	{
+		ID:                 branchOrgID,
+		Code:               "SUB-PRO",
+		Name:               "PT Sinergi Properti Jakarta (Anak Perusahaan)",
+		Type:               "COMPANY",
+		ParentID:           strPtr(defaultOrgID),
+		FunctionalCurrency: "IDR",
+	},
+	{
+		ID:                 subLogOrgID,
+		Code:               "SUB-LOG",
+		Name:               "PT Sinergi Logistik Nusantara (Anak Perusahaan)",
+		Type:               "COMPANY",
+		ParentID:           strPtr(defaultOrgID),
+		FunctionalCurrency: "IDR",
+	},
+	{
+		ID:                 brcJktOrgID,
+		Code:               "BRC-JKT",
+		Name:               "Cabang Jakarta Selatan (Branch)",
+		Type:               "BRANCH",
+		ParentID:           strPtr(branchOrgID),
+		FunctionalCurrency: "IDR",
+	},
+}
+
+var internalHTTPClient = &http.Client{Timeout: 1500 * time.Millisecond}
+
+func doInternalGET(ctx context.Context, rawURL string, scopeHeader string, secret []byte, dst any) bool {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("X-Organization-Id", scopeHeader)
+	req.Header.Set("X-Org-Scope", scopeHeader)
+	req.Header.Set("X-User-Id", defaultUID)
+	req.Header.Set("X-Roles", "SYSTEM_ADMIN")
+	req.Header.Set("X-Admin-Tier", "0")
+	req.Header.Set("X-Permissions", "user:read,security:read,org:read")
+	httpx.SignGatewayRequest(req, secret)
+	resp, err := internalHTTPClient.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	return json.NewDecoder(resp.Body).Decode(dst) == nil
+}
+
+// resolveDynamicUser looks up a newly provisioned user from user-service, resolves role codes
+// from security-service, and expands org subtrees via org-service so admin-created users can log in immediately.
+func resolveDynamicUser(ctx context.Context, username string, secret []byte, requestedOrgID string) (dynamicUserSession, bool) {
+	userSvcURL := strings.TrimRight(strings.TrimSpace(os.Getenv("USER_SERVICE_URL")), "/")
+	if userSvcURL == "" {
+		return dynamicUserSession{}, false
+	}
+	lookupScope := strings.Join([]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID}, ",")
+	if _, err := uuid.Parse(strings.TrimSpace(requestedOrgID)); err == nil && requestedOrgID != systemOrgID {
+		lookupScope = requestedOrgID + "," + lookupScope
+	}
+	var uResp struct {
+		ID                    string  `json:"id"`
+		OrganizationID        string  `json:"organizationId"`
+		Username              string  `json:"username"`
+		Email                 string  `json:"email"`
+		FullName              string  `json:"fullName"`
+		Status                string  `json:"status"`
+		DefaultOrganizationID *string `json:"defaultOrganizationId"`
+		Roles                 []struct {
+			OrganizationRefID string `json:"organizationRefId"`
+			RoleID            string `json:"roleId"`
+		} `json:"roles"`
+	}
+	if !doInternalGET(ctx, userSvcURL+"/users/lookup?username="+url.QueryEscape(username), lookupScope, secret, &uResp) {
+		return dynamicUserSession{}, false
+	}
+	if uResp.ID == "" || !strings.EqualFold(uResp.Status, "Active") {
+		return dynamicUserSession{}, false
+	}
+
+	// Resolve role UUIDs -> role codes via security-service.
+	roleCodeByID := map[string]string{}
+	if secURL := strings.TrimRight(strings.TrimSpace(os.Getenv("SECURITY_SERVICE_URL")), "/"); secURL != "" {
+		var rList struct {
+			Data []struct {
+				ID   string `json:"id"`
+				Code string `json:"code"`
+			} `json:"data"`
+		}
+		if doInternalGET(ctx, secURL+"/roles?size=100", lookupScope+","+systemOrgID, secret, &rList) {
+			for _, r := range rList.Data {
+				roleCodeByID[r.ID] = r.Code
+			}
+		}
+	}
+
+	var roles []string
+	var assignedOrgs []string
+	for _, a := range uResp.Roles {
+		if a.OrganizationRefID != "" && !slices.Contains(assignedOrgs, a.OrganizationRefID) {
+			assignedOrgs = append(assignedOrgs, a.OrganizationRefID)
+		}
+		if code, ok := roleCodeByID[a.RoleID]; ok && code != "" && !slices.Contains(roles, code) {
+			roles = append(roles, code)
+		}
+	}
+	if len(roles) == 0 {
+		roles = []string{"VIEWER"}
+	}
+	if len(assignedOrgs) == 0 {
+		if uResp.DefaultOrganizationID != nil && *uResp.DefaultOrganizationID != "" {
+			assignedOrgs = append(assignedOrgs, *uResp.DefaultOrganizationID)
+		} else if uResp.OrganizationID != "" {
+			assignedOrgs = append(assignedOrgs, uResp.OrganizationID)
+		}
+	}
+
+	// Expand subtrees via org-service for tiered admins (HOLDING_ADMIN / SUBSIDIARY_ADMIN / BRANCH_ADMIN).
+	orgScope := slices.Clone(assignedOrgs)
+	orgSvcURL := strings.TrimRight(strings.TrimSpace(os.Getenv("ORG_SERVICE_URL")), "/")
+	if orgSvcURL != "" && httpx.AdminTierForRoles(roles) <= httpx.AdminTierBranch {
+		for _, oid := range assignedOrgs {
+			var descResp struct {
+				DescendantIDs []string `json:"descendantIds"`
+			}
+			if doInternalGET(ctx, orgSvcURL+"/organizations/"+oid+"/descendants", lookupScope, secret, &descResp) {
+				for _, did := range descResp.DescendantIDs {
+					if did != "" && did != systemOrgID && !slices.Contains(orgScope, did) {
+						orgScope = append(orgScope, did)
+					}
+				}
+			}
+		}
+	}
+
+	// Build visible organization summaries from org-service (fallback to devOrganizations).
+	var visibleOrgs []orgSummary
+	if orgSvcURL != "" && len(orgScope) > 0 {
+		var oList struct {
+			Data []struct {
+				ID       string  `json:"id"`
+				Code     string  `json:"code"`
+				Name     string  `json:"name"`
+				ParentID *string `json:"parentId"`
+			} `json:"data"`
+		}
+		if doInternalGET(ctx, orgSvcURL+"/organizations?size=100", strings.Join(orgScope, ","), secret, &oList) {
+			for _, o := range oList.Data {
+				if slices.Contains(orgScope, o.ID) {
+					visibleOrgs = append(visibleOrgs, orgSummary{
+						ID: o.ID, Code: o.Code, Name: o.Name, Type: "COMPANY", ParentID: o.ParentID, FunctionalCurrency: "IDR",
+					})
+				}
+			}
+		}
+	}
+	if len(visibleOrgs) == 0 {
+		visibleOrgs = filterOrgsForScope(orgScope, roles)
+	}
+
+	activeID := ""
+	if uResp.DefaultOrganizationID != nil && slices.Contains(orgScope, *uResp.DefaultOrganizationID) {
+		activeID = *uResp.DefaultOrganizationID
+	} else if len(orgScope) > 0 {
+		activeID = orgScope[0]
+	}
+	activeOrg := resolveOrg(activeID, "")
+	for _, o := range visibleOrgs {
+		if o.ID == activeID {
+			activeOrg = o
+			break
+		}
+	}
+	return dynamicUserSession{
+		UserID:        uResp.ID,
+		FullName:      uResp.FullName,
+		Email:         uResp.Email,
+		Roles:         roles,
+		OrgScope:      orgScope,
+		ActiveOrg:     activeOrg,
+		Organizations: visibleOrgs,
+	}, true
+}
+
+func resolveDevPersona(username string, requested orgSummary) (roles []string, orgScope []string, defaultOrg orgSummary, fullName string) {
+	u := strings.ToLower(strings.TrimSpace(username))
+	switch u {
+	case "admin.finance", "admin.system":
+		return []string{"SYSTEM_ADMIN", "HOLDING_ADMIN", "FINANCE_MANAGER", "ACCOUNTANT"},
+			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
+			devOrganizations[0],
+			"Chief Financial Officer (Head Office)"
+	case "admin.ho":
+		return []string{"HOLDING_ADMIN", "FINANCE_MANAGER"},
+			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
+			devOrganizations[0],
+			"Admin Utama Head Office (Holding)"
+	case "admin.properti", "admin.sub":
+		return []string{"SUBSIDIARY_ADMIN"},
+			[]string{branchOrgID, brcJktOrgID},
+			devOrganizations[1],
+			"Admin Anak Perusahaan (Properti)"
+	case "admin.logistik":
+		return []string{"SUBSIDIARY_ADMIN"},
+			[]string{subLogOrgID},
+			devOrganizations[2],
+			"Admin Anak Perusahaan (Logistik)"
+	case "admin.cabang", "admin.jkt":
+		return []string{"BRANCH_ADMIN"},
+			[]string{brcJktOrgID},
+			devOrganizations[3],
+			"Admin Cabang Jakarta Selatan"
+	case "finance.mgr":
+		return []string{"FINANCE_MANAGER"},
+			[]string{defaultOrgID, branchOrgID},
+			devOrganizations[0],
+			"Kepala Divisi Finance & Accounting"
+	case "tax.treasury":
+		return []string{"TAX_TREASURY_OFFICER"},
+			[]string{defaultOrgID},
+			devOrganizations[0],
+			"Tax & Treasury Officer"
+	case "procurement.mgr":
+		return []string{"PROCUREMENT_MANAGER"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Kepala Divisi Procurement"
+	case "warehouse.mgr":
+		return []string{"WAREHOUSE_MANAGER"},
+			[]string{subLogOrgID},
+			devOrganizations[2],
+			"Kepala Divisi Warehouse & Logistik"
+	case "sales.mgr":
+		return []string{"SALES_MANAGER"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Kepala Divisi Sales & CRM"
+	case "ops.mgr":
+		return []string{"OPERATIONS_MANAGER"},
+			[]string{branchOrgID, brcJktOrgID},
+			devOrganizations[1],
+			"Kepala Divisi Operations & Proyek"
+	case "hr.mgr":
+		return []string{"HR_MANAGER"},
+			[]string{defaultOrgID},
+			devOrganizations[0],
+			"Kepala Divisi HR & Payroll"
+	case "auditor.it", "auditor.internal":
+		return []string{"AUDITOR"},
+			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
+			devOrganizations[0],
+			"Internal Auditor & IT Governance"
+	default:
+		return []string{"ACCOUNTANT"},
+			[]string{requested.ID},
+			requested,
+			username
+	}
+}
+
+func filterOrgsForScope(orgScope, roles []string) []orgSummary {
+	if slices.Contains(roles, "SYSTEM_ADMIN") {
+		return devOrganizations
+	}
+	out := make([]orgSummary, 0, len(orgScope))
+	for _, o := range devOrganizations {
+		if slices.Contains(orgScope, o.ID) {
+			out = append(out, o)
+		}
+	}
+	if len(out) == 0 {
+		return []orgSummary{devOrganizations[0]}
+	}
+	return out
+}
+
+func resolveOrg(orgID, orgCode string) orgSummary {
+	for _, o := range devOrganizations {
+		if orgID != "" && strings.EqualFold(o.ID, orgID) {
+			return o
+		}
+		if orgCode != "" && strings.EqualFold(o.Code, orgCode) {
+			return o
+		}
+	}
+	if _, err := uuid.Parse(orgID); err == nil && orgID != systemOrgID {
+		code := orgCode
+		if code == "" {
+			code = "CUSTOM"
+		}
+		return orgSummary{
+			ID:                 orgID,
+			Code:               code,
+			Name:               "Organization " + code,
+			Type:               "COMPANY",
+			FunctionalCurrency: "IDR",
+		}
+	}
+	return devOrganizations[0]
+}

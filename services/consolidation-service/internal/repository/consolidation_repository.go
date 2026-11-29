@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"math/big"
 
 	"github.com/google/uuid"
@@ -363,44 +362,31 @@ func (r *ConsolidationRepository) FinalizeRunAndEmit(ctx context.Context, scope 
 }
 
 func (r *ConsolidationRepository) DrainAndPublish(ctx context.Context, limit int32, pub *eventbus.Publisher) (int, error) {
-	tx, err := r.db.Pool.Begin(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("begin outbox drain: %w", err)
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_ = tx.Rollback(ctx)
+	return eventbus.DrainOutbox(ctx, r.db.Pool, pub, func(ctx context.Context, tx pgx.Tx) ([]eventbus.OutboxItem, error) {
+		q := r.q.WithTx(tx)
+		rows, err := q.DrainOutbox(ctx, limit)
+		if err != nil {
+			return nil, err
 		}
-	}()
-	q := r.q.WithTx(tx)
-	rows, err := q.DrainOutbox(ctx, limit)
-	if err != nil || len(rows) == 0 {
-		return 0, err
-	}
-	published := 0
-	var pubErr error
-	for _, row := range rows {
-		if e := pub.Publish(ctx, eventbus.Envelope{
-			EventID: row.ID.String(), EventType: row.EventType, AggregateType: row.AggregateType,
-			AggregateID: row.AggregateID.String(), OccurredAt: row.CreatedAt.Time,
-			CorrelationID: row.CorrelationID.String(), OrganizationID: row.OrganizationID.String(),
-			SchemaVersion: "v1", Data: json.RawMessage(row.Payload),
-		}); e != nil {
-			pubErr = e
-			break
+		items := make([]eventbus.OutboxItem, len(rows))
+		for i, row := range rows {
+			items[i] = eventbus.OutboxItem{
+				Envelope: eventbus.Envelope{
+					EventID:        row.ID.String(),
+					EventType:      row.EventType,
+					AggregateType:  row.AggregateType,
+					AggregateID:    row.AggregateID.String(),
+					OccurredAt:     row.CreatedAt.Time,
+					CorrelationID:  row.CorrelationID.String(),
+					OrganizationID: row.OrganizationID.String(),
+					SchemaVersion:  "v1",
+					Data:           row.Payload,
+				},
+				Mark: func(ctx context.Context) error {
+					return q.MarkOutboxPublished(ctx, consdb.MarkOutboxPublishedParams{ID: row.ID, CreatedAt: row.CreatedAt})
+				},
+			}
 		}
-		if e := q.MarkOutboxPublished(ctx, consdb.MarkOutboxPublishedParams{ID: row.ID, CreatedAt: row.CreatedAt}); e != nil {
-			pubErr = e
-			break
-		}
-		published++
-	}
-	if published > 0 {
-		if err := tx.Commit(ctx); err != nil {
-			return 0, fmt.Errorf("commit outbox drain: %w", err)
-		}
-		committed = true
-	}
-	return published, pubErr
+		return items, nil
+	})
 }
