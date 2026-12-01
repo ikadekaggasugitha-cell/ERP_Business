@@ -8,7 +8,11 @@ import (
 )
 
 // RunOutboxRelay polls drainStep on a fixed tick (and drains backlogs immediately)
-// until ctx is cancelled.
+// until ctx is cancelled. Implements adaptive backpressure: if drain returns >= batchSize,
+// adds a small sleep to prevent memory spike on large outbox.
+const minBackpressureSize = 50
+const backpressureSleep = 100 * time.Millisecond
+
 func RunOutboxRelay(ctx context.Context, service string, interval time.Duration, drainStep func(context.Context) (int, error)) {
 	if interval <= 0 {
 		interval = 300 * time.Millisecond
@@ -26,6 +30,14 @@ func RunOutboxRelay(ctx context.Context, service string, interval time.Duration,
 			}
 			if n == 0 || ctx.Err() != nil {
 				break
+			}
+			// Backpressure: if batch was full, sleep before next drain to allow Kafka to catch up.
+			if n >= minBackpressureSize {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(backpressureSleep):
+				}
 			}
 		}
 		select {

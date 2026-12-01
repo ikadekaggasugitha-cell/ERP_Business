@@ -2,7 +2,10 @@ import { useNavigate } from '@tanstack/react-router';
 import { Briefcase, ShieldCheck, BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
-import { filterNavByPortalAndPermission } from '../../lib/permissions';
+import {
+  filterNavByPortalAndPermission,
+  getAvailablePortals,
+} from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import type { PortalMode } from '../../types';
@@ -44,6 +47,12 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
   const navigate = useNavigate();
   const { portal, setPortal } = useUiStore();
   const { user } = useAuthStore();
+  const allowedPortals = getAvailablePortals(user);
+  const visiblePortals = PORTAL_META.filter((item) => allowedPortals.includes(item.id));
+
+  if (visiblePortals.length <= 1) {
+    return null;
+  }
 
   const handleSelect = (nextPortal: PortalMode) => {
     setPortal(nextPortal);
@@ -65,7 +74,7 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
         className
       )}
     >
-      {PORTAL_META.map((item) => {
+      {visiblePortals.map((item) => {
         const Icon = item.icon;
         const active = portal === item.id;
         return (

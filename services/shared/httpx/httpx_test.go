@@ -186,6 +186,24 @@ func TestRequirePermissionEnforceRBAC(t *testing.T) {
 	if err := RequirePermission(req, "gl.read"); err == nil {
 		t.Fatal("expected forbidden error when REQUIRE_RBAC=true and headers absent")
 	}
+
+	// Admin roles must NOT bypass explicit permission checks (SoD invariant).
+	var adminCanApprove, adminCanManageUsers bool
+	h := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		adminCanApprove = HasPermission(r.Context(), "gl.approve")
+		adminCanManageUsers = HasPermission(r.Context(), "user:write")
+		w.WriteHeader(http.StatusOK)
+	}))
+	adminReq := httptest.NewRequest(http.MethodPost, "/test", nil)
+	adminReq.Header.Set("X-Roles", "SYSTEM_ADMIN")
+	adminReq.Header.Set("X-Permissions", "user:write,security:write")
+	h.ServeHTTP(httptest.NewRecorder(), adminReq)
+	if adminCanApprove {
+		t.Fatal("SYSTEM_ADMIN without explicit gl.approve must NOT bypass HasPermission")
+	}
+	if !adminCanManageUsers {
+		t.Fatal("SYSTEM_ADMIN with explicit user:write must pass HasPermission")
+	}
 }
 
 func TestMetricsStatusWriterSupportsFlusherAndUnwrap(t *testing.T) {

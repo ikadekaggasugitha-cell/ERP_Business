@@ -3,6 +3,7 @@ package httpx
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -15,6 +16,7 @@ type Metrics struct {
 	service string
 	mu      sync.RWMutex
 	reqs    map[metricKey]*metricVal
+	overflowLogged bool // tracks if overflow warning has been logged once
 }
 
 type metricKey struct {
@@ -83,6 +85,11 @@ func (m *Metrics) Wrap(next http.Handler) http.Handler {
 		v, ok := m.reqs[k]
 		if !ok {
 			if len(m.reqs) >= maxMetricSeries {
+				// WARN on overflow (once per process) and route to _overflow bucket.
+				if !m.overflowLogged {
+					log.Printf("[metrics] cardinality limit %d reached, new series routed to _overflow", maxMetricSeries)
+					m.overflowLogged = true
+				}
 				k = metricKey{method: r.Method, path: "_overflow", status: strconv.Itoa(sw.status)}
 				v, ok = m.reqs[k]
 			}

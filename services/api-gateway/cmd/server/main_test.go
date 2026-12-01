@@ -105,14 +105,18 @@ func TestGatewayAuthAndHeaderForwarding(t *testing.T) {
 		"coa:read", "coa:write", "tax:read", "tax:write",
 		"currency:read", "currency:write", "treasury:read", "treasury:write",
 		"workflow:read", "workflow:write", "workflow:approve",
-		"inventory:read", "inventory:write", "procurement:read", "procurement:write",
-		"sales:read", "sales:write", "manufacturing:read", "manufacturing:write",
-		"hr:read", "hr:write", "payroll:read", "payroll:write",
+		"inventory:read", "procurement:read", "procurement:approve",
+		"sales:read", "manufacturing:read", "payroll:read", "payroll:write",
 		"masterdata:read", "masterdata:write", "org:read", "org:write",
 		"user:read", "user:write", "security:read", "security:write", "audit:read",
 	} {
 		if !strings.Contains(","+seenPerms+",", ","+wantPerm+",") {
 			t.Fatalf("expected X-Permissions to contain %q, got %q", wantPerm, seenPerms)
+		}
+	}
+	for _, forbiddenPerm := range []string{"inventory:write", "sales:write", "manufacturing:write", "hr:write"} {
+		if strings.Contains(","+seenPerms+",", ","+forbiddenPerm+",") {
+			t.Fatalf("admin.finance must not receive cross-division write %q: %q", forbiddenPerm, seenPerms)
 		}
 	}
 
@@ -208,9 +212,8 @@ func TestLoginAndRolePermissionsIncludeDotAndColonFormats(t *testing.T) {
 		"coa:read", "coa:write", "tax:read", "tax:write",
 		"currency:read", "currency:write", "treasury:read", "treasury:write",
 		"workflow:read", "workflow:write", "workflow:approve",
-		"inventory:read", "inventory:write", "procurement:read", "procurement:write",
-		"sales:read", "sales:write", "manufacturing:read", "manufacturing:write",
-		"hr:read", "hr:write", "payroll:read", "payroll:write",
+		"inventory:read", "procurement:read", "procurement:approve",
+		"sales:read", "manufacturing:read", "payroll:read", "payroll:write",
 		"masterdata:read", "masterdata:write", "org:read", "org:write",
 		"user:read", "user:write", "security:read", "security:write", "audit:read",
 	}
@@ -429,6 +432,45 @@ func TestRolePermissionsColonAndDotCoverage(t *testing.T) {
 		if !permSet[want] {
 			t.Fatalf("expected HR_MANAGER permissions to include %q, got %v", want, hrPerms)
 		}
+	}
+
+	hasPerm := func(role, perm string) bool {
+		for _, p := range permissionsForRoles([]string{role}) {
+			if p == perm {
+				return true
+			}
+		}
+		return false
+	}
+
+	// Admin SoD: pure platform/entity admins must NOT hold transactional financial/payroll approvals.
+	for _, adminRole := range []string{"SYSTEM_ADMIN", "HOLDING_ADMIN", "SUBSIDIARY_ADMIN", "BRANCH_ADMIN"} {
+		for _, forbidden := range []string{"gl.approve", "ap:approve", "treasury:approve", "payroll:approve", "workflow:approve"} {
+			if hasPerm(adminRole, forbidden) {
+				t.Fatalf("%s must not hold transactional approval %q (SoD)", adminRole, forbidden)
+			}
+		}
+	}
+	if hasPerm("BRANCH_ADMIN", "security:write") || hasPerm("BRANCH_ADMIN", "org:write") {
+		t.Fatal("BRANCH_ADMIN must not hold security:write or org:write")
+	}
+
+	// Job levels & division boundaries:
+	// L5 Executive: approve + reporting read, zero daily transaction writes.
+	if !hasPerm("EXECUTIVE", "budget:approve") || !hasPerm("EXECUTIVE", "reporting.read") || hasPerm("EXECUTIVE", "gl.create") || hasPerm("EXECUTIVE", "security:write") {
+		t.Fatal("EXECUTIVE must be read/approve only without operational create or security:write")
+	}
+	// L1 Staff makers: zero approvals, strict division isolation (HR_STAFF has no payroll).
+	if hasPerm("FINANCE_STAFF", "gl.approve") || hasPerm("PROCUREMENT_STAFF", "procurement:approve") || hasPerm("HR_STAFF", "payroll:read") {
+		t.Fatal("L1 staff roles must not approve or cross sensitive module boundaries")
+	}
+	// L2 Supervisor: stage-1 workflow approve, no final financial/CoA control.
+	if !hasPerm("FINANCE_SUPERVISOR", "workflow:approve") || hasPerm("FINANCE_SUPERVISOR", "gl.approve") || hasPerm("FINANCE_SUPERVISOR", "coa:write") {
+		t.Fatal("FINANCE_SUPERVISOR must allow stage-1 workflow approval without gl.approve or coa:write")
+	}
+	// Procurement Manager SoD: cannot write inventory or AP.
+	if hasPerm("PROCUREMENT_MANAGER", "inventory:write") || hasPerm("PROCUREMENT_MANAGER", "ap:write") {
+		t.Fatal("PROCUREMENT_MANAGER must not write inventory or AP (SoD)")
 	}
 }
 

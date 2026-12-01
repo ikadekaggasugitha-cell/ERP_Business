@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { Input } from '../../components/ui/Input';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { hasUserPermission } from '../../lib/permissions';
+import { getAdminTierLabel, getAvailablePortals } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import type { AppLocale, AppTheme, PortalMode } from '../../types';
@@ -68,6 +68,8 @@ function SettingsWorkspaceInner() {
   }, [permSearch, userPermissions]);
 
   const userRoles = useMemo(() => user?.roles ?? [], [user]);
+  const availablePortals = useMemo(() => getAvailablePortals(user), [user]);
+  const adminTierLabel = getAdminTierLabel(user);
 
   return (
     <div className="space-y-6">
@@ -158,7 +160,7 @@ function SettingsWorkspaceInner() {
             {isId ? 'Pilih mode navigasi utama di sidebar.' : 'Choose primary navigation workspace mode.'}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {(['backoffice', 'admin', 'reporting'] as const).map((mode) => (
+            {availablePortals.map((mode) => (
               <Button
                 key={mode}
                 size="sm"
@@ -295,9 +297,9 @@ function SettingsWorkspaceInner() {
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               {isId ? 'Inspektor Izin & Peran Sesi' : 'Session Permissions Inspector'}
             </h2>
-            {hasUserPermission(user, '*') && (
+            {adminTierLabel && (
               <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                Wildcard Super-Admin
+                {adminTierLabel}
               </span>
             )}
           </div>

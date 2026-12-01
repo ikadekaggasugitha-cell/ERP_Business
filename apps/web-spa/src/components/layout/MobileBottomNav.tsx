@@ -27,7 +27,7 @@ export function MobileBottomNav() {
             to: '/organizations',
             label: t('nav.organizations'),
             icon: Network,
-            permissions: ['org:read', 'org.read'],
+            permissions: ['org:write', 'org.create', 'audit:read', 'security:read'],
           },
           {
             to: '/audit',
@@ -39,7 +39,7 @@ export function MobileBottomNav() {
             to: '/settings',
             label: t('nav.settings'),
             icon: CheckSquare,
-            permissions: [],
+            permissions: ['org:write', 'user:write', 'security:read', 'audit:read'],
           },
         ]
       : portal === 'reporting'

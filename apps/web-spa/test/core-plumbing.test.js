@@ -139,13 +139,19 @@ test('RBAC permission matcher handles dot/colon equivalence, wildcards, and deni
   assert.equal(hasUserPermission(approver, 'workflow:approve'), true);
   assert.equal(hasUserPermission(approver, 'gl.approve'), true);
 
-  const superAdmin = { roles: ['SYSTEM_ADMIN'], permissions: [] };
+  const superAdmin = {
+    roles: ['SYSTEM_ADMIN'],
+    permissions: ['org:write', 'user:write', 'security:read', 'security:write', 'audit:read'],
+  };
   assert.equal(hasUserPermission(superAdmin, 'security:write'), true);
+  assert.equal(hasUserPermission(superAdmin, 'gl.approve'), false);
   assert.equal(hasUserPermission(null, 'gl:read'), false);
 
   const navAdmin = filterNavByPortalAndPermission('admin', superAdmin);
   assert.equal(navAdmin.some((n) => n.id === 'organizations'), true);
   assert.equal(navAdmin.some((n) => n.id === 'security'), true);
+
+  assert.equal(filterNavByPortalAndPermission('admin', apReader).length, 0);
 
   const navViewerBackoffice = filterNavByPortalAndPermission('backoffice', apReader);
   assert.equal(navViewerBackoffice.some((n) => n.id === 'ap'), true);

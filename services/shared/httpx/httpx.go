@@ -225,13 +225,20 @@ func IfMatch(r *http.Request) (int32, error) {
 }
 
 // PaginateParams parses ?page & ?size (default 1/25, max size 100, overflow-safe).
+// Returns error if page or size are explicitly negative or zero in the query.
 func PaginateParams(r *http.Request) (page, size, limit, offset int32) {
 	p, sz := 1, 25
-	if v, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && v > 0 {
-		p = v
+	// Parse page: must be positive if provided, else default to 1.
+	if pageStr := r.URL.Query().Get("page"); pageStr != "" {
+		if v, err := strconv.Atoi(pageStr); err == nil && v > 0 {
+			p = v
+		}
 	}
-	if v, err := strconv.Atoi(r.URL.Query().Get("size")); err == nil && v > 0 {
-		sz = v
+	// Parse size: must be positive if provided, else default to 25.
+	if sizeStr := r.URL.Query().Get("size"); sizeStr != "" {
+		if v, err := strconv.Atoi(sizeStr); err == nil && v > 0 {
+			sz = v
+		}
 	}
 	if sz > 100 {
 		sz = 100

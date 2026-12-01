@@ -232,13 +232,18 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 func resolveDevPersona(username string, requested orgSummary) (roles []string, orgScope []string, defaultOrg orgSummary, fullName string) {
 	u := strings.ToLower(strings.TrimSpace(username))
 	switch u {
-	case "admin.finance", "admin.system":
-		return []string{"SYSTEM_ADMIN", "HOLDING_ADMIN", "FINANCE_MANAGER", "ACCOUNTANT"},
+	case "admin.system":
+		return []string{"SYSTEM_ADMIN"},
+			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
+			devOrganizations[0],
+			"Platform System Administrator (IT)"
+	case "admin.finance":
+		return []string{"HOLDING_ADMIN", "FINANCE_MANAGER"},
 			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
 			devOrganizations[0],
 			"Chief Financial Officer (Head Office)"
 	case "admin.ho":
-		return []string{"HOLDING_ADMIN", "FINANCE_MANAGER"},
+		return []string{"HOLDING_ADMIN"},
 			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
 			devOrganizations[0],
 			"Admin Utama Head Office (Holding)"
@@ -257,11 +262,26 @@ func resolveDevPersona(username string, requested orgSummary) (roles []string, o
 			[]string{brcJktOrgID},
 			devOrganizations[3],
 			"Admin Cabang Jakarta Selatan"
+	case "executive.cfo", "direksi":
+		return []string{"EXECUTIVE"},
+			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
+			devOrganizations[0],
+			"Direktur Utama / Executive Approver"
 	case "finance.mgr":
 		return []string{"FINANCE_MANAGER"},
 			[]string{defaultOrgID, branchOrgID},
 			devOrganizations[0],
 			"Kepala Divisi Finance & Accounting"
+	case "finance.spv":
+		return []string{"FINANCE_SUPERVISOR"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Supervisor Finance & Accounting"
+	case "finance.staff":
+		return []string{"FINANCE_STAFF"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Staf Akuntansi (Maker)"
 	case "tax.treasury":
 		return []string{"TAX_TREASURY_OFFICER"},
 			[]string{defaultOrgID},
@@ -272,31 +292,86 @@ func resolveDevPersona(username string, requested orgSummary) (roles []string, o
 			[]string{branchOrgID},
 			devOrganizations[1],
 			"Kepala Divisi Procurement"
+	case "procurement.spv":
+		return []string{"PROCUREMENT_SUPERVISOR"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Supervisor Procurement"
+	case "procurement.staff":
+		return []string{"PROCUREMENT_STAFF"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Staf Pengadaan (Maker)"
 	case "warehouse.mgr":
 		return []string{"WAREHOUSE_MANAGER"},
 			[]string{subLogOrgID},
 			devOrganizations[2],
 			"Kepala Divisi Warehouse & Logistik"
+	case "warehouse.spv":
+		return []string{"WAREHOUSE_SUPERVISOR"},
+			[]string{subLogOrgID},
+			devOrganizations[2],
+			"Supervisor Gudang & Logistik"
+	case "warehouse.staff":
+		return []string{"WAREHOUSE_STAFF"},
+			[]string{subLogOrgID},
+			devOrganizations[2],
+			"Staf Gudang (Maker)"
 	case "sales.mgr":
 		return []string{"SALES_MANAGER"},
 			[]string{branchOrgID},
 			devOrganizations[1],
 			"Kepala Divisi Sales & CRM"
+	case "sales.spv":
+		return []string{"SALES_SUPERVISOR"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Supervisor Sales & CRM"
+	case "sales.staff":
+		return []string{"SALES_STAFF"},
+			[]string{brcJktOrgID},
+			devOrganizations[3],
+			"Staf Penjualan (Maker)"
 	case "ops.mgr":
 		return []string{"OPERATIONS_MANAGER"},
 			[]string{branchOrgID, brcJktOrgID},
 			devOrganizations[1],
 			"Kepala Divisi Operations & Proyek"
+	case "ops.spv":
+		return []string{"OPERATIONS_SUPERVISOR"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Supervisor Operasi & Pemeliharaan"
+	case "ops.staff":
+		return []string{"OPERATIONS_STAFF"},
+			[]string{brcJktOrgID},
+			devOrganizations[3],
+			"Staf Operasi & Proyek (Maker)"
 	case "hr.mgr":
 		return []string{"HR_MANAGER"},
 			[]string{defaultOrgID},
 			devOrganizations[0],
 			"Kepala Divisi HR & Payroll"
+	case "hr.spv":
+		return []string{"HR_SUPERVISOR"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Supervisor SDM"
+	case "hr.staff":
+		return []string{"HR_STAFF"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Staf SDM (Non-Payroll)"
 	case "auditor.it", "auditor.internal":
 		return []string{"AUDITOR"},
 			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
 			devOrganizations[0],
 			"Internal Auditor & IT Governance"
+	case "viewer":
+		return []string{"VIEWER"},
+			[]string{branchOrgID},
+			devOrganizations[1],
+			"Business Viewer (Read-Only)"
 	default:
 		return []string{"ACCOUNTANT"},
 			[]string{requested.ID},

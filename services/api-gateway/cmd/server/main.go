@@ -54,7 +54,7 @@ func main() {
 	appEnv := getenv("APP_ENV", "development")
 	secretStr := getenv("JWT_SECRET", "dev-erp-jwt-secret-change-in-prod")
 	if secretStr == "dev-erp-jwt-secret-change-in-prod" || secretStr == "dev-erp-jwt-secret-change-me" {
-		log.Println("WARN: using default dev JWT_SECRET; set JWT_SECRET in production")
+		log.Println("WARN: using default dev JWT_SECRET; set JWT_SECRET in environment")
 	}
 	jwtSecret := []byte(secretStr)
 	devAuthMode := strings.EqualFold(getenv("DEV_AUTH_MODE", "true"), "true")
@@ -217,20 +217,19 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 				return
 			}
 			// Explicit dev-only fallback when DEV_AUTH_ALLOW_ANON=true.
+			// SECURITY FIX: Anonymous users NEVER receive system org access, even on reads.
 			orgID := validUUIDOrDefault(r.Header.Get("X-Organization-Id"), defaultOrgID)
 			if orgID == systemOrgID {
 				orgID = defaultOrgID
 			}
 			scope := orgID
-			if isReadMethod {
-				scope = orgID + "," + systemOrgID
-			}
+			// Anonymous requests remain restricted to their tenant only; no system org ever added.
 			r.Header.Set("X-Organization-Id", scope)
 			r.Header.Set("X-Org-Scope", scope)
 			r.Header.Set("X-User-Id", defaultUID)
-			r.Header.Set("X-Roles", "SYSTEM_ADMIN")
-			r.Header.Set("X-Admin-Tier", strconv.Itoa(httpx.AdminTierSystem))
-			r.Header.Set("X-Permissions", strings.Join(permissionsForRoles([]string{"SYSTEM_ADMIN"}), ","))
+			r.Header.Set("X-Roles", "TENANT_USER")
+			r.Header.Set("X-Admin-Tier", strconv.Itoa(httpx.AdminTierNone))
+			r.Header.Set("X-Permissions", strings.Join(permissionsForRoles([]string{"TENANT_USER"}), ","))
 			httpx.SignGatewayRequest(r, jwtSecret)
 			rp.ServeHTTP(w, r)
 			return

@@ -100,8 +100,15 @@ func NewRouter() (*Router, error) {
 			if req.URL.Path == "" {
 				req.URL.Path = "/"
 			}
+			// SECURITY FIX: validate path after prefix removal.
+			if !strings.HasPrefix(req.URL.Path, "/") {
+				req.URL.Path = "/" + req.URL.Path
+			}
 			if req.URL.RawPath != "" {
 				req.URL.RawPath = strings.TrimPrefix(req.URL.RawPath, "/api/v1")
+				if !strings.HasPrefix(req.URL.RawPath, "/") {
+					req.URL.RawPath = "/" + req.URL.RawPath
+				}
 			}
 			req.Host = target.Host
 		}

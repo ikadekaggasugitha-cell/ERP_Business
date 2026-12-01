@@ -273,7 +273,7 @@ export function LoginView({
                         title={persona.fullName}
                       >
                         <Building2 className="inline h-3 w-3 mr-1 opacity-70" />
-                        {persona.username.split('.')[0]}
+                        {persona.username}
                       </button>
                     );
                   })}

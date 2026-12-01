@@ -1,11 +1,13 @@
+import * as React from 'react';
 import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from '@tanstack/react-router';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MobileBottomNav } from '../components/layout/MobileBottomNav';
 import { Navbar } from '../components/layout/Navbar';
 import { Sidebar } from '../components/layout/Sidebar';
 import { Button } from '../components/ui/Button';
 import { DomainErrorBoundary } from '../components/ui/DomainErrorBoundary';
+import { canAccessRoute, getAvailablePortals } from '../lib/permissions';
 import { useRealtimeEvents } from '../lib/use-realtime-events';
 import { cn } from '../lib/utils';
 import { useAuthStore } from '../store/auth-store';
@@ -26,10 +28,20 @@ function AuthLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { sidebarCollapsed, demoMode, setDemoMode } = useUiStore();
-  const { activeOrg, isDemoSession, logout } = useAuthStore();
+  const { portal, setPortal, sidebarCollapsed, demoMode, setDemoMode, locale } = useUiStore();
+  const { user, activeOrg, isDemoSession, logout } = useAuthStore();
 
   useRealtimeEvents();
+
+  const allowedPortals = React.useMemo(() => getAvailablePortals(user), [user]);
+  React.useEffect(() => {
+    if (allowedPortals.length > 0 && !allowedPortals.includes(portal)) {
+      setPortal(allowedPortals[0]);
+    }
+  }, [allowedPortals, portal, setPortal]);
+
+  const routeAllowed = React.useMemo(() => canAccessRoute(user, pathname), [user, pathname]);
+  const isId = locale === 'id';
 
   const handleExitDemo = () => {
     setDemoMode(false);
@@ -70,7 +82,38 @@ function AuthLayout() {
             ) : null}
 
             <DomainErrorBoundary resetKey={`${pathname}:${activeOrg?.id ?? ''}`}>
-              <Outlet />
+              {routeAllowed ? (
+                <Outlet />
+              ) : (
+                <section
+                  role="alert"
+                  className="rounded-2xl border border-rose-200 bg-surface p-8 text-center space-y-3 dark:border-rose-900/60"
+                >
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                    <ShieldAlert className="h-6 w-6" />
+                  </div>
+                  <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    {isId ? 'Akses Modul Ditolak (403)' : 'Module Access Restricted (403)'}
+                  </h1>
+                  <p className="mx-auto max-w-md text-xs text-slate-600 dark:text-slate-400">
+                    {isId
+                      ? 'Peran dan divisi akun Anda tidak memiliki izin untuk membuka modul ini sesuai kebijakan RBAC & Least Privilege.'
+                      : 'Your assigned role and division do not have permission to access this module under RBAC & Least Privilege policy.'}
+                  </p>
+                  <div className="pt-1">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setPortal(allowedPortals[0] ?? 'backoffice');
+                        void navigate({ to: '/' });
+                      }}
+                    >
+                      {isId ? 'Kembali ke Dashboard' : 'Back to Dashboard'}
+                    </Button>
+                  </div>
+                </section>
+              )}
             </DomainErrorBoundary>
           </div>
         </main>

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import {
   PORTAL_MODULES,
   filterNavByPortalAndPermission,
+  getAvailablePortals,
   hasUserPermission,
 } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
@@ -172,7 +173,7 @@ export function CommandPalette() {
                   </span>
                 </Command.Item>
 
-                {(['backoffice', 'admin', 'reporting'] as PortalMode[]).map((p) => (
+                {getAvailablePortals(user).map((p) => (
                   <Command.Item
                     key={p}
                     value={`portal ${p} ${t(`portals.${p}`)}`}

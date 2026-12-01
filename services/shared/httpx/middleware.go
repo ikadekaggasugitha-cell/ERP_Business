@@ -76,10 +76,11 @@ func HasRole(ctx context.Context, role string) bool {
 }
 
 func HasPermission(ctx context.Context, perm string) bool {
-	if HasRole(ctx, "SYSTEM_ADMIN") || HasRole(ctx, "HOLDING_ADMIN") {
-		return true
-	}
-	return slices.Contains(Permissions(ctx), perm)
+	perms := Permissions(ctx)
+	return slices.Contains(perms, perm) ||
+		slices.Contains(perms, "*") ||
+		slices.Contains(perms, "*:*") ||
+		slices.Contains(perms, "*.*")
 }
 
 // ---- middleware ------------------------------------------------------------

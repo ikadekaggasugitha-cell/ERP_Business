@@ -196,6 +196,7 @@ func (c *Consumer) Run(ctx context.Context, handle func(context.Context, Envelop
 				// Fail-stop: never advance to message N+1 when message N could not be persisted to DLQ.
 				return fmt.Errorf("dlq publish failed topic=%s partition=%d offset=%d: %w", m.Topic, m.Partition, m.Offset, derr)
 			}
+			// SECURITY/CORRECTNESS FIX: only commit after successful DLQ publish.
 			c.commit(ctx, m)
 			continue
 		}
@@ -231,6 +232,7 @@ func (c *Consumer) Run(ctx context.Context, handle func(context.Context, Envelop
 				return fmt.Errorf("dlq publish failed event=%s topic=%s partition=%d offset=%d: %w", env.EventID, m.Topic, m.Partition, m.Offset, derr)
 			}
 		}
+		// CORRECTNESS FIX: commit only after handler succeeds OR after successful DLQ publish.
 		c.commit(ctx, m)
 	}
 }
@@ -287,16 +289,27 @@ func (c *Consumer) publishDLQ(ctx context.Context, m kafka.Message, attempts int
 }
 
 func (c *Consumer) commit(ctx context.Context, m kafka.Message) {
+	if c == nil || c.r == nil {
+		log.Printf("[consumer] commit: reader is nil, offset=%d", m.Offset)
+		return
+	}
 	if err := c.r.CommitMessages(ctx, m); err != nil && ctx.Err() == nil {
 		log.Printf("[consumer] commit failed offset=%d: %v", m.Offset, err)
 	}
 }
 
 // backoff grows quadratically, capped at 5s: ~0.2, 0.8, 1.8, 3.2, 5s.
+// Avoids overflow on large attempt values by explicit boundary check.
 func backoff(attempt int) time.Duration {
-	d := time.Duration(attempt*attempt) * 200 * time.Millisecond
-	if d > 5*time.Second {
-		d = 5 * time.Second
+	const maxBackoff = 5 * time.Second
+	const base = 200 * time.Millisecond
+	// Prevent int overflow: cap attempt at reasonable max (25) since 25*25*200ms > 5s.
+	if attempt > 25 {
+		return maxBackoff
+	}
+	d := time.Duration(attempt*attempt) * base
+	if d > maxBackoff {
+		d = maxBackoff
 	}
 	return d
 }

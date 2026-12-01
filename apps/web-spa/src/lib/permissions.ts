@@ -1,13 +1,5 @@
 import type { PortalMode, User } from '../types';
 
-const ADMIN_ROLES = new Set([
-  'superadmin',
-  'admin',
-  'SYSTEM_ADMIN',
-  'SUPER_ADMIN',
-  'HOLDING_ADMIN',
-]);
-
 export function getAdminTierLabel(
   user: Pick<User, 'roles' | 'adminTier'> | null | undefined
 ): string | null {
@@ -94,9 +86,6 @@ export function hasUserPermission(
   required: string | string[]
 ): boolean {
   if (!user) return false;
-  if (Array.isArray(user.roles) && user.roles.some((r) => ADMIN_ROLES.has(r))) {
-    return true;
-  }
 
   const granted = getGrantedSet(user.permissions);
   if (granted.size === 0) return false;
@@ -407,7 +396,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     permissions: ['masterdata:read', 'masterdata.read'],
     keywords: ['masterdata', 'vendor', 'customer', 'uom', 'partner'],
   },
-  // Platform Admin Portal
+  // Platform Admin Portal (restricted to tiered admins and auditors; org:read alone does not expose Admin Portal)
   {
     id: 'organizations',
     serviceId: 'SVC-016',
@@ -416,7 +405,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'platform',
     labelKey: 'nav.organizations',
     defaultLabel: 'Struktur Organisasi',
-    permissions: ['org:read', 'org.read'],
+    permissions: ['org:write', 'org.create', 'audit:read', 'security:read'],
     keywords: ['organization', 'company', 'branch', 'holding', 'organisasi'],
   },
   {
@@ -427,7 +416,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'platform',
     labelKey: 'nav.users',
     defaultLabel: 'Manajemen Pengguna',
-    permissions: ['user:read', 'user.read'],
+    permissions: ['user:write', 'audit:read', 'security:read'],
     keywords: ['user', 'account', 'pengguna', 'iam'],
   },
   {
@@ -460,7 +449,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'platform',
     labelKey: 'nav.localization',
     defaultLabel: 'Bahasa & Lokalisasi',
-    permissions: ['localization:read', 'localization.read'],
+    permissions: ['localization:write', 'security:read'],
     keywords: ['localization', 'language', 'translation', 'locale', 'bahasa'],
   },
   {
@@ -471,7 +460,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'platform',
     labelKey: 'nav.settings',
     defaultLabel: 'Pengaturan Sistem',
-    permissions: [],
+    permissions: ['org:write', 'user:write', 'security:read', 'audit:read'],
     keywords: ['settings', 'preferences', 'pengaturan', 'tema', 'bahasa'],
   },
   // BI Reporting Portal
@@ -483,7 +472,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'bi',
     labelKey: 'nav.reports',
     defaultLabel: 'Laporan Keuangan & BI',
-    permissions: ['reporting.read', 'reporting:read', 'gl:read'],
+    permissions: ['reporting.read', 'reporting:read'],
     keywords: ['reporting', 'trial balance', 'income statement', 'neraca', 'laporan'],
   },
 ];
@@ -497,4 +486,31 @@ export function filterNavByPortalAndPermission(
     if (item.permissions.length === 0) return true;
     return hasUserPermission(user, item.permissions);
   });
+}
+
+const PORTAL_ORDER: PortalMode[] = ['backoffice', 'admin', 'reporting'];
+
+export function getAvailablePortals(
+  user: Pick<User, 'roles' | 'permissions'> | null | undefined
+): PortalMode[] {
+  if (!user) return [];
+  return PORTAL_ORDER.filter((portal) => filterNavByPortalAndPermission(portal, user).length > 0);
+}
+
+// Route-level RBAC check: / (dashboard) and /settings (personal preferences) remain open to all authenticated users.
+export function canAccessRoute(
+  user: Pick<User, 'roles' | 'permissions'> | null | undefined,
+  pathname: string
+): boolean {
+  if (!user) return false;
+  if (pathname === '/' || pathname === '/settings' || pathname.startsWith('/settings/')) {
+    return true;
+  }
+  const match = PORTAL_MODULES.find(
+    (item) => item.to !== '/' && (pathname === item.to || pathname.startsWith(`${item.to}/`))
+  );
+  if (!match || match.permissions.length === 0) {
+    return true;
+  }
+  return hasUserPermission(user, match.permissions);
 }
