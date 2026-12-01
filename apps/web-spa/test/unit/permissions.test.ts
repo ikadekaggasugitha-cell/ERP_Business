@@ -3,6 +3,7 @@ import {
   canAccessRoute,
   filterNavByPortalAndPermission,
   getAvailablePortals,
+  getDefaultLandingRoute,
   hasUserPermission,
 } from '../../src/lib/permissions';
 
@@ -19,7 +20,7 @@ describe('RBAC Permission Helper', () => {
   it('does not bypass explicit permissions for admin roles (SoD)', () => {
     const sysAdmin = {
       roles: ['SYSTEM_ADMIN'],
-      permissions: ['org:write', 'user:write', 'security:write', 'audit:read'],
+      permissions: ['org:write', 'user:write', 'security:write', 'audit:read', 'localization:write'],
     };
     expect(hasUserPermission(sysAdmin, 'security:write')).toBe(true);
     expect(hasUserPermission(sysAdmin, 'gl.approve')).toBe(false);
@@ -27,35 +28,63 @@ describe('RBAC Permission Helper', () => {
     expect(hasUserPermission({ roles: ['HOLDING_ADMIN'], permissions: [] }, 'ap:approve')).toBe(false);
   });
 
-  it('restricts Admin Portal and routes by role tier and division', () => {
-    const viewer = { roles: ['VIEWER'], permissions: ['reporting.read', 'org:read'] };
-    expect(getAvailablePortals(viewer)).toEqual(['backoffice', 'reporting']);
-    expect(filterNavByPortalAndPermission('admin', viewer)).toHaveLength(0);
-    expect(canAccessRoute(viewer, '/security')).toBe(false);
-    expect(canAccessRoute(viewer, '/payroll')).toBe(false);
-    expect(canAccessRoute(viewer, '/reports')).toBe(true);
-    expect(canAccessRoute(viewer, '/settings')).toBe(true);
+  it('isolates pure Admin roles strictly to Admin Portal with /organizations landing', () => {
+    const holdingAdmin = {
+      roles: ['HOLDING_ADMIN'],
+      permissions: ['org:read', 'org:write', 'user:read', 'user:write', 'security:read', 'security:write', 'audit:read', 'localization:write'],
+    };
+    expect(getAvailablePortals(holdingAdmin)).toEqual(['admin']);
+    expect(filterNavByPortalAndPermission('backoffice', holdingAdmin)).toHaveLength(0);
+    expect(filterNavByPortalAndPermission('reporting', holdingAdmin)).toHaveLength(0);
+    expect(getDefaultLandingRoute(holdingAdmin)).toEqual({ portal: 'admin', to: '/organizations' });
+    expect(canAccessRoute(holdingAdmin, '/')).toBe(false);
+    expect(canAccessRoute(holdingAdmin, '/journals')).toBe(false);
+    expect(canAccessRoute(holdingAdmin, '/reports')).toBe(false);
+    expect(canAccessRoute(holdingAdmin, '/organizations')).toBe(true);
+    expect(canAccessRoute(holdingAdmin, '/settings')).toBe(true);
+
+    const branchAdmin = {
+      roles: ['BRANCH_ADMIN'],
+      permissions: ['org:read', 'user:read', 'user:write', 'security:read', 'audit:read'],
+    };
+    expect(getAvailablePortals(branchAdmin)).toEqual(['admin']);
+    expect(getDefaultLandingRoute(branchAdmin)).toEqual({ portal: 'admin', to: '/organizations' });
+    const branchAdminNav = filterNavByPortalAndPermission('admin', branchAdmin);
+    expect(branchAdminNav.some((m) => m.id === 'users')).toBe(true);
+    expect(branchAdminNav.some((m) => m.id === 'audit')).toBe(true);
+    expect(branchAdminNav.some((m) => m.id === 'security')).toBe(true);
+    expect(branchAdminNav.some((m) => m.id === 'localization')).toBe(false);
+    expect(hasUserPermission(branchAdmin, 'security:write')).toBe(false);
+    expect(canAccessRoute(branchAdmin, '/localization')).toBe(false);
+
+    // Explicit dual-role (Holding Admin + Finance Manager) sees all 3 portals and lands on Backoffice Dashboard.
+    const dualRoleCfo = {
+      roles: ['HOLDING_ADMIN', 'FINANCE_MANAGER'],
+      permissions: ['org:write', 'user:write', 'security:write', 'audit:read', 'gl:read', 'gl:write', 'reporting.read'],
+    };
+    expect(getAvailablePortals(dualRoleCfo)).toEqual(['backoffice', 'admin', 'reporting']);
+    expect(getDefaultLandingRoute(dualRoleCfo)).toEqual({ portal: 'backoffice', to: '/' });
+  });
+
+  it('restricts Admin Portal and routes for division users and viewers', () => {
+    const reportingOnlyViewer = { roles: ['VIEWER'], permissions: ['reporting.read', 'org:read'] };
+    expect(getAvailablePortals(reportingOnlyViewer)).toEqual(['reporting']);
+    expect(getDefaultLandingRoute(reportingOnlyViewer)).toEqual({ portal: 'reporting', to: '/reports' });
+    expect(filterNavByPortalAndPermission('admin', reportingOnlyViewer)).toHaveLength(0);
+    expect(canAccessRoute(reportingOnlyViewer, '/security')).toBe(false);
+    expect(canAccessRoute(reportingOnlyViewer, '/payroll')).toBe(false);
+    expect(canAccessRoute(reportingOnlyViewer, '/reports')).toBe(true);
+    expect(canAccessRoute(reportingOnlyViewer, '/settings')).toBe(true);
 
     const procurementStaff = {
       roles: ['PROCUREMENT_STAFF'],
       permissions: ['procurement:read', 'procurement:write', 'inventory:read', 'org:read'],
     };
     expect(getAvailablePortals(procurementStaff)).toEqual(['backoffice']);
+    expect(getDefaultLandingRoute(procurementStaff)).toEqual({ portal: 'backoffice', to: '/' });
     expect(canAccessRoute(procurementStaff, '/procurement')).toBe(true);
     expect(canAccessRoute(procurementStaff, '/journals')).toBe(false);
     expect(canAccessRoute(procurementStaff, '/users')).toBe(false);
-
-    const branchAdmin = {
-      roles: ['BRANCH_ADMIN'],
-      permissions: ['org:read', 'user:read', 'user:write', 'audit:read', 'reporting.read'],
-    };
-    expect(getAvailablePortals(branchAdmin)).toEqual(['backoffice', 'admin', 'reporting']);
-    const branchAdminNav = filterNavByPortalAndPermission('admin', branchAdmin);
-    expect(branchAdminNav.some((m) => m.id === 'users')).toBe(true);
-    expect(branchAdminNav.some((m) => m.id === 'audit')).toBe(true);
-    expect(branchAdminNav.some((m) => m.id === 'security')).toBe(false);
-    expect(branchAdminNav.some((m) => m.id === 'localization')).toBe(false);
-    expect(canAccessRoute(branchAdmin, '/security')).toBe(false);
 
     const hrManager = {
       roles: ['HR_MANAGER'],

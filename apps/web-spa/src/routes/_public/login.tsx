@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { LoginView, type LoginFormValues } from '../../features/auth/LoginView';
 import { apiClient, ApiClientError } from '../../lib/api';
+import { getDefaultLandingRoute } from '../../lib/permissions';
 import {
   DEFAULT_HOLDING_ORG,
   DEFAULT_ORGANIZATIONS,
@@ -29,15 +30,11 @@ interface DemoPersona {
   permissions: string[];
 }
 
-const GOVERNANCE_BASE_PERMISSIONS = [
+const ADMIN_PORTAL_BASE_PERMISSIONS = [
   'org.read', 'org:read', 'org:write',
   'user:read', 'user:write',
   'security:read', 'security:write',
   'audit.read', 'audit:read',
-  'masterdata:read', 'masterdata:write',
-  'workflow:read', 'workflow:write',
-  'dimension:read', 'dimension:write',
-  'reporting.read', 'reporting:read',
 ];
 
 const DEMO_PERSONAS: DemoPersona[] = [
@@ -50,9 +47,8 @@ const DEMO_PERSONAS: DemoPersona[] = [
     adminTier: 0,
     roles: ['SYSTEM_ADMIN'],
     permissions: [
-      ...GOVERNANCE_BASE_PERMISSIONS,
+      ...ADMIN_PORTAL_BASE_PERMISSIONS,
       'localization:read', 'localization:write',
-      'coa:read', 'coa:write', 'currency:read', 'currency:write',
     ],
   },
   {
@@ -64,10 +60,8 @@ const DEMO_PERSONAS: DemoPersona[] = [
     adminTier: 1,
     roles: ['HOLDING_ADMIN'],
     permissions: [
-      ...GOVERNANCE_BASE_PERMISSIONS,
+      ...ADMIN_PORTAL_BASE_PERMISSIONS,
       'localization:read', 'localization:write',
-      'coa:read', 'coa:write', 'currency:read', 'currency:write',
-      'consolidation:read', 'consolidation:write',
     ],
   },
   {
@@ -78,7 +72,7 @@ const DEMO_PERSONAS: DemoPersona[] = [
     orgCodes: ['SUB-PRO', 'BRC-JKT'],
     adminTier: 2,
     roles: ['SUBSIDIARY_ADMIN'],
-    permissions: [...GOVERNANCE_BASE_PERMISSIONS, 'localization:read'],
+    permissions: [...ADMIN_PORTAL_BASE_PERMISSIONS, 'localization:read'],
   },
   {
     id: '00000000-0000-0000-0000-000000000104',
@@ -88,11 +82,7 @@ const DEMO_PERSONAS: DemoPersona[] = [
     orgCodes: ['BRC-JKT'],
     adminTier: 3,
     roles: ['BRANCH_ADMIN'],
-    permissions: [
-      'org.read', 'org:read', 'user:read', 'user:write', 'audit.read', 'audit:read',
-      'masterdata:read', 'masterdata:write', 'workflow:read',
-      'asset:read', 'asset:write', 'dimension:read', 'localization:read', 'reporting.read',
-    ],
+    permissions: ['org.read', 'org:read', 'user:read', 'user:write', 'security:read', 'audit.read', 'audit:read'],
   },
   {
     id: '00000000-0000-0000-0000-000000000199',
@@ -264,7 +254,7 @@ function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { setAuth, setDemoAuth } = useAuthStore();
-  const { theme, toggleTheme, locale, setLocale, setDemoMode } = useUiStore();
+  const { theme, toggleTheme, locale, setLocale, setDemoMode, setPortal } = useUiStore();
 
   const loginSchema = React.useMemo(
     () =>
@@ -313,7 +303,9 @@ function LoginPage() {
       });
 
       setAuth(res.user, res.token, res.activeOrg, res.organizations);
-      void navigate({ to: '/' });
+      const landing = getDefaultLandingRoute(res.user);
+      setPortal(landing.portal);
+      void navigate({ to: landing.to as '/' });
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
         setServerError({ message: err.message, correlationId: err.correlationId });
@@ -333,22 +325,21 @@ function LoginPage() {
       allowedOrgs.find((o) => o.code === activePersona.orgCode) ??
       allowedOrgs[0] ??
       DEFAULT_HOLDING_ORG;
+    const demoUser = {
+      id: activePersona.id,
+      username: activePersona.username,
+      fullName: activePersona.fullName,
+      email: `${activePersona.username}@sinergi.example.com`,
+      activeOrgId: targetOrg.id,
+      adminTier: activePersona.adminTier,
+      roles: activePersona.roles,
+      permissions: activePersona.permissions,
+    };
     setDemoMode(true);
-    setDemoAuth(
-      {
-        id: activePersona.id,
-        username: activePersona.username,
-        fullName: activePersona.fullName,
-        email: `${activePersona.username}@sinergi.example.com`,
-        activeOrgId: targetOrg.id,
-        adminTier: activePersona.adminTier,
-        roles: activePersona.roles,
-        permissions: activePersona.permissions,
-      },
-      targetOrg,
-      allowedOrgs.length > 0 ? allowedOrgs : [targetOrg],
-    );
-    void navigate({ to: '/' });
+    setDemoAuth(demoUser, targetOrg, allowedOrgs.length > 0 ? allowedOrgs : [targetOrg]);
+    const landing = getDefaultLandingRoute(demoUser);
+    setPortal(landing.portal);
+    void navigate({ to: landing.to as '/' });
   };
 
   return (

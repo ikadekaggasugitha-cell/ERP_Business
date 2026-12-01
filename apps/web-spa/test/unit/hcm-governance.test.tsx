@@ -1006,6 +1006,76 @@ describe('Wave 2D — HCM, Payroll, Workflow, Audit & Admin Governance', () => {
         );
       });
     });
+
+    it('applies per-module View Only, Full Access, and No Access presets on custom roles', async () => {
+      setAuthState(['security:read', 'security:write']);
+      const granted = new Set<string>(['perm-sales-read', 'perm-sales-write']);
+
+      mockedApiClient.mockImplementation(async (endpoint: string, options?: { method?: string; body?: string }) => {
+        if (endpoint === '/roles') {
+          return listResponse([
+            {
+              id: 'role-custom',
+              code: 'CUSTOM_SALES',
+              name: 'Custom Sales Role',
+              isSystem: false,
+              rowVersion: 1,
+            },
+          ]);
+        }
+        if (endpoint === '/permissions') {
+          return listResponse([
+            { id: 'perm-sales-read', code: 'sales:read', module: 'sales', action: 'read' },
+            { id: 'perm-sales-write', code: 'sales:write', module: 'sales', action: 'write' },
+          ]);
+        }
+        if (endpoint === '/roles/role-custom/permissions' && (!options?.method || options.method === 'GET')) {
+          return listResponse(
+            [
+              { id: 'perm-sales-read', code: 'sales:read', module: 'sales', action: 'read' },
+              { id: 'perm-sales-write', code: 'sales:write', module: 'sales', action: 'write' },
+            ].filter((p) => granted.has(p.id)),
+          );
+        }
+        if (endpoint === '/roles/role-custom/permissions' && options?.method === 'POST') {
+          const parsed = JSON.parse(options.body ?? '{}') as { permissionId: string };
+          granted.add(parsed.permissionId);
+          return { roleId: 'role-custom', permissionId: parsed.permissionId };
+        }
+        if (endpoint.startsWith('/roles/role-custom/permissions/') && options?.method === 'DELETE') {
+          const pid = endpoint.split('/').pop() ?? '';
+          granted.delete(pid);
+          return undefined;
+        }
+        return listResponse([]);
+      });
+
+      renderWithProviders(<SecurityWorkspace />);
+      await screen.findByText('sales:write');
+      await screen.findByText('2 / 2');
+
+      // Switch module from Full Access -> View Only (revokes sales:write, keeps sales:read)
+      fireEvent.click(screen.getByRole('button', { name: /View Only|Lihat Saja/i }));
+      await waitFor(() => {
+        expect(mockedApiClient).toHaveBeenCalledWith(
+          '/roles/role-custom/permissions/perm-sales-write',
+          expect.objectContaining({ method: 'DELETE' }),
+        );
+      });
+      await screen.findByText('1 / 2');
+      expect(granted.has('perm-sales-read')).toBe(true);
+      expect(granted.has('perm-sales-write')).toBe(false);
+
+      // Switch module -> Full Access (grants sales:write)
+      fireEvent.click(screen.getByRole('button', { name: /Full Access|Akses Penuh/i }));
+      await screen.findByText('2 / 2');
+      expect(granted.has('perm-sales-write')).toBe(true);
+
+      // Switch module -> No Access (revokes both)
+      fireEvent.click(screen.getByRole('button', { name: /No Access|Tidak Ada/i }));
+      await screen.findByText('0 / 2');
+      expect(granted.size).toBe(0);
+    });
   });
 
   describe('Settings Console (/settings)', () => {

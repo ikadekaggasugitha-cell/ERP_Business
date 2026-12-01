@@ -45,11 +45,33 @@ interface SecurityWorkspaceInnerProps {
   canWrite: boolean;
 }
 
+type ModuleAccessMode = 'none' | 'view' | 'full' | 'custom';
+
+function getModuleAccessMode(
+  perms: SecurityPermission[],
+  grantedSet: Set<string>,
+): ModuleAccessMode {
+  const granted = perms.filter((p) => grantedSet.has(p.id));
+  if (granted.length === 0) return 'none';
+  if (granted.length === perms.length) return 'full';
+  const readPerms = perms.filter((p) => p.action.toLowerCase() === 'read');
+  if (
+    readPerms.length > 0 &&
+    granted.length === readPerms.length &&
+    granted.every((p) => p.action.toLowerCase() === 'read')
+  ) {
+    return 'view';
+  }
+  return 'custom';
+}
+
 function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps) {
   const isId = useUiStore((s) => s.locale) === 'id';
+  const callerTier = useAuthStore((s) => s.user?.adminTier ?? 99);
   const [activeTab, setActiveTab] = useState('matrix');
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [moduleFilter, setModuleFilter] = useState('');
+  const [bulkModulePending, setBulkModulePending] = useState<string | null>(null);
 
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<SecurityRole | null>(null);
@@ -103,6 +125,56 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
       }
     } catch (err) {
       toast.error(extractApiFieldErrors(err).message);
+    }
+  };
+
+  const handleApplyModuleMode = async (
+    modName: string,
+    perms: SecurityPermission[],
+    mode: 'none' | 'view' | 'full',
+  ) => {
+    if (!effectiveRoleId || !canWrite || activeRole?.isSystem) return;
+    const toGrant =
+      mode === 'full'
+        ? perms.filter((p) => !grantedSet.has(p.id))
+        : mode === 'view'
+          ? perms.filter((p) => p.action.toLowerCase() === 'read' && !grantedSet.has(p.id))
+          : [];
+    const toRevoke =
+      mode === 'none'
+        ? perms.filter((p) => grantedSet.has(p.id))
+        : mode === 'view'
+          ? perms.filter((p) => p.action.toLowerCase() !== 'read' && grantedSet.has(p.id))
+          : [];
+    if (toGrant.length === 0 && toRevoke.length === 0) return;
+
+    setBulkModulePending(modName);
+    try {
+      for (const perm of toGrant) {
+        await grantPerm.mutateAsync({ permissionId: perm.id, permissionCode: perm.code });
+      }
+      for (const perm of toRevoke) {
+        await revokePerm.mutateAsync({ permissionId: perm.id });
+      }
+      const modeLabel =
+        mode === 'full'
+          ? isId
+            ? 'Akses Penuh'
+            : 'Full Access'
+          : mode === 'view'
+            ? isId
+              ? 'Lihat Saja'
+              : 'View Only'
+            : isId
+              ? 'Tidak Ada'
+              : 'No Access';
+      toast.success(
+        isId ? `Modul ${modName} diset ke ${modeLabel}` : `Module ${modName} set to ${modeLabel}`,
+      );
+    } catch (err) {
+      toast.error(extractApiFieldErrors(err).message);
+    } finally {
+      setBulkModulePending(null);
     }
   };
 
@@ -284,7 +356,9 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
                       {activeRole ? `${activeRole.code} — ${activeRole.name}` : 'Select a role'}
                     </h2>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Toggle switches to immediately grant or revoke permissions via security-service.
+                      {isId
+                        ? 'Pilih preset per modul (Tidak Ada / Lihat Saja / Akses Penuh) atau atur izin detail di bawah.'
+                        : 'Pick a per-module preset (No Access / View Only / Full Access) or toggle individual permissions below.'}
                     </p>
                   </div>
                   <div className="w-52">
@@ -295,6 +369,17 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
                     />
                   </div>
                 </div>
+
+                {activeRole?.isSystem && canWrite && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300"
+                  >
+                    {isId
+                      ? 'Peran sistem terkunci di server. Klik "New Role" untuk membuat peran kustom, lalu atur akses tiap modul (Lihat Saja / Akses Penuh) dan tugaskan ke user.'
+                      : 'System roles are locked on the server. Click "New Role" to create a custom role, assign per-module View Only or Full Access, then bind it to users.'}
+                  </div>
+                )}
 
                 {permissionsQuery.isError || rolePermsQuery.isError ? (
                   <ErrorState
@@ -308,18 +393,66 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
                   <EmptyState title="No permissions found for matrix" />
                 ) : (
                   <div className="space-y-4">
-                    {permissionsByModule.map(([modName, perms]) => (
+                    {permissionsByModule.map(([modName, perms]) => {
+                      const mode = getModuleAccessMode(perms, grantedSet);
+                      const isRestrictedCons = modName === 'consolidation' && callerTier >= 2;
+                      const presetDisabled =
+                        !canWrite ||
+                        Boolean(activeRole?.isSystem) ||
+                        isRestrictedCons ||
+                        rolePermsQuery.isLoading ||
+                        bulkModulePending !== null ||
+                        grantPerm.isPending ||
+                        revokePerm.isPending;
+                      return (
                       <div
                         key={modName}
                         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4"
                       >
-                        <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                          <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                            Module: {modName}
-                          </span>
-                          <span className="text-xs text-[var(--text-muted)]">
-                            {perms.filter((p) => grantedSet.has(p.id)).length} / {perms.length} granted
-                          </span>
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                              Module: {modName}
+                            </span>
+                            <span className="text-xs text-[var(--text-muted)]">
+                              {perms.filter((p) => grantedSet.has(p.id)).length} / {perms.length}
+                            </span>
+                            {mode === 'custom' && (
+                              <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                                Custom
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            role="group"
+                            aria-label={`Access level for ${modName}`}
+                            className="inline-flex items-center gap-1"
+                          >
+                            <Button
+                              size="xs"
+                              variant={mode === 'none' ? 'primary' : 'outline'}
+                              disabled={presetDisabled}
+                              onClick={() => void handleApplyModuleMode(modName, perms, 'none')}
+                            >
+                              {isId ? 'Tidak Ada' : 'No Access'}
+                            </Button>
+                            <Button
+                              size="xs"
+                              variant={mode === 'view' ? 'primary' : 'outline'}
+                              disabled={presetDisabled}
+                              onClick={() => void handleApplyModuleMode(modName, perms, 'view')}
+                            >
+                              {isId ? 'Lihat Saja' : 'View Only'}
+                            </Button>
+                            <Button
+                              size="xs"
+                              variant={mode === 'full' ? 'primary' : 'outline'}
+                              disabled={presetDisabled}
+                              onClick={() => void handleApplyModuleMode(modName, perms, 'full')}
+                            >
+                              {isId ? 'Akses Penuh' : 'Full Access'}
+                            </Button>
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -340,7 +473,13 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
                                 </div>
                                 <Switch
                                   checked={isGranted}
-                                  disabled={!canWrite || grantPerm.isPending || revokePerm.isPending}
+                                  disabled={
+                                    !canWrite ||
+                                    isRestrictedCons ||
+                                    bulkModulePending !== null ||
+                                    grantPerm.isPending ||
+                                    revokePerm.isPending
+                                  }
                                   label={`Toggle ${perm.code}`}
                                   onCheckedChange={() => handleTogglePermission(perm, isGranted)}
                                 />
@@ -349,7 +488,8 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
                           })}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

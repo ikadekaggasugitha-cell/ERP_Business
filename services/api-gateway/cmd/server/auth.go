@@ -131,17 +131,19 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 		}
 
 		var (
-			roles      []string
-			orgScope   []string
-			fullName   string
-			email      string
-			visibleOrg []orgSummary
+			roles        []string
+			dynamicPerms []string
+			orgScope     []string
+			fullName     string
+			email        string
+			visibleOrg   []orgSummary
 		)
 		if dyn, ok := resolveDynamicUser(r.Context(), req.Username, rt.secret, req.OrganizationID); ok {
 			userID = dyn.UserID
 			fullName = dyn.FullName
 			email = dyn.Email
 			roles = dyn.Roles
+			dynamicPerms = dyn.Permissions
 			orgScope = dyn.OrgScope
 			activeOrg = dyn.ActiveOrg
 			visibleOrg = dyn.Organizations
@@ -165,6 +167,11 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 			visibleOrg = filterOrgsForScope(orgScope, roles)
 		}
 		perms := permissionsForRoles(roles)
+		for _, p := range dynamicPerms {
+			if !slices.Contains(perms, p) {
+				perms = append(perms, p)
+			}
+		}
 		adminTier := httpx.AdminTierForRoles(roles)
 
 		now := time.Now().UTC()

@@ -33,14 +33,14 @@ export function ConsolidationWorkspace() {
   const { user, activeOrg } = useAuthStore();
   const orgId = activeOrg?.id;
 
-  const isHeadOfficeTier = React.useMemo(() => {
-    if (!user) return false;
-    if (typeof user.adminTier === 'number' && user.adminTier <= 1) return true;
+  const isSubEntityAdmin = React.useMemo(() => {
+    if (!user) return true;
+    if (user.adminTier === 2 || user.adminTier === 3) return true;
     const roles = new Set((user.roles ?? []).map((r) => r.trim().toUpperCase()));
-    return roles.has('SYSTEM_ADMIN') || roles.has('HOLDING_ADMIN');
+    return roles.has('SUBSIDIARY_ADMIN') || roles.has('BRANCH_ADMIN');
   }, [user]);
 
-  const canWrite = isHeadOfficeTier && hasUserPermission(user, ['consolidation:write', 'consolidation.create']);
+  const canWrite = !isSubEntityAdmin && hasUserPermission(user, ['consolidation:write', 'consolidation.create']);
 
   const [tab, setTab] = React.useState('groups');
   const [selectedGroup, setSelectedGroup] = React.useState<ConsolidationGroupDto | null>(null);
@@ -155,10 +155,10 @@ export function ConsolidationWorkspace() {
         ) : null}
       </div>
 
-      {!isHeadOfficeTier ? (
+      {isSubEntityAdmin ? (
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
           <ShieldAlert className="h-4 w-4 shrink-0" />
-          <span>Head Office Tier Guard: Consolidation mutations require HOLDING_ADMIN or SYSTEM_ADMIN role. Read-only view active.</span>
+          <span>Head Office Tier Guard: Consolidation mutations are restricted from Subsidiary/Branch Admin roles. Read-only view active.</span>
         </div>
       ) : null}
 

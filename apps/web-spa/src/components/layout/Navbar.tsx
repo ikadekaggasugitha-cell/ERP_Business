@@ -12,7 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getAdminTierLabel } from '../../lib/permissions';
+import { getAdminTierLabel, getDefaultLandingRoute } from '../../lib/permissions';
 import { cn } from '../../lib/utils';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
@@ -48,6 +48,7 @@ export function Navbar() {
   const userInitials = (user?.fullName || user?.username || 'U').slice(0, 2).toUpperCase();
   const visiblePermissions = (user?.permissions ?? []).slice(0, 4);
   const adminTierLabel = getAdminTierLabel(user);
+  const homeRoute = getDefaultLandingRoute(user).to;
 
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-border bg-chrome/95 backdrop-blur-md">
@@ -63,7 +64,7 @@ export function Navbar() {
             <Menu className="h-5 w-5" />
           </button>
 
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
+          <Link to={homeRoute as '/'} className="flex items-center gap-2.5 shrink-0">
             <BrandLogo size="md" />
             <div className="hidden sm:flex items-center gap-2">
               <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">

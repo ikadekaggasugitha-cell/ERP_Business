@@ -7,57 +7,36 @@ import "strings"
 // scoped to platform & organizational governance (SoD — no default financial/operational approvals).
 // Functional roles are separated by division and job level (L1 Staff -> L2 Supervisor -> L3 Manager -> L5 Executive).
 var rolePermissions = map[string][]string{
-	// Tier 0: Platform / IT Superadmin (governance & system setup only; no transactional approvals)
+	// Tier 0: Platform / IT Superadmin (Admin Portal only; zero Backoffice or Reporting access)
 	"SYSTEM_ADMIN": {
 		"org.read", "org:read", "org:write",
 		"user:read", "user:write",
 		"security:read", "security:write",
 		"audit.read", "audit:read",
 		"localization:read", "localization:write",
-		"masterdata:read", "masterdata:write",
-		"workflow:read", "workflow:write",
-		"coa:read", "coa:write",
-		"currency:read", "currency:write",
-		"dimension:read", "dimension:write",
-		"reporting.read", "reporting:read",
 	},
-	// Tier 1: Head Office / Holding Admin (group governance & consolidation setup; no daily tx approvals)
+	// Tier 1: Head Office / Holding Admin (Admin Portal only; assign dual-role e.g. FINANCE_MANAGER for business access)
 	"HOLDING_ADMIN": {
 		"org.read", "org:read", "org:write",
 		"user:read", "user:write",
 		"security:read", "security:write",
 		"audit.read", "audit:read",
 		"localization:read", "localization:write",
-		"masterdata:read", "masterdata:write",
-		"workflow:read", "workflow:write",
-		"coa:read", "coa:write",
-		"currency:read", "currency:write",
-		"dimension:read", "dimension:write",
-		"consolidation.read", "consolidation.create", "consolidation.update", "consolidation:read", "consolidation:write",
-		"reporting.read", "reporting:read",
 	},
-	// Tier 2: Subsidiary / Company Admin (isolated to own entity subtree; no consolidation or money approvals)
+	// Tier 2: Subsidiary / Company Admin (Admin Portal only, scoped to own entity subtree)
 	"SUBSIDIARY_ADMIN": {
 		"org.read", "org:read", "org:write",
 		"user:read", "user:write",
 		"security:read", "security:write",
 		"audit.read", "audit:read",
 		"localization:read",
-		"masterdata:read", "masterdata:write",
-		"workflow:read", "workflow:write",
-		"dimension:read", "dimension:write",
-		"reporting.read", "reporting:read",
 	},
-	// Tier 3: Branch / Unit Admin (local user & operational asset administration; no RBAC or org-tree edits)
+	// Tier 3: Branch / Unit Admin (local user & audit administration + read-only RBAC catalog for role assignment)
 	"BRANCH_ADMIN": {
 		"org.read", "org:read",
 		"user:read", "user:write",
+		"security:read",
 		"audit.read", "audit:read",
-		"masterdata:read", "masterdata:write",
-		"workflow:read",
-		"asset.read", "asset:read", "asset:write",
-		"dimension:read", "localization:read",
-		"reporting.read", "reporting:read",
 	},
 
 	// L5: Executive / Board of Directors (read-only BI/business + high-level approvals; zero daily data entry)
@@ -113,7 +92,6 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
-		"localization:read",
 		"org.read", "org:read",
 	},
 	"FINANCE_SUPERVISOR": {

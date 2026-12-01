@@ -443,11 +443,16 @@ func TestRolePermissionsColonAndDotCoverage(t *testing.T) {
 		return false
 	}
 
-	// Admin SoD: pure platform/entity admins must NOT hold transactional financial/payroll approvals.
+	// Strict Option A Admin SoD: pure platform/entity admins must stay in Admin Portal only
+	// (no Backoffice modules, no Reporting, no transactional approvals).
 	for _, adminRole := range []string{"SYSTEM_ADMIN", "HOLDING_ADMIN", "SUBSIDIARY_ADMIN", "BRANCH_ADMIN"} {
-		for _, forbidden := range []string{"gl.approve", "ap:approve", "treasury:approve", "payroll:approve", "workflow:approve"} {
+		for _, forbidden := range []string{
+			"gl.read", "gl.approve", "ap:approve", "treasury:approve", "payroll:approve",
+			"coa:write", "masterdata:write", "workflow:write", "workflow:approve",
+			"consolidation:write", "reporting.read",
+		} {
 			if hasPerm(adminRole, forbidden) {
-				t.Fatalf("%s must not hold transactional approval %q (SoD)", adminRole, forbidden)
+				t.Fatalf("%s must not hold Backoffice/Reporting/approval permission %q (Admin Portal only)", adminRole, forbidden)
 			}
 		}
 	}
@@ -665,6 +670,66 @@ func TestTieredAdminHierarchyPersonasAndOrgIsolation(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || seenTier != "1" {
 		t.Fatalf("admin.ho accessing SUB-LOG got code=%d tier=%q, want 200 tier=1", rec.Code, seenTier)
+	}
+}
+
+func TestDynamicCustomRolePermissionsLoadedAtLogin(t *testing.T) {
+	roleID := "5e000000-0000-4000-8000-000000000999"
+	origTransport := internalHTTPClient.Transport
+	t.Cleanup(func() { internalHTTPClient.Transport = origTransport })
+	internalHTTPClient.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		rec := httptest.NewRecorder()
+		rec.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.URL.Host == "user-service.internal" && r.URL.Path == "/users/lookup" && r.URL.Query().Get("username") == "budi.custom":
+			rec.WriteHeader(http.StatusOK)
+			_, _ = rec.WriteString(`{"id":"10000000-0000-0000-0000-000000000999","organizationId":"` + branchOrgID + `","username":"budi.custom","email":"budi@sinergi.example.com","fullName":"Budi Custom","status":"Active","defaultOrganizationId":"` + branchOrgID + `","roles":[{"organizationRefId":"` + branchOrgID + `","roleId":"` + roleID + `"}]}`)
+		case r.URL.Host == "security-service.internal" && r.URL.Path == "/roles":
+			rec.WriteHeader(http.StatusOK)
+			_, _ = rec.WriteString(`{"data":[{"id":"` + roleID + `","code":"CUSTOM_SALES_VIEW_INV_FULL"}]}`)
+		case r.URL.Host == "security-service.internal" && r.URL.Path == "/roles/"+roleID+"/permissions":
+			rec.WriteHeader(http.StatusOK)
+			_, _ = rec.WriteString(`{"data":[{"code":"sales:read"},{"code":"sales.read"},{"code":"inventory:read"},{"code":"inventory:write"},{"code":"inventory.create"}]}`)
+		default:
+			rec.WriteHeader(http.StatusNotFound)
+		}
+		return rec.Result(), nil
+	})
+
+	t.Setenv("USER_SERVICE_URL", "http://user-service.internal")
+	t.Setenv("SECURITY_SERVICE_URL", "http://security-service.internal")
+
+	router, err := proxy.NewRouter()
+	if err != nil {
+		t.Fatalf("NewRouter: %v", err)
+	}
+	mux := newGatewayMux(router, sse.NewHub(), []byte("strong-test-secret-for-dynamic-rbac"), true, false)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"budi.custom","password":"dev"}`))
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("dynamic custom login got %d: %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		User userSummary `json:"user"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	permSet := map[string]bool{}
+	for _, p := range resp.User.Permissions {
+		permSet[p] = true
+	}
+	for _, want := range []string{"sales:read", "sales.read", "inventory:read", "inventory:write", "inventory.create"} {
+		if !permSet[want] {
+			t.Fatalf("expected custom role permission %q, got %v", want, resp.User.Permissions)
+		}
+	}
+	for _, forbidden := range []string{"sales:write", "security:write", "gl.approve"} {
+		if permSet[forbidden] {
+			t.Fatalf("custom role must not receive ungranted permission %q: %v", forbidden, resp.User.Permissions)
+		}
 	}
 }
 

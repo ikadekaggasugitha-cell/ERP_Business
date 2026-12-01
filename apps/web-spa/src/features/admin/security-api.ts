@@ -28,17 +28,33 @@ export function usePermissionsQuery(orgId: string | undefined, moduleFilter = ''
   return useQuery<{ items: SecurityPermission[]; page: PageMeta }>({
     queryKey: adminKeys.permissions(orgId, moduleFilter),
     queryFn: async () => {
-      const payload = await apiClient<ListEnvelope<SecurityPermission> | SecurityPermission[]>(
-        '/permissions',
-        {
-          query: buildSearchParams({
-            page: 1,
-            size: 200,
-            module: moduleFilter.trim() || undefined,
-          }),
-        },
-      );
-      return unwrapListResponse<SecurityPermission>(payload);
+      const mod = moduleFilter.trim() || undefined;
+      const items: SecurityPermission[] = [];
+      const seen = new Set<string>();
+      let lastPage: PageMeta = { number: 1, size: 100, totalElements: 0, totalPages: 1 };
+
+      // Backend caps page size at 100 while the catalog has 240+ permissions across 30 modules.
+      for (let page = 1; page <= 5; page += 1) {
+        const payload = await apiClient<ListEnvelope<SecurityPermission> | SecurityPermission[]>(
+          '/permissions',
+          {
+            query: buildSearchParams({ page, size: 100, module: mod }),
+          },
+        );
+        const batch = unwrapListResponse<SecurityPermission>(payload);
+        lastPage = batch.page;
+        for (const p of batch.items) {
+          if (!seen.has(p.id)) {
+            seen.add(p.id);
+            items.push(p);
+          }
+        }
+        if (batch.items.length < 100 || items.length >= batch.page.totalElements) {
+          break;
+        }
+      }
+
+      return { items, page: { ...lastPage, size: items.length, totalElements: Math.max(lastPage.totalElements, items.length) } };
     },
     enabled: Boolean(orgId),
   });
@@ -57,6 +73,13 @@ export function useRolePermissionsQuery(orgId: string | undefined, roleId: strin
   });
 }
 
+function invalidateSecurityQueries(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+  void qc.invalidateQueries({ queryKey: ['admin', 'roles'] });
+  void qc.invalidateQueries({ queryKey: ['admin', 'role-permissions'] });
+  void qc.invalidateQueries({ queryKey: ['admin', 'permissions'] });
+}
+
 export function useCreateRoleMutation() {
   const qc = useQueryClient();
   return useMutation({
@@ -70,7 +93,7 @@ export function useCreateRoleMutation() {
         }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+      invalidateSecurityQueries(qc);
     },
   });
 }
@@ -95,7 +118,7 @@ export function useUpdateRoleMutation() {
         }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+      invalidateSecurityQueries(qc);
     },
   });
 }
@@ -109,7 +132,7 @@ export function useDeleteRoleMutation() {
         ifMatch: String(rowVersion),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+      invalidateSecurityQueries(qc);
     },
   });
 }
@@ -128,7 +151,7 @@ export function useCreatePermissionMutation() {
         }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+      invalidateSecurityQueries(qc);
     },
   });
 }
@@ -136,14 +159,14 @@ export function useCreatePermissionMutation() {
 export function useGrantRolePermissionMutation(roleId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ permissionId }: { permissionId: string }) =>
+    mutationFn: ({ permissionId, permissionCode }: { permissionId: string; permissionCode?: string }) =>
       apiClient<{ roleId: string; permissionId: string }>(`/roles/${roleId}/permissions`, {
         method: 'POST',
         idempotencyKey: crypto.randomUUID(),
-        body: JSON.stringify({ permissionId }),
+        body: JSON.stringify(permissionCode ? { permissionId, permissionCode } : { permissionId }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+      invalidateSecurityQueries(qc);
     },
   });
 }
@@ -156,7 +179,7 @@ export function useRevokeRolePermissionMutation(roleId: string) {
         method: 'DELETE',
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.securityAll });
+      invalidateSecurityQueries(qc);
     },
   });
 }

@@ -404,7 +404,7 @@ export function UserDialogsDrawer({
                     <Combobox
                       value={assignRoleId}
                       onValueChange={setAssignRoleId}
-                      options={roles.map((r) => ({
+                      options={delegatableRoles.map((r) => ({
                         value: r.id,
                         label: `${r.code} — ${r.name}`,
                       }))}

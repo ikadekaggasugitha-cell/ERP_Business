@@ -449,7 +449,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'platform',
     labelKey: 'nav.localization',
     defaultLabel: 'Bahasa & Lokalisasi',
-    permissions: ['localization:write', 'security:read'],
+    permissions: ['localization:read', 'localization:write'],
     keywords: ['localization', 'language', 'translation', 'locale', 'bahasa'],
   },
   {
@@ -481,11 +481,16 @@ export function filterNavByPortalAndPermission(
   portal: PortalMode,
   user: Pick<User, 'roles' | 'permissions'> | null | undefined
 ): PortalNavItem[] {
-  return PORTAL_MODULES.filter((item) => {
+  const matched = PORTAL_MODULES.filter((item) => {
     if (item.portal !== portal) return false;
     if (item.permissions.length === 0) return true;
     return hasUserPermission(user, item.permissions);
   });
+  // Strict Admin Portal separation: Backoffice dashboard only appears if the user holds at least one Backoffice module.
+  if (portal === 'backoffice' && !matched.some((item) => item.id !== 'dashboard')) {
+    return [];
+  }
+  return matched;
 }
 
 const PORTAL_ORDER: PortalMode[] = ['backoffice', 'admin', 'reporting'];
@@ -497,14 +502,35 @@ export function getAvailablePortals(
   return PORTAL_ORDER.filter((portal) => filterNavByPortalAndPermission(portal, user).length > 0);
 }
 
-// Route-level RBAC check: / (dashboard) and /settings (personal preferences) remain open to all authenticated users.
+export function getDefaultLandingRoute(
+  user: Pick<User, 'roles' | 'permissions'> | null | undefined
+): { portal: PortalMode; to: string } {
+  const portals = getAvailablePortals(user);
+  if (portals.includes('backoffice')) {
+    return { portal: 'backoffice', to: '/' };
+  }
+  if (portals.includes('admin')) {
+    const firstAdmin = filterNavByPortalAndPermission('admin', user)[0]?.to ?? '/organizations';
+    return { portal: 'admin', to: firstAdmin };
+  }
+  if (portals.includes('reporting')) {
+    return { portal: 'reporting', to: '/reports' };
+  }
+  return { portal: 'backoffice', to: '/settings' };
+}
+
+// Route-level RBAC check: /settings (personal preferences) stays open to all authenticated users;
+// / (Backoffice dashboard) requires at least one Backoffice module permission.
 export function canAccessRoute(
   user: Pick<User, 'roles' | 'permissions'> | null | undefined,
   pathname: string
 ): boolean {
   if (!user) return false;
-  if (pathname === '/' || pathname === '/settings' || pathname.startsWith('/settings/')) {
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
     return true;
+  }
+  if (pathname === '/') {
+    return getAvailablePortals(user).includes('backoffice');
   }
   const match = PORTAL_MODULES.find(
     (item) => item.to !== '/' && (pathname === item.to || pathname.startsWith(`${item.to}/`))

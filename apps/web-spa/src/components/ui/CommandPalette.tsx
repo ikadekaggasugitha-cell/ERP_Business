@@ -14,10 +14,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  PORTAL_MODULES,
   filterNavByPortalAndPermission,
   getAvailablePortals,
-  hasUserPermission,
 } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
@@ -51,8 +49,8 @@ export function CommandPalette() {
 
   const permittedModules = React.useMemo(
     () =>
-      PORTAL_MODULES.filter(
-        (m) => m.permissions.length === 0 || hasUserPermission(user, m.permissions)
+      getAvailablePortals(user).flatMap((p) =>
+        filterNavByPortalAndPermission(p, user)
       ),
     [user]
   );

@@ -29,6 +29,7 @@ type dynamicUserSession struct {
 	FullName      string
 	Email         string
 	Roles         []string
+	Permissions   []string
 	OrgScope      []string
 	ActiveOrg     orgSummary
 	Organizations []orgSummary
@@ -125,9 +126,11 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 		return dynamicUserSession{}, false
 	}
 
-	// Resolve role UUIDs -> role codes via security-service.
+	// Resolve role UUIDs -> role codes and live granted permissions via security-service
+	// so admin-configured custom roles (Full Access / View Only per module) take effect immediately at login.
 	roleCodeByID := map[string]string{}
-	if secURL := strings.TrimRight(strings.TrimSpace(os.Getenv("SECURITY_SERVICE_URL")), "/"); secURL != "" {
+	secURL := strings.TrimRight(strings.TrimSpace(os.Getenv("SECURITY_SERVICE_URL")), "/")
+	if secURL != "" {
 		var rList struct {
 			Data []struct {
 				ID   string `json:"id"`
@@ -142,13 +145,35 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 	}
 
 	var roles []string
+	var assignedRoleIDs []string
 	var assignedOrgs []string
 	for _, a := range uResp.Roles {
 		if a.OrganizationRefID != "" && !slices.Contains(assignedOrgs, a.OrganizationRefID) {
 			assignedOrgs = append(assignedOrgs, a.OrganizationRefID)
 		}
+		if a.RoleID != "" && !slices.Contains(assignedRoleIDs, a.RoleID) {
+			assignedRoleIDs = append(assignedRoleIDs, a.RoleID)
+		}
 		if code, ok := roleCodeByID[a.RoleID]; ok && code != "" && !slices.Contains(roles, code) {
 			roles = append(roles, code)
+		}
+	}
+
+	var dynamicPerms []string
+	if secURL != "" {
+		for _, roleID := range assignedRoleIDs {
+			var pList struct {
+				Data []struct {
+					Code string `json:"code"`
+				} `json:"data"`
+			}
+			if doInternalGET(ctx, secURL+"/roles/"+roleID+"/permissions", lookupScope+","+systemOrgID, secret, &pList) {
+				for _, p := range pList.Data {
+					if code := strings.TrimSpace(p.Code); code != "" && !slices.Contains(dynamicPerms, code) {
+						dynamicPerms = append(dynamicPerms, code)
+					}
+				}
+			}
 		}
 	}
 	if len(roles) == 0 {
@@ -223,6 +248,7 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 		FullName:      uResp.FullName,
 		Email:         uResp.Email,
 		Roles:         roles,
+		Permissions:   dynamicPerms,
 		OrgScope:      orgScope,
 		ActiveOrg:     activeOrg,
 		Organizations: visibleOrgs,

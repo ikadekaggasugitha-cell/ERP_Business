@@ -7,7 +7,7 @@ import { Navbar } from '../components/layout/Navbar';
 import { Sidebar } from '../components/layout/Sidebar';
 import { Button } from '../components/ui/Button';
 import { DomainErrorBoundary } from '../components/ui/DomainErrorBoundary';
-import { canAccessRoute, getAvailablePortals } from '../lib/permissions';
+import { canAccessRoute, getAvailablePortals, getDefaultLandingRoute } from '../lib/permissions';
 import { useRealtimeEvents } from '../lib/use-realtime-events';
 import { cn } from '../lib/utils';
 import { useAuthStore } from '../store/auth-store';
@@ -34,13 +34,22 @@ function AuthLayout() {
   useRealtimeEvents();
 
   const allowedPortals = React.useMemo(() => getAvailablePortals(user), [user]);
+  const defaultLanding = React.useMemo(() => getDefaultLandingRoute(user), [user]);
+  const routeAllowed = React.useMemo(() => canAccessRoute(user, pathname), [user, pathname]);
+
   React.useEffect(() => {
     if (allowedPortals.length > 0 && !allowedPortals.includes(portal)) {
       setPortal(allowedPortals[0]);
     }
   }, [allowedPortals, portal, setPortal]);
 
-  const routeAllowed = React.useMemo(() => canAccessRoute(user, pathname), [user, pathname]);
+  React.useEffect(() => {
+    if (pathname === '/' && !routeAllowed && defaultLanding.to !== '/') {
+      setPortal(defaultLanding.portal);
+      void navigate({ to: defaultLanding.to as '/', replace: true });
+    }
+  }, [pathname, routeAllowed, defaultLanding, setPortal, navigate]);
+
   const isId = locale === 'id';
 
   const handleExitDemo = () => {
@@ -105,11 +114,11 @@ function AuthLayout() {
                       variant="primary"
                       size="sm"
                       onClick={() => {
-                        setPortal(allowedPortals[0] ?? 'backoffice');
-                        void navigate({ to: '/' });
+                        setPortal(defaultLanding.portal);
+                        void navigate({ to: defaultLanding.to as '/' });
                       }}
                     >
-                      {isId ? 'Kembali ke Dashboard' : 'Back to Dashboard'}
+                      {isId ? 'Kembali ke Beranda' : 'Back to Home'}
                     </Button>
                   </div>
                 </section>

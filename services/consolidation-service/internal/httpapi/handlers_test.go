@@ -150,6 +150,19 @@ func TestConsolidationEliminationBalanceAndFinalize(t *testing.T) {
 	if hoRec.Code != http.StatusOK {
 		t.Fatalf("expected 200 generate-eliminations, got %d %s", hoRec.Code, hoRec.Body.String())
 	}
+
+	// Head Office Finance Manager (non-admin functional role) with consolidation:write is allowed.
+	finReq := httptest.NewRequest("POST", "/consolidation-runs/"+runID+"/generate-eliminations", strings.NewReader(genBody))
+	finReq.Header.Set("X-Organization-Id", orgID)
+	finReq.Header.Set("X-User-Id", uuid.NewString())
+	finReq.Header.Set("X-Roles", "FINANCE_MANAGER")
+	finReq.Header.Set("X-Permissions", "consolidation:write")
+	finReq.Header.Set("Idempotency-Key", "gen-elim-fin-1")
+	finRec := httptest.NewRecorder()
+	h.ServeHTTP(finRec, finReq)
+	if finRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for FINANCE_MANAGER with consolidation:write, got %d %s", finRec.Code, finRec.Body.String())
+	}
 	if !strings.Contains(hoRec.Body.String(), `"icEliminationTotal":"500000.0000"`) ||
 		!strings.Contains(hoRec.Body.String(), `"nciEquityTotal":"2000000.0000"`) ||
 		!strings.Contains(hoRec.Body.String(), `"ctaTotal":"500000.0000"`) {

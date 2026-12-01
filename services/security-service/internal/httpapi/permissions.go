@@ -161,7 +161,23 @@ func (s *Server) grantRolePermission(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(httpx.Roles(r.Context())) > 0 && httpx.CallerAdminTier(r.Context()) >= httpx.AdminTierSubsidiary {
 		pCode := strings.ToLower(strings.TrimSpace(req.PermissionCode))
-		if strings.HasPrefix(pCode, "consolidation.") || strings.HasPrefix(pCode, "consolidation:") {
+		isConsolidation := strings.HasPrefix(pCode, "consolidation.") || strings.HasPrefix(pCode, "consolidation:")
+		if !isConsolidation {
+			consMod := "consolidation"
+			if consPerms, _, lerr := s.repo.ListPermissionsWithCount(r.Context(), scope, securitydb.ListPermissionsParams{
+				Limit:  100,
+				Offset: 0,
+				Module: &consMod,
+			}); lerr == nil {
+				for _, cp := range consPerms {
+					if cp.ID == req.PermissionID {
+						isConsolidation = true
+						break
+					}
+				}
+			}
+		}
+		if isConsolidation {
 			httpx.WriteError(w, r, httpx.Forbidden("permission konsolidasi hanya boleh diberikan oleh Head Office / Holding Admin"))
 			return
 		}

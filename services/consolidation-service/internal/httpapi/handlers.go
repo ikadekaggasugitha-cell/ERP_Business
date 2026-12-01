@@ -78,8 +78,11 @@ func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUI
 	if !ok {
 		return nil, uuid.Nil, false
 	}
-	if err := httpx.RequireMaxAdminTier(r, httpx.AdminTierHolding); err != nil {
-		httpx.WriteError(w, r, err)
+	// Block sub-entity admins (SUBSIDIARY_ADMIN / BRANCH_ADMIN) even if misconfigured with consolidation:write,
+	// while allowing Head Office Finance roles (tier 99) or dual-role Holding Admins carrying consolidation:write.
+	tier := httpx.CallerAdminTier(r.Context())
+	if tier == httpx.AdminTierSubsidiary || tier == httpx.AdminTierBranch {
+		httpx.WriteError(w, r, httpx.Forbidden("konsolidasi grup tidak dapat dimodifikasi oleh admin anak perusahaan/cabang"))
 		return nil, uuid.Nil, false
 	}
 	return scope, user, true

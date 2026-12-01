@@ -19,7 +19,7 @@ test.describe('Authentication, 3-Tier Admin RBAC & Org Switcher', () => {
     await page.getByRole('button', { name: /admin\.ho/i }).click();
     await page.getByRole('button', { name: /demo/i }).click();
 
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/organizations$/);
     await page.getByRole('button', { name: /org/i }).first().click();
     await expect(page.getByText(/HLD-01/i).first()).toBeVisible();
   });

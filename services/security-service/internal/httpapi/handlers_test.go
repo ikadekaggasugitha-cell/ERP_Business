@@ -55,7 +55,17 @@ func (f *fakeSecurityStore) CreatePermission(_ context.Context, _ []uuid.UUID, _
 	return securitydb.CreatePermissionRow{ID: uuid.New(), RowVersion: 1}, nil
 }
 
-func (f *fakeSecurityStore) ListPermissionsWithCount(_ context.Context, scope []uuid.UUID, _ securitydb.ListPermissionsParams) ([]securitydb.ListPermissionsRow, int64, error) {
+func (f *fakeSecurityStore) ListPermissionsWithCount(_ context.Context, scope []uuid.UUID, arg securitydb.ListPermissionsParams) ([]securitydb.ListPermissionsRow, int64, error) {
+	if arg.Module != nil && *arg.Module == "consolidation" {
+		return []securitydb.ListPermissionsRow{{
+			ID:             uuid.MustParse("30000000-0000-0000-0000-000000000099"),
+			OrganizationID: scope[0],
+			Code:           "consolidation:write",
+			Module:         "consolidation",
+			Action:         "write",
+			RowVersion:     1,
+		}}, 1, nil
+	}
 	return []securitydb.ListPermissionsRow{{
 		ID:             uuid.New(),
 		OrganizationID: scope[0],
@@ -140,6 +150,15 @@ func TestSecurityRolesPermissionsAndSystemLock(t *testing.T) {
 	rr := sendReq(t, h, http.MethodGet, "/permissions", nil, hdrs)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200 listing permissions, got %d", rr.Code)
+	}
+
+	// SUBSIDIARY_ADMIN must be blocked from granting a consolidation permission even when permissionCode is omitted.
+	subHdrs := secHdrs("security:read,security:write")
+	subHdrs["X-Roles"] = "SUBSIDIARY_ADMIN"
+	if rr := sendReq(t, h, http.MethodPost, "/roles/10000000-0000-0000-0000-000000000021/permissions", map[string]any{
+		"permissionId": "30000000-0000-0000-0000-000000000099",
+	}, subHdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for SUBSIDIARY_ADMIN granting consolidation permission ID without code, got %d", rr.Code)
 	}
 }
 
