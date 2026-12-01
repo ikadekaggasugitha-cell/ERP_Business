@@ -71,15 +71,30 @@ function DeleteAccountPage() {
     }
   };
 
-  const handlePublicRequest = (e: React.FormEvent) => {
+  const handlePublicRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!publicEmail.trim() || !publicEmail.includes('@')) {
+    const email = publicEmail.trim();
+    if (!email || !email.includes('@')) {
       setErrorMsg(isId ? 'Masukkan alamat email terdaftar yang valid.' : 'Please enter a valid registered email address.');
       return;
     }
+    setSubmitting(true);
     setErrorMsg(null);
-    const ticket = `DSR-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-    setDoneRef(ticket);
+    try {
+      const res = await apiClient<{ ticket: string }>('/privacy/deletion-requests', {
+        method: 'POST',
+        body: JSON.stringify({ email, reason: publicReason.trim() || undefined }),
+      });
+      setDoneRef(res.ticket);
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to submit deletion request');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

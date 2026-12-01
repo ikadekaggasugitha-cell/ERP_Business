@@ -23,7 +23,7 @@ func (f *fakeMDCacheStore) ConsumeAndCacheParty(_ context.Context, _ []uuid.UUID
 
 func TestInventoryMDCachePoisonAndValid(t *testing.T) {
 	store := &fakeMDCacheStore{}
-	c := &Consumer{repo: store}
+	c := New(store, nil)
 
 	err := c.Handle(context.Background(), eventbus.Envelope{
 		EventID:        uuid.NewString(),
@@ -31,7 +31,7 @@ func TestInventoryMDCachePoisonAndValid(t *testing.T) {
 		AggregateID:    uuid.NewString(),
 		OrganizationID: "bad-org",
 	})
-	var poison *eventbus.ErrPoison
+	var poison eventbus.ErrPoison
 	if !errors.As(err, &poison) {
 		t.Fatalf("expected ErrPoison, got %v", err)
 	}

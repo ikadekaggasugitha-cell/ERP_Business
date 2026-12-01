@@ -88,12 +88,12 @@ npx sharp-cli -i assets/store/04-bank-extractor.svg -o screenshots/04-bank-extra
 | `alarms` | permissions | Menjadwalkan sinkronisasi latar belakang periodik setiap 5 menit pada Service Worker MV3 untuk memperbarui badge jumlah dokumen yang menunggu persetujuan. |
 | `identity` | permissions | Menjalankan autentikasi SSO OAuth2 PKCE ke Identity Provider organisasi agar akses ke Kong API Gateway menggunakan token berumur pendek tanpa menyimpan password. |
 | `tabs` | permissions | Mengidentifikasi tab aktif saat pengguna menekan tombol injeksi e-Faktur atau ekstraksi bank di Side Panel agar pesan dikirim secara spesifik ke content script pada tab tujuan (`pajak.go.id` / portal bank). |
-| `https://api.erp.example/*` | host_permissions | Komunikasi HTTPS terotorisasi menuju Kong API Gateway untuk mengambil antrean persetujuan, mengirim keputusan approval/reject, dan mengirim hasil ekstraksi mutasi bank ke layanan treasury. |
+| `https://api.erp.sinergibusiness.com/*` | host_permissions | Komunikasi HTTPS terotorisasi menuju Kong API Gateway untuk mengambil antrean persetujuan, mengirim keputusan approval/reject, dan mengirim hasil ekstraksi mutasi bank ke layanan treasury. |
 | `https://*.pajak.go.id/*` | host_permissions | Menginjeksikan content script `tax-helper.js` guna mendeteksi dan mengisi kolom formulir e-Faktur pada portal resmi DJP Online atas permintaan pengguna. |
 | `https://*.klikbca.com/*` | host_permissions | Menginjeksikan content script `bank-extractor.js` untuk membaca tabel mutasi rekening ketika staf treasury memicu ekstraksi. |
 | `https://*.bni.co.id/*` | host_permissions | Menginjeksikan content script `bank-extractor.js` untuk membaca tabel mutasi rekening BNI Corporate atas pemicuan staf treasury. |
 | `https://*.bankmandiri.co.id/*` | host_permissions | Menginjeksikan content script `bank-extractor.js` untuk membaca tabel mutasi rekening Mandiri Cash Management atas pemicuan staf treasury. |
-| `http://localhost:8000/*` | host_permissions | Endpoint pengembangan lokal Kong API Gateway (khusus environment development; dapat dicabut pada build produksi jika menggunakan domain `https://api.erp.example/*`). |
+| `http://localhost:8000/*` | host_permissions | Endpoint pengembangan lokal Kong API Gateway (khusus environment development; dapat dicabut pada build produksi jika menggunakan domain `https://api.erp.sinergibusiness.com/*`). |
 | `http://localhost:3000/*` | host_permissions | Endpoint pengembangan lokal aplikasi Backoffice SPA (khusus environment development). |
 
 ---
@@ -129,7 +129,7 @@ npx sharp-cli -i assets/store/04-bank-extractor.svg -o screenshots/04-bank-extra
 **Privacy Policy URL**: `https://erp.sinergi.example.com/privacy`
 
 ### Ringkasan Kebijakan
-1. Seluruh pertukaran data hanya terjadi antara browser pengguna dan gateway ERP internal perusahaan (`api.erp.example`) via HTTPS.
+1. Seluruh pertukaran data hanya terjadi antara browser pengguna dan gateway ERP internal perusahaan (`api.erp.sinergibusiness.com`) via HTTPS.
 2. Kredensial perbankan (User ID, password, PIN, token fisik) **tidak pernah dibaca, disimpan, atau dikirim**.
 3. Setiap tindakan persetujuan atau ekstraksi menyertakan metadata audit (`origin: chrome-extension`, `extension_version`, `X-Correlation-Id`, `X-Organization-Id`).
 

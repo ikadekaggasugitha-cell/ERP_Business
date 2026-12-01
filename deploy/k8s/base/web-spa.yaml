@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web-spa
-          image: ghcr.io/sinergiinvestasiproperti/erp-web-spa:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-web-spa:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

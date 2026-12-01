@@ -78,12 +78,12 @@ Status proyek terkini, pelacakan milestone, dan roadmap implementasi sistem ERP 
 ## 4. Langkah Selanjutnya (Immediate Next Steps)
 
 1. **Verifikasi Live Docker Compose E2E (`deploy/smoke-test.sh` Steps 1–15)**:
-   - Jalankan `docker compose up -d --build && bash deploy/smoke-test.sh` pada host dengan Docker daemon aktif untuk memverifikasi live seluruh 30 Go microservices + `api-gateway` (Steps 1–15), termasuk 5 consumer lintas domain baru (`gl`, `coa`, `ar`, `inventory`, `sales`).
-2. **Ekspansi Workspace Frontend SPA untuk 8 Domain Extended (Opsional Wave 2)**:
-   - Tambahkan modul UI React 19 + Vite + TanStack pada `apps/web-spa` untuk Fixed Asset, Budget, Financial Close, Consolidation, Project, Asset, Maintenance, dan CRM.
+   - Jalankan `docker compose up -d --build && bash deploy/smoke-test.sh` pada host dengan Docker daemon aktif untuk memverifikasi live seluruh 30 Go microservices + `api-gateway` (Steps 1–15).
+2. **Ekspansi Unit Test Repository 13 Microservice Tersisa**:
+   - Melengkapi unit test repository (`internal/repository/*_test.go`) untuk 13 service operasional/pendukung lainnya (7 service keuangan prioritas sudah terlindungi).
 3. **Verifikasi Runtime Ekstensi Chrome (`apps/chrome-companion`)**:
    - Muat ekstensi via `chrome://extensions` (*Developer mode* → *Load unpacked*) untuk uji UI live dan tambahkan screenshot 1280×800 ke `apps/chrome-companion/CHROMEWEBSTORE.md` sebelum distribusi.
 4. **Provisioning BigQuery & Eksekusi Dataform (`src/data_modules/custom`)**:
    - Siapkan dataset `erp_staging`, `sap_ddic_replica`, dan `erp_analytics` di GCP BigQuery ketika kredensial produksi tersedia.
 5. **Hardening Infrastruktur Produksi (M10)**:
-   - Konfigurasi Kong API Gateway OIDC plugin, HashiCorp Vault secrets, Apicurio Avro Schema Registry, serta integrasi Hardware Web-Bridge (Web Serial/Web HID).
+   - Konfigurasi ExternalSecrets / HashiCorp Vault secrets, TLS cert-manager untuk `erp.sinergibusiness.com` & `staging.erp.sinergibusiness.com`, Apicurio Avro Schema Registry, serta integrasi Hardware Web-Bridge (Web Serial/Web HID).

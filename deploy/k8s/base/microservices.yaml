@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gl-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-gl-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-gl-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -178,7 +178,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ap-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-ap-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-ap-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -322,7 +322,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: audit-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-audit-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-audit-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -466,7 +466,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ar-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-ar-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-ar-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -610,7 +610,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: coa-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-coa-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-coa-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -754,7 +754,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tax-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-tax-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-tax-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -898,7 +898,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: treasury-cashbank-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-treasury-cashbank-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-treasury-cashbank-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1042,7 +1042,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: user-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-user-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-user-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1186,7 +1186,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: security-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-security-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-security-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1330,7 +1330,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: masterdata-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-masterdata-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-masterdata-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1474,7 +1474,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: org-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-org-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-org-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1618,7 +1618,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: workflow-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-workflow-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-workflow-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1762,7 +1762,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: procurement-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-procurement-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-procurement-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -1906,7 +1906,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: inventory-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-inventory-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-inventory-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2050,7 +2050,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manufacturing-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-manufacturing-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-manufacturing-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2194,7 +2194,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sales-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-sales-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-sales-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2338,7 +2338,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hr-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-hr-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-hr-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2492,7 +2492,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: payroll-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-payroll-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-payroll-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2646,7 +2646,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: reporting-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-reporting-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-reporting-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2790,7 +2790,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: currency-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-currency-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-currency-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -2934,7 +2934,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: fixedasset-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-fixedasset-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-fixedasset-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3078,7 +3078,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dimension-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-dimension-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-dimension-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3222,7 +3222,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: budget-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-budget-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-budget-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3366,7 +3366,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: financialclose-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-financialclose-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-financialclose-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3510,7 +3510,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: consolidation-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-consolidation-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-consolidation-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3654,7 +3654,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: project-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-project-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-project-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3798,7 +3798,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: asset-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-asset-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-asset-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -3942,7 +3942,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: maintenance-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-maintenance-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-maintenance-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -4086,7 +4086,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: crm-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-crm-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-crm-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -4230,7 +4230,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: localization-service
-          image: ghcr.io/sinergiinvestasiproperti/erp-localization-service:latest
+          image: ghcr.io/ikadekaggasugitha-cell/erp-localization-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

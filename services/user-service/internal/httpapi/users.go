@@ -120,16 +120,19 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "user:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
+	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
+	actor, actorErr := httpx.RequireUser(r)
+	if actorErr != nil || actor != id {
+		if err := httpx.RequirePermission(r, "user:read"); err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+	}
+	scope, err := httpx.RequireScope(r)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -313,10 +316,6 @@ func (s *Server) disable(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "user:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
 	scope, err := httpx.RequireScope(r)
 	if err != nil {
 		httpx.WriteError(w, r, err)
@@ -331,6 +330,13 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
+	}
+	// Self-deletion is permitted under UU PDP Art. 8 / GDPR Art. 17 without admin user:write.
+	if actor != id {
+		if err := httpx.RequirePermission(r, "user:write"); err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
 	}
 	ver, err := httpx.IfMatch(r)
 	if err != nil {

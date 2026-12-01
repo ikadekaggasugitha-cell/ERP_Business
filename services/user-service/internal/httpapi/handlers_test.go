@@ -179,3 +179,27 @@ func TestUserEndpointsRBACCRUDDisableAndRoles(t *testing.T) {
 		t.Fatalf("expected 204 on remove role, got %d", rr.Code)
 	}
 }
+
+func TestUserSelfGetAndSelfDeleteAllowedWithoutAdminPerm(t *testing.T) {
+	mux := http.NewServeMux()
+	NewServer(&fakeUserStore{}).Register(mux)
+	h := httpx.Middleware(mux)
+
+	selfID := "00000000-0000-0000-0000-000000000010"
+	otherID := "00000000-0000-0000-0000-000000000099"
+
+	// Non-admin user can GET and DELETE their own account.
+	if rr := callHTTP(t, h, http.MethodGet, "/users/"+selfID, nil, userHeaders("gl:read")); rr.Code != http.StatusOK {
+		t.Fatalf("expected 200 for self GET without user:read, got %d: %s", rr.Code, rr.Body.String())
+	}
+	hdrs := userHeaders("gl:read")
+	hdrs["If-Match"] = `"1"`
+	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+selfID, nil, hdrs); rr.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 for self DELETE without user:write, got %d: %s", rr.Code, rr.Body.String())
+	}
+
+	// Non-admin user is still forbidden from deleting another user.
+	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+otherID, nil, hdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for deleting another user without user:write, got %d", rr.Code)
+	}
+}

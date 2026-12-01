@@ -25,7 +25,7 @@ func (f *fakeCacheStore) ConsumeAndCacheParty(_ context.Context, _ []uuid.UUID, 
 
 func TestMDCacheConsumerPoisonAndValid(t *testing.T) {
 	store := &fakeCacheStore{}
-	c := &Consumer{repo: store}
+	c := New(store, nil)
 
 	// Poison: invalid organizationId
 	err := c.Handle(context.Background(), eventbus.Envelope{
@@ -35,7 +35,7 @@ func TestMDCacheConsumerPoisonAndValid(t *testing.T) {
 		OrganizationID: "not-a-uuid",
 		Data:           json.RawMessage(`{"code":"V1","name":"Vendor 1","partyType":"Vendor"}`),
 	})
-	var poison *eventbus.ErrPoison
+	var poison eventbus.ErrPoison
 	if !errors.As(err, &poison) {
 		t.Fatalf("expected ErrPoison for invalid org UUID, got %v", err)
 	}

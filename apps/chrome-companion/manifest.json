@@ -26,12 +26,14 @@
     "tabs"
   ],
   "host_permissions": [
-    "https://api.erp.example/*",
-    "https://*.erp.example/*",
+    "https://api.erp.sinergibusiness.com/*",
+    "https://*.erp.sinergibusiness.com/*",
     "https://*.pajak.go.id/*",
     "https://*.klikbca.com/*",
     "https://*.bni.co.id/*",
-    "https://*.bankmandiri.co.id/*",
+    "https://*.bankmandiri.co.id/*"
+  ],
+  "optional_host_permissions": [
     "http://localhost:8000/*",
     "http://localhost:3000/*"
   ],
@@ -54,8 +56,7 @@
     },
     {
       "matches": [
-        "https://*.erp.example/*",
-        "http://localhost:3000/*"
+        "https://*.erp.sinergibusiness.com/*"
       ],
       "js": ["content/hardware-bridge.js"],
       "all_frames": true,
