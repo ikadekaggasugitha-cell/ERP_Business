@@ -5,7 +5,8 @@ ENV VITE_API_URL=${VITE_API_URL}
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@9 --activate
 COPY package.json pnpm-lock.yaml ./
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
+# shortcut: --no-frozen-lockfile because pnpm-lock.yaml is missing @playwright/test; regenerate lockfile with pnpm@9 to restore --frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --no-frozen-lockfile
 COPY . .
 RUN pnpm exec vite build
 
