@@ -27,7 +27,6 @@ import {
   Package,
   PieChart,
   Receipt,
-  Settings,
   ShieldAlert,
   ShoppingCart,
   SlidersHorizontal,
@@ -81,7 +80,6 @@ const MODULE_ICONS: Record<string, typeof LayoutDashboard> = {
   security: ShieldAlert,
   audit: FileSearch,
   localization: Globe,
-  settings: Settings,
   reports: BarChart3,
 };
 

@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { Activity, Building2, Globe, Laptop, Moon, RefreshCw, ShieldCheck, Sun, Wifi, WifiOff } from 'lucide-react';
+import { Activity, Building2, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { Input } from '../../components/ui/Input';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { getAdminTierLabel, getAvailablePortals } from '../../lib/permissions';
+import { getAdminTierLabel } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
-import type { AppLocale, AppTheme, PortalMode } from '../../types';
 import { probeGatewayHealth } from './admin-api';
 
 export function SettingsWorkspace() {
@@ -22,18 +20,12 @@ export function SettingsWorkspace() {
 }
 
 function SettingsWorkspaceInner() {
-  const { i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const activeOrg = useAuthStore((s) => s.activeOrg);
   const organizations = useAuthStore((s) => s.organizations);
   const isDemoSession = useAuthStore((s) => s.isDemoSession);
 
   const locale = useUiStore((s) => s.locale);
-  const setLocale = useUiStore((s) => s.setLocale);
-  const theme = useUiStore((s) => s.theme);
-  const setTheme = useUiStore((s) => s.setTheme);
-  const portal = useUiStore((s) => s.portal);
-  const setPortal = useUiStore((s) => s.setPortal);
   const isRealtimeConnected = useUiStore((s) => s.isRealtimeConnected);
 
   const [permSearch, setPermSearch] = useState('');
@@ -47,19 +39,6 @@ function SettingsWorkspaceInner() {
 
   const isId = locale === 'id';
 
-  const handleLocaleChange = (next: AppLocale) => {
-    setLocale(next);
-    void i18n.changeLanguage(next);
-  };
-
-  const handleThemeChange = (next: AppTheme) => {
-    setTheme(next);
-  };
-
-  const handlePortalChange = (next: PortalMode) => {
-    setPortal(next);
-  };
-
   const userPermissions = useMemo(() => user?.permissions ?? [], [user]);
   const filteredPermissions = useMemo(() => {
     const q = permSearch.trim().toLowerCase();
@@ -68,111 +47,19 @@ function SettingsWorkspaceInner() {
   }, [permSearch, userPermissions]);
 
   const userRoles = useMemo(() => user?.roles ?? [], [user]);
-  const availablePortals = useMemo(() => getAvailablePortals(user), [user]);
   const adminTierLabel = getAdminTierLabel(user);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-          {isId ? 'Konsol Preferensi & Sistem' : 'System & Preferences Console'}
+          {isId ? 'Diagnostik & Sesi Aktif' : 'Session & Diagnostics'}
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {isId
-            ? 'Atur bahasa, tema antarmuka, portal default, dan periksa kesehatan gateway serta hak akses sesi aktif.'
-            : 'Configure workspace language, visual theme, default portal, and inspect live session RBAC & gateway health.'}
+            ? 'Periksa kesehatan API Gateway, koneksi SSE real-time, entitas aktif, serta daftar peran dan izin sesi Anda.'
+            : 'Inspect live API Gateway health, realtime SSE connection, active entity scope, and session RBAC claims.'}
         </p>
-      </div>
-
-      {/* Preferences Row */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Language Selector */}
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <Globe className="h-4 w-4 text-brand-600" />
-            {isId ? 'Bahasa Antarmuka' : 'Interface Language'}
-          </div>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {isId ? 'Pilihan bahasa disimpan secara persisten.' : 'Language preference persists across reloads.'}
-          </p>
-          <div className="mt-4 flex gap-2">
-            <Button
-              size="sm"
-              variant={locale === 'id' ? 'primary' : 'outline'}
-              onClick={() => handleLocaleChange('id')}
-              aria-pressed={locale === 'id'}
-            >
-              ID · Indonesia
-            </Button>
-            <Button
-              size="sm"
-              variant={locale === 'en' ? 'primary' : 'outline'}
-              onClick={() => handleLocaleChange('en')}
-              aria-pressed={locale === 'en'}
-            >
-              EN · English
-            </Button>
-          </div>
-        </section>
-
-        {/* Visual Theme Selector */}
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            {theme === 'dark' ? (
-              <Moon className="h-4 w-4 text-brand-600" />
-            ) : (
-              <Sun className="h-4 w-4 text-amber-500" />
-            )}
-            {isId ? 'Tema Visual' : 'Visual Theme'}
-          </div>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {isId ? 'Mode terang atau gelap berdesain kontras tinggi.' : 'High-contrast Light or Dark workspace appearance.'}
-          </p>
-          <div className="mt-4 flex gap-2">
-            <Button
-              size="sm"
-              variant={theme === 'light' ? 'primary' : 'outline'}
-              onClick={() => handleThemeChange('light')}
-              aria-pressed={theme === 'light'}
-            >
-              <Sun className="mr-1.5 h-3.5 w-3.5" />
-              Light
-            </Button>
-            <Button
-              size="sm"
-              variant={theme === 'dark' ? 'primary' : 'outline'}
-              onClick={() => handleThemeChange('dark')}
-              aria-pressed={theme === 'dark'}
-            >
-              <Moon className="mr-1.5 h-3.5 w-3.5" />
-              Dark
-            </Button>
-          </div>
-        </section>
-
-        {/* Default Portal Selector */}
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <Laptop className="h-4 w-4 text-brand-600" />
-            {isId ? 'Portal Default' : 'Default Portal'}
-          </div>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {isId ? 'Pilih mode navigasi utama di sidebar.' : 'Choose primary navigation workspace mode.'}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {availablePortals.map((mode) => (
-              <Button
-                key={mode}
-                size="sm"
-                variant={portal === mode ? 'primary' : 'outline'}
-                onClick={() => handlePortalChange(mode)}
-                aria-pressed={portal === mode}
-              >
-                {mode.charAt(0).toUpperCase() + mode.slice(1)}
-              </Button>
-            ))}
-          </div>
-        </section>
       </div>
 
       {/* Entity Summary & Gateway/SSE Health */}

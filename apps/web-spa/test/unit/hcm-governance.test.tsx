@@ -1078,39 +1078,32 @@ describe('Wave 2D — HCM, Payroll, Workflow, Audit & Admin Governance', () => {
     });
   });
 
-  describe('Settings Console (/settings)', () => {
-    it('updates language, theme, and portal interactively and inspects permissions + gateway health', async () => {
+  describe('Session & Diagnostics (/settings)', () => {
+    it('inspects active entity, probes gateway health, and filters session permissions', async () => {
       const fetchSpy = vi
         .spyOn(globalThis, 'fetch')
         .mockResolvedValue(new Response('ok', { status: 200 }));
       try {
-      setAuthState(['hr:read', 'payroll:write', 'audit:read']);
+        setAuthState(['hr:read', 'payroll:write', 'audit:read']);
 
-      renderWithProviders(<SettingsWorkspace />);
+        renderWithProviders(<SettingsWorkspace />);
 
-      await screen.findByText(/System & Preferences Console/i);
-      expect(screen.getByText('PT Nusantara Sejahtera Tbk')).toBeInTheDocument();
-      expect(screen.getByText('payroll:write')).toBeInTheDocument();
+        await screen.findByText(/Session & Diagnostics/i);
+        expect(screen.getByText('PT Nusantara Sejahtera Tbk')).toBeInTheDocument();
+        expect(screen.getByText('payroll:write')).toBeInTheDocument();
 
-      // Switch Language ID <-> EN
-      fireEvent.click(screen.getByRole('button', { name: /ID · Indonesia/i }));
-      expect(useUiStore.getState().locale).toBe('id');
-      expect(screen.getByText(/Konsol Preferensi & Sistem/i)).toBeInTheDocument();
+        // Filter Session Permissions Inspector
+        fireEvent.change(screen.getByPlaceholderText(/Filter permissions/i), {
+          target: { value: 'payroll' },
+        });
+        expect(screen.getByText('payroll:write')).toBeInTheDocument();
+        expect(screen.queryByText('audit:read')).not.toBeInTheDocument();
 
-      // Switch Theme Dark
-      fireEvent.click(screen.getByRole('button', { name: /Dark/i }));
-      expect(useUiStore.getState().theme).toBe('dark');
-
-      // Switch Portal Admin
-      fireEvent.click(screen.getByRole('button', { name: /^Admin$/i }));
-      expect(useUiStore.getState().portal).toBe('admin');
-
-      // Filter Session Permissions Inspector
-      fireEvent.change(screen.getByPlaceholderText(/Filter permissions/i), {
-        target: { value: 'payroll' },
-      });
-      expect(screen.getByText('payroll:write')).toBeInTheDocument();
-      expect(screen.queryByText('audit:read')).not.toBeInTheDocument();
+        // Trigger Gateway health probe
+        fireEvent.click(screen.getByRole('button', { name: /Probe/i }));
+        await waitFor(() => {
+          expect(fetchSpy).toHaveBeenCalled();
+        });
       } finally {
         fetchSpy.mockRestore();
       }

@@ -34,6 +34,7 @@ describe('RBAC Permission Helper', () => {
       permissions: ['org:read', 'org:write', 'user:read', 'user:write', 'security:read', 'security:write', 'audit:read', 'localization:write'],
     };
     expect(getAvailablePortals(holdingAdmin)).toEqual(['admin']);
+    expect(filterNavByPortalAndPermission('admin', holdingAdmin).some((m) => m.id === 'settings')).toBe(false);
     expect(filterNavByPortalAndPermission('backoffice', holdingAdmin)).toHaveLength(0);
     expect(filterNavByPortalAndPermission('reporting', holdingAdmin)).toHaveLength(0);
     expect(getDefaultLandingRoute(holdingAdmin)).toEqual({ portal: 'admin', to: '/organizations' });

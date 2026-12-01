@@ -452,17 +452,6 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     permissions: ['localization:read', 'localization:write'],
     keywords: ['localization', 'language', 'translation', 'locale', 'bahasa'],
   },
-  {
-    id: 'settings',
-    serviceId: 'GW-000',
-    to: '/settings',
-    portal: 'admin',
-    group: 'platform',
-    labelKey: 'nav.settings',
-    defaultLabel: 'Pengaturan Sistem',
-    permissions: ['org:write', 'user:write', 'security:read', 'audit:read'],
-    keywords: ['settings', 'preferences', 'pengaturan', 'tema', 'bahasa'],
-  },
   // BI Reporting Portal
   {
     id: 'reports',

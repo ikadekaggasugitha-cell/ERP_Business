@@ -7,6 +7,7 @@ import {
   Menu,
   Network,
   Receipt,
+  UserCog,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { hasUserPermission } from '../../lib/permissions';
@@ -30,16 +31,16 @@ export function MobileBottomNav() {
             permissions: ['org:write', 'org.create', 'audit:read', 'security:read'],
           },
           {
+            to: '/users',
+            label: t('nav.users'),
+            icon: UserCog,
+            permissions: ['user:write', 'audit:read', 'security:read'],
+          },
+          {
             to: '/audit',
             label: t('nav.audit'),
             icon: BarChart3,
             permissions: ['audit:read', 'audit.read'],
-          },
-          {
-            to: '/settings',
-            label: t('nav.settings'),
-            icon: CheckSquare,
-            permissions: ['org:write', 'user:write', 'security:read', 'audit:read'],
           },
         ]
       : portal === 'reporting'
