@@ -19,14 +19,10 @@ import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import { listItems, listParties } from './api';
 import { ItemsTab } from './ItemsTab';
-import {
-  DeleteItemDialog,
-  DeletePartyDialog,
-  ItemFormDialog,
-  PartyFormDialog,
-} from './MasterdataDialogs';
+import { DeleteItemDialog, ItemFormDialog } from './ItemDialogs';
 import { ItemDetailDrawer, PartyDetailDrawer } from './MasterdataDrawers';
 import { PartiesTab } from './PartiesTab';
+import { DeletePartyDialog, PartyFormDialog } from './PartyDialogs';
 import type { ItemRecord, PartyRecord } from './types';
 
 function MasterdataContent() {

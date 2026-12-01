@@ -14,7 +14,7 @@ import (
 )
 
 func (s *Server) listSegments(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -32,7 +32,7 @@ func (s *Server) listSegments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createSegment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -62,7 +62,7 @@ func (s *Server) createSegment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateSegment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -99,7 +99,7 @@ func (s *Server) updateSegment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteSegment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -121,7 +121,7 @@ func (s *Server) deleteSegment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listInteractions(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -139,7 +139,7 @@ func (s *Server) listInteractions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createInteraction(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -193,7 +193,7 @@ func (s *Server) createInteraction(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listSupportCases(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -215,7 +215,7 @@ func (s *Server) listSupportCases(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createSupportCase(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -250,7 +250,7 @@ func (s *Server) createSupportCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getSupportCase(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -268,7 +268,7 @@ func (s *Server) getSupportCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) escalateSupportCase(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -283,7 +283,7 @@ func (s *Server) escalateSupportCase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -297,7 +297,7 @@ func (s *Server) escalateSupportCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) resolveSupportCase(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -314,7 +314,7 @@ func (s *Server) resolveSupportCase(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Resolution *string `json:"resolution"`
 	}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -328,7 +328,7 @@ func (s *Server) resolveSupportCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) closeSupportCase(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -343,7 +343,7 @@ func (s *Server) closeSupportCase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -357,7 +357,7 @@ func (s *Server) closeSupportCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listActivityTasks(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -379,7 +379,7 @@ func (s *Server) listActivityTasks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createActivityTask(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -421,7 +421,7 @@ func (s *Server) createActivityTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) completeActivityTask(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -436,7 +436,7 @@ func (s *Server) completeActivityTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}

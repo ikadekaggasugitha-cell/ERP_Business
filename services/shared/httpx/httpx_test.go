@@ -1,7 +1,10 @@
 package httpx
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -369,5 +372,227 @@ func TestMiddlewareSetsDefaultDeadlineAndParsePathUUID(t *testing.T) {
 	h.ServeHTTP(badRec, badReq)
 	if badRec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for invalid path UUID, got %d", badRec.Code)
+	}
+}
+
+func TestRequireReadAndRequireWrite(t *testing.T) {
+	orgID := uuid.New()
+	userID := uuid.New()
+
+	// Missing scope -> 401
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/items", nil)
+	if scope, ok := RequireRead(rec, req, "ap:read"); ok || scope != nil || rec.Code != http.StatusUnauthorized {
+		t.Fatalf("RequireRead missing scope: ok=%v code=%d", ok, rec.Code)
+	}
+
+	// Scope present, permission denied -> 403
+	var readOK bool
+	var gotScope []uuid.UUID
+	hRead := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotScope, readOK = RequireRead(w, r, "ap:read")
+	}))
+	req = httptest.NewRequest(http.MethodGet, "/items", nil)
+	req.Header.Set("X-Organization-Id", orgID.String())
+	req.Header.Set("X-Permissions", "gl:read")
+	rec = httptest.NewRecorder()
+	hRead.ServeHTTP(rec, req)
+	if readOK || rec.Code != http.StatusForbidden {
+		t.Fatalf("RequireRead missing perm: ok=%v code=%d", readOK, rec.Code)
+	}
+
+	// Scope + permission -> ok
+	req = httptest.NewRequest(http.MethodGet, "/items", nil)
+	req.Header.Set("X-Organization-Id", orgID.String())
+	req.Header.Set("X-Permissions", "ap:read")
+	rec = httptest.NewRecorder()
+	hRead.ServeHTTP(rec, req)
+	if !readOK || len(gotScope) != 1 || gotScope[0] != orgID {
+		t.Fatalf("RequireRead success: ok=%v scope=%v", readOK, gotScope)
+	}
+
+	// RequireWrite: missing user -> 401
+	var writeOK bool
+	var gotUser uuid.UUID
+	hWrite := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotScope, gotUser, writeOK = RequireWrite(w, r, "ap:write")
+	}))
+	req = httptest.NewRequest(http.MethodPost, "/items", nil)
+	req.Header.Set("X-Organization-Id", orgID.String())
+	req.Header.Set("X-Permissions", "ap:write")
+	rec = httptest.NewRecorder()
+	hWrite.ServeHTTP(rec, req)
+	if writeOK || rec.Code != http.StatusUnauthorized {
+		t.Fatalf("RequireWrite missing user: ok=%v code=%d", writeOK, rec.Code)
+	}
+
+	// RequireWrite: missing permission -> 403
+	req = httptest.NewRequest(http.MethodPost, "/items", nil)
+	req.Header.Set("X-Organization-Id", orgID.String())
+	req.Header.Set("X-User-Id", userID.String())
+	req.Header.Set("X-Permissions", "ap:read")
+	rec = httptest.NewRecorder()
+	hWrite.ServeHTTP(rec, req)
+	if writeOK || rec.Code != http.StatusForbidden {
+		t.Fatalf("RequireWrite missing perm: ok=%v code=%d", writeOK, rec.Code)
+	}
+
+	// RequireWrite: scope + user + permission -> ok
+	req = httptest.NewRequest(http.MethodPost, "/items", nil)
+	req.Header.Set("X-Organization-Id", orgID.String())
+	req.Header.Set("X-User-Id", userID.String())
+	req.Header.Set("X-Permissions", "ap:write")
+	rec = httptest.NewRecorder()
+	hWrite.ServeHTTP(rec, req)
+	if !writeOK || len(gotScope) != 1 || gotScope[0] != orgID || gotUser != userID {
+		t.Fatalf("RequireWrite success: ok=%v scope=%v user=%s", writeOK, gotScope, gotUser)
+	}
+}
+
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, errors.New("boom") }
+
+func TestBeginIdempotentOptional(t *testing.T) {
+	idem := NewIdemStore()
+	scope := []uuid.UUID{uuid.New()}
+
+	// 1. Nil body + nil dst defaults to "{}" and replays cleanly.
+	req := httptest.NewRequest(http.MethodPost, "/budgets/1/approve", nil)
+	req.Body = nil
+	req.Header.Set("Idempotency-Key", "opt-1")
+	rec := httptest.NewRecorder()
+	k, h, rel, done := BeginIdempotentOptional(rec, req, idem, scope, nil)
+	if done {
+		t.Fatalf("expected first nil-body request not done, code=%d body=%s", rec.Code, rec.Body.String())
+	}
+	SaveIDResponse(rec, idem, scope, k, h, http.StatusOK, 2, map[string]string{"status": "Approved"})
+	rel()
+
+	// Whitespace-only body matches "{}" hash and replays.
+	req2 := httptest.NewRequest(http.MethodPost, "/budgets/1/approve", strings.NewReader("   \n\t "))
+	req2.Header.Set("Idempotency-Key", "opt-1")
+	rec2 := httptest.NewRecorder()
+	_, _, _, done2 := BeginIdempotentOptional(rec2, req2, idem, scope, nil)
+	if !done2 || rec2.Code != http.StatusOK || rec2.Header().Get("Idempotency-Replayed") != "true" {
+		t.Fatalf("expected whitespace body to replay 200, got done=%v code=%d", done2, rec2.Code)
+	}
+
+	// 2. Non-empty JSON body decodes into typed dst.
+	var dst struct {
+		Reason string `json:"reason"`
+	}
+	req3 := httptest.NewRequest(http.MethodPost, "/budgets/1/close", strings.NewReader(`{"reason":"done"}`))
+	req3.Header.Set("Idempotency-Key", "opt-2")
+	rec3 := httptest.NewRecorder()
+	_, _, rel3, done3 := BeginIdempotentOptional(rec3, req3, idem, scope, &dst)
+	defer rel3()
+	if done3 || dst.Reason != "done" {
+		t.Fatalf("expected decoded reason=done, got done=%v reason=%q", done3, dst.Reason)
+	}
+
+	// 3. Body exceeding 1 MiB limit returns 400 (even if whitespace).
+	oversized := strings.Repeat(" ", maxBodyBytes+1)
+	req4 := httptest.NewRequest(http.MethodPost, "/budgets/1/close", strings.NewReader(oversized))
+	rec4 := httptest.NewRecorder()
+	_, _, _, done4 := BeginIdempotentOptional(rec4, req4, idem, scope, nil)
+	if !done4 || rec4.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on >1MiB body, got done=%v code=%d", done4, rec4.Code)
+	}
+
+	// 4. Body read error returns 400.
+	req5 := httptest.NewRequest(http.MethodPost, "/budgets/1/close", io.NopCloser(errReader{}))
+	rec5 := httptest.NewRecorder()
+	_, _, _, done5 := BeginIdempotentOptional(rec5, req5, idem, scope, nil)
+	if !done5 || rec5.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on read error, got done=%v code=%d", done5, rec5.Code)
+	}
+}
+
+func TestDefaultStringAndRawJSONOrEmptyObj(t *testing.T) {
+	if got := DefaultString("", "IDR"); got != "IDR" {
+		t.Fatalf("DefaultString empty = %q, want IDR", got)
+	}
+	if got := DefaultString("   \t ", "IDR"); got != "IDR" {
+		t.Fatalf("DefaultString blank = %q, want IDR", got)
+	}
+	if got := DefaultString("  USD  ", "IDR"); got != "USD" {
+		t.Fatalf("DefaultString trimmed = %q, want USD", got)
+	}
+
+	if got := string(RawJSONOrEmptyObj(nil)); got != "{}" {
+		t.Fatalf("RawJSONOrEmptyObj(nil) = %q, want {}", got)
+	}
+	if got := string(RawJSONOrEmptyObj([]byte("  \n "))); got != "{}" {
+		t.Fatalf("RawJSONOrEmptyObj(blank) = %q, want {}", got)
+	}
+	if got := string(RawJSONOrEmptyObj([]byte(`{"a":1}`))); got != `{"a":1}` {
+		t.Fatalf("RawJSONOrEmptyObj(valid) = %q", got)
+	}
+}
+
+func TestHealthzHandlerAndRegisterOpsRoutes(t *testing.T) {
+	// HealthzHandler: healthy with deadline check
+	var hadDeadline bool
+	hOK := HealthzHandler(func(ctx context.Context) error {
+		_, hadDeadline = ctx.Deadline()
+		return nil
+	})
+	rec := httptest.NewRecorder()
+	hOK(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != "ok" || !hadDeadline {
+		t.Fatalf("healthz ok: code=%d body=%q deadline=%v", rec.Code, rec.Body.String(), hadDeadline)
+	}
+
+	// HealthzHandler: db down -> 503
+	hErr := HealthzHandler(func(context.Context) error { return errors.New("conn refused") })
+	rec = httptest.NewRecorder()
+	hErr(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "db down") {
+		t.Fatalf("healthz err: code=%d body=%q", rec.Code, rec.Body.String())
+	}
+
+	// RegisterOpsRoutes: mounts /healthz, /readyz (with ping prepended), /metrics
+	mux := http.NewServeMux()
+	var order []string
+	var extraErr error
+	metrics := RegisterOpsRoutes(mux, "test-ops",
+		func(context.Context) error {
+			order = append(order, "ping")
+			return nil
+		},
+		func(context.Context) error {
+			order = append(order, "kafka")
+			return extraErr
+		},
+	)
+	if metrics == nil {
+		t.Fatal("expected non-nil Metrics from RegisterOpsRoutes")
+	}
+
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
+		t.Fatalf("GET /healthz: code=%d body=%q", rec.Code, rec.Body.String())
+	}
+
+	order = nil
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if rec.Code != http.StatusOK || len(order) != 2 || order[0] != "ping" || order[1] != "kafka" {
+		t.Fatalf("GET /readyz ok: code=%d order=%v body=%s", rec.Code, order, rec.Body.String())
+	}
+
+	extraErr = errors.New("broker down")
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "broker down") {
+		t.Fatalf("GET /readyz err: code=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "erp_http_requests_total") {
+		t.Fatalf("GET /metrics: code=%d body=%s", rec.Code, rec.Body.String())
 	}
 }

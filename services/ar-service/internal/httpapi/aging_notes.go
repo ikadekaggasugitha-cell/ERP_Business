@@ -13,13 +13,8 @@ import (
 )
 
 func (s *Server) aging(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "ar:read")
+	if !ok {
 		return
 	}
 	asOf := time.Now().UTC().Truncate(24 * time.Hour)
@@ -91,18 +86,8 @@ type creditNoteReq struct {
 }
 
 func (s *Server) creditNote(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "ar:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))

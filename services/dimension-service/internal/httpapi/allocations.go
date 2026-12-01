@@ -45,7 +45,7 @@ func validateTargets(source uuid.UUID, targets []allocTarget) error {
 }
 
 func (s *Server) listAllocationRules(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -63,7 +63,7 @@ func (s *Server) listAllocationRules(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createAllocationRule(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -102,7 +102,7 @@ func (s *Server) createAllocationRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getAllocationRule(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -119,7 +119,7 @@ func (s *Server) getAllocationRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateAllocationRule(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -173,7 +173,7 @@ func (s *Server) updateAllocationRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteAllocationRule(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -201,7 +201,7 @@ func (s *Server) deleteAllocationRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) executeAllocationRule(w http.ResponseWriter, r *http.Request) {
-	scope, _, ok := requireWrite(w, r)
+	scope, _, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -244,7 +244,7 @@ func (s *Server) executeAllocationRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listCostCenterAssignments(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -273,7 +273,7 @@ func (s *Server) listCostCenterAssignments(w http.ResponseWriter, r *http.Reques
 }
 
 func (s *Server) createCostCenterAssignment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -303,7 +303,7 @@ func (s *Server) createCostCenterAssignment(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) deleteCostCenterAssignment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -326,7 +326,7 @@ func (s *Server) deleteCostCenterAssignment(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) listProfitCenterAssignments(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -355,7 +355,7 @@ func (s *Server) listProfitCenterAssignments(w http.ResponseWriter, r *http.Requ
 }
 
 func (s *Server) createProfitCenterAssignment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -385,7 +385,7 @@ func (s *Server) createProfitCenterAssignment(w http.ResponseWriter, r *http.Req
 }
 
 func (s *Server) deleteProfitCenterAssignment(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}

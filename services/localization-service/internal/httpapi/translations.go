@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Server) listTranslations(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -59,7 +59,7 @@ func (s *Server) createTranslation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getTranslation(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -130,7 +130,7 @@ func (s *Server) deleteTranslation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getBundle(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}

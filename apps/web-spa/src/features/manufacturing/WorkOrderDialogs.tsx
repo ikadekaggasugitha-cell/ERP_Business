@@ -12,7 +12,7 @@ import { MoneyInput } from '../../components/ui/MoneyInput';
 import { Select } from '../../components/ui/Select';
 import { applyApiErrorsToForm } from '../../lib/api';
 import { completeWorkOrder, createWorkOrder, deleteWorkOrder, updateWorkOrder } from './api';
-import { showManufacturingError } from './helpers';
+import { showApiError } from '../../lib/feature-utils';
 import {
   completeWorkOrderFormSchema,
   workOrderFormSchema,
@@ -109,7 +109,7 @@ export function WorkOrderFormDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, woForm.setError) === 0) {
-        showManufacturingError(err, 'Failed to save work order');
+        showApiError(err, 'Failed to save work order');
       }
     },
   });
@@ -275,7 +275,7 @@ export function CompleteWorkOrderDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, completeForm.setError) === 0) {
-        showManufacturingError(err, 'Failed to complete work order');
+        showApiError(err, 'Failed to complete work order');
       }
     },
   });
@@ -358,7 +358,7 @@ export function DeleteWorkOrderDialog({
       toast.success('Planned work order deleted');
       onDeleted();
     },
-    onError: (err) => showManufacturingError(err, 'Failed to delete work order'),
+    onError: (err) => showApiError(err, 'Failed to delete work order'),
   });
 
   return (

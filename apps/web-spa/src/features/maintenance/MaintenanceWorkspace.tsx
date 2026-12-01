@@ -11,8 +11,9 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { formatDate } from '../../lib/decimal';
-import { hasUserPermission } from '../../lib/permissions';
+import { formatDate } from '@/lib/decimal';
+import { showApiError, todayIso } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -39,7 +40,7 @@ export function MaintenanceWorkspace() {
   const [woNo, setWoNo] = React.useState('');
   const [assetRef, setAssetRef] = React.useState(ZERO_UUID);
   const [maintenanceType, setMaintenanceType] = React.useState('Preventive');
-  const [scheduledDate, setScheduledDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [scheduledDate, setScheduledDate] = React.useState(todayIso);
 
   const woQ = useMaintenanceWorkOrdersQuery(orgId, statusFilter);
   const schedulesQ = useMaintenanceSchedulesQuery(orgId);
@@ -67,7 +68,7 @@ export function MaintenanceWorkspace() {
               onClick={() =>
                 void transitionWo
                   .mutateAsync({ id: r.id, action: 'assign', rowVersion: r.rowVersion, body: { assigneeRef: user?.id ?? ZERO_UUID } })
-                  .then(() => toast.success(`WO ${r.woNo} assigned`), (err) => toast.error(err instanceof Error ? err.message : 'Failed'))
+                  .then(() => toast.success(`WO ${r.woNo} assigned`), (err) => showApiError(err, 'Failed'))
               }
             >
               Assign
@@ -82,7 +83,7 @@ export function MaintenanceWorkspace() {
               onClick={() =>
                 void transitionWo
                   .mutateAsync({ id: r.id, action: 'start', rowVersion: r.rowVersion })
-                  .then(() => toast.success(`WO ${r.woNo} started`), (err) => toast.error(err instanceof Error ? err.message : 'Failed'))
+                  .then(() => toast.success(`WO ${r.woNo} started`), (err) => showApiError(err, 'Failed'))
               }
             >
               Start
@@ -97,7 +98,7 @@ export function MaintenanceWorkspace() {
               onClick={() =>
                 void transitionWo
                   .mutateAsync({ id: r.id, action: 'complete', rowVersion: r.rowVersion })
-                  .then(() => toast.success(`WO ${r.woNo} completed`), (err) => toast.error(err instanceof Error ? err.message : 'Failed'))
+                  .then(() => toast.success(`WO ${r.woNo} completed`), (err) => showApiError(err, 'Failed'))
               }
             >
               Complete
@@ -112,7 +113,7 @@ export function MaintenanceWorkspace() {
               onClick={() =>
                 void transitionWo
                   .mutateAsync({ id: r.id, action: 'close', rowVersion: r.rowVersion })
-                  .then(() => toast.success(`WO ${r.woNo} closed`), (err) => toast.error(err instanceof Error ? err.message : 'Failed'))
+                  .then(() => toast.success(`WO ${r.woNo} closed`), (err) => showApiError(err, 'Failed'))
               }
             >
               Close
@@ -139,7 +140,7 @@ export function MaintenanceWorkspace() {
       setCreateOpen(false);
       setWoNo('');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Create failed');
+      showApiError(err, 'Create failed');
     }
   };
 

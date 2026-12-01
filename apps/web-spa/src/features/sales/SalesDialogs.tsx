@@ -10,7 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { Select, type SelectOption } from '../../components/ui/Select';
 import { applyApiErrorsToForm } from '../../lib/api';
 import { confirmSalesOrder, createDelivery, deleteSalesOrder } from './api';
-import { showSalesError } from './helpers';
+import { showApiError } from '../../lib/feature-utils';
 import {
   confirmSalesOrderFormSchema,
   createDeliveryFormSchema,
@@ -54,7 +54,7 @@ export function ConfirmSalesOrderDialog({
       toast.success(`Sales order ${updated.soNo} confirmed`);
       onConfirmed();
     },
-    onError: (err) => showSalesError(err, 'Failed to confirm sales order'),
+    onError: (err) => showApiError(err, 'Failed to confirm sales order'),
   });
 
   return (
@@ -175,7 +175,7 @@ export function CreateDeliveryDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, deliveryForm.setError) === 0) {
-        showSalesError(err, 'Failed to create delivery');
+        showApiError(err, 'Failed to create delivery');
       }
     },
   });
@@ -281,7 +281,7 @@ export function DeleteSalesOrderDialog({
       toast.success('Draft sales order deleted');
       onDeleted();
     },
-    onError: (err) => showSalesError(err, 'Failed to delete sales order'),
+    onError: (err) => showApiError(err, 'Failed to delete sales order'),
   });
 
   return (

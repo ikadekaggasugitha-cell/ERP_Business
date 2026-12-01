@@ -133,6 +133,17 @@
     return raw; // Return as-is if no pattern matches
   }
 
+  function normalizeSingleSeparator(cleaned, sep) {
+    const parts = cleaned.split(sep);
+    if (parts.length !== 2) {
+      return cleaned.split(sep).join('');
+    }
+    if (parts[1].length === 3 && parts[0].length <= 3) {
+      return parts[0] + parts[1];
+    }
+    return sep === ',' ? `${parts[0]}.${parts[1]}` : cleaned;
+  }
+
   /**
    * Parse currency amount string to numeric value without precision loss or 100x distortion.
    * Accurately parses both Indonesian format (1.234.567,89 and 1234,56)
@@ -151,46 +162,45 @@
     const hasDot = cleaned.includes('.');
 
     if (hasComma && hasDot) {
-      const lastComma = cleaned.lastIndexOf(',');
-      const lastDot = cleaned.lastIndexOf('.');
-      if (lastComma > lastDot) {
-        // Indonesian format: 1.234.567,89 -> remove dots, replace comma with dot
-        cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-      } else {
-        // Standard format: 1,234,567.89 -> remove commas
-        cleaned = cleaned.replace(/,/g, '');
-      }
+      cleaned =
+        cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
+          ? cleaned.replace(/\./g, '').replace(',', '.')
+          : cleaned.replace(/,/g, '');
     } else if (hasComma) {
-      // Only comma present: e.g. "1234,56" or "1,234,567"
-      const commaCount = (cleaned.match(/,/g) || []).length;
-      if (commaCount === 1) {
-        const parts = cleaned.split(',');
-        if (parts[1].length === 3 && parts[0].length <= 3) {
-          cleaned = cleaned.replace(/,/g, '');
-        } else {
-          // e.g. "1234,56" -> "1234.56"
-          cleaned = parts[0] + '.' + parts[1];
-        }
-      } else {
-        cleaned = cleaned.replace(/,/g, '');
-      }
+      cleaned = normalizeSingleSeparator(cleaned, ',');
     } else if (hasDot) {
-      // Only dot present: e.g. "1234.56" or "1.234.567"
-      const dotCount = (cleaned.match(/\./g) || []).length;
-      if (dotCount === 1) {
-        const parts = cleaned.split('.');
-        if (parts[1].length === 3 && parts[0].length <= 3) {
-          cleaned = cleaned.replace(/\./g, '');
-        }
-        // else standard decimal like "1234.56", leave as-is
-      } else {
-        cleaned = cleaned.replace(/\./g, '');
-      }
+      cleaned = normalizeSingleSeparator(cleaned, '.');
     }
 
     const value = parseFloat(cleaned);
     if (isNaN(value)) return 0;
     return isNegative ? -value : value;
+  }
+
+  function replyWithParsedTable(event, targetOrigin, html, responseType, dataKey) {
+    try {
+      const transactions = parseBankStatementHTML(html || '');
+      event.source.postMessage(
+        {
+          type: responseType,
+          success: true,
+          [dataKey]: transactions,
+          count: transactions.length,
+        },
+        targetOrigin
+      );
+    } catch (err) {
+      event.source.postMessage(
+        {
+          type: responseType,
+          success: false,
+          error: err.message,
+          [dataKey]: [],
+          count: 0,
+        },
+        targetOrigin
+      );
+    }
   }
 
   // --- Message listener: receive data from parent (side panel) ---
@@ -202,60 +212,15 @@
       const { type, payload } = event.data || {};
 
       if (type === 'PARSE_BANK_STATEMENT') {
-        try {
-          const transactions = parseBankStatementHTML(payload?.html || '');
-          event.source.postMessage(
-            {
-              type: 'BANK_STATEMENT_PARSED',
-              success: true,
-              transactions: transactions,
-              count: transactions.length,
-            },
-            targetOrigin
-          );
-        } catch (err) {
-          event.source.postMessage(
-            {
-              type: 'BANK_STATEMENT_PARSED',
-              success: false,
-              error: err.message,
-              transactions: [],
-              count: 0,
-            },
-            targetOrigin
-          );
-        }
+        replyWithParsedTable(event, targetOrigin, payload?.html, 'BANK_STATEMENT_PARSED', 'transactions');
         return;
       }
 
       if (type === 'PARSE_GENERIC_TABLE') {
-        try {
-          const transactions = parseBankStatementHTML(payload?.html || '');
-          event.source.postMessage(
-            {
-              type: 'GENERIC_TABLE_PARSED',
-              success: true,
-              data: transactions,
-              count: transactions.length,
-            },
-            targetOrigin
-          );
-        } catch (err) {
-          event.source.postMessage(
-            {
-              type: 'GENERIC_TABLE_PARSED',
-              success: false,
-              error: err.message,
-              data: [],
-              count: 0,
-            },
-            targetOrigin
-          );
-        }
+        replyWithParsedTable(event, targetOrigin, payload?.html, 'GENERIC_TABLE_PARSED', 'data');
         return;
       }
 
-      // Ping/healthcheck
       if (type === 'PING') {
         event.source.postMessage({ type: 'PONG', timestamp: Date.now() }, targetOrigin);
       }

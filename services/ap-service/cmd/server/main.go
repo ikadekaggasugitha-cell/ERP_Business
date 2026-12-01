@@ -32,58 +32,25 @@ func main() {
 	repo := repository.NewInvoiceRepository(db)
 
 	var wg sync.WaitGroup
-	var pub *eventbus.Publisher
-	if len(brokers) > 0 {
-		pub = eventbus.NewPublisher(brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			eventbus.RunOutboxRelay(ctx, "ap-service", 300*time.Millisecond, func(c context.Context) (int, error) {
-				return repo.DrainAndPublish(c, 50, pub)
-			})
-		}()
-	}
+	pub := eventbus.StartOutboxRelay(ctx, &wg, "ap-service", brokers, 300*time.Millisecond, func(c context.Context, p *eventbus.Publisher) (int, error) {
+		return repo.DrainAndPublish(c, 50, p)
+	})
 
 	var cons *consumer.Consumer
-	if len(brokers) > 0 {
-		cons = consumer.New(repo, brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if err := cons.Run(ctx); err != nil && ctx.Err() == nil {
-				log.Printf("ap consumer stopped: %v", err)
-			}
-		}()
-	}
-
 	var mdc *mdcache.Consumer
 	if len(brokers) > 0 {
+		cons = consumer.New(repo, brokers)
+		eventbus.StartConsumer(ctx, &wg, "ap consumer", cons.Run)
+
 		mdc = mdcache.New(repo, brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if err := mdc.Run(ctx); err != nil && ctx.Err() == nil {
-				log.Printf("ap mdcache consumer stopped: %v", err)
-			}
-		}()
+		eventbus.StartConsumer(ctx, &wg, "ap mdcache consumer", mdc.Run)
 	}
 
-	metrics := httpx.NewMetrics("ap-service")
 	mux := http.NewServeMux()
 	httpapi.NewServer(repo).Register(mux)
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		c, cc := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cc()
-		if err := db.Ping(c); err != nil {
-			http.Error(w, "db down", http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = w.Write([]byte("ok"))
-	})
-	mux.HandleFunc("GET /readyz", httpx.ReadinessHandler("ap-service", db.Ping, func(c context.Context) error {
+	metrics := httpx.RegisterOpsRoutes(mux, "ap-service", db.Ping, func(c context.Context) error {
 		return eventbus.CheckBrokers(c, brokers)
-	}))
-	mux.HandleFunc("GET /metrics", metrics.Handler())
+	})
 
 	handler := metrics.Wrap(httpx.Middleware(mux))
 	httpx.ServeHTTP(ctx, cancel, "ap-service", addr, handler, &wg, func() {

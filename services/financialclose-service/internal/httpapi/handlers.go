@@ -1,11 +1,8 @@
 package httpapi
 
 import (
-	"bytes"
 	"context"
-	"io"
 	"net/http"
-	"strings"
 
 	"github.com/google/uuid"
 
@@ -54,53 +51,4 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /period-reopenings", s.listReopenings)
 	mux.HandleFunc("POST /period-reopenings", s.requestReopening)
 	mux.HandleFunc("POST /period-reopenings/{id}/approve", s.approveReopening)
-}
-
-func beginIdemOptional(w http.ResponseWriter, r *http.Request, idem *httpx.IdemStore, scope []uuid.UUID, dst any) (string, string, func(), bool) {
-	if dst == nil {
-		var empty map[string]any
-		dst = &empty
-	}
-	if r.Body == nil {
-		r.Body = io.NopCloser(strings.NewReader("{}"))
-	} else {
-		raw, err := io.ReadAll(io.LimitReader(r.Body, (1<<20)+1))
-		if err == nil && len(bytes.TrimSpace(raw)) == 0 {
-			r.Body = io.NopCloser(strings.NewReader("{}"))
-		} else {
-			r.Body = io.NopCloser(bytes.NewReader(raw))
-		}
-	}
-	return httpx.BeginIdempotent(w, r, idem, scope, dst)
-}
-
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	if err := httpx.RequirePermission(r, "financialclose:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
-}
-
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if err := httpx.RequirePermission(r, "financialclose:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	return scope, user, true
 }

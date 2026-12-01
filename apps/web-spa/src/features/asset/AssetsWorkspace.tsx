@@ -11,8 +11,9 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { formatDate } from '../../lib/decimal';
-import { hasUserPermission } from '../../lib/permissions';
+import { formatDate } from '@/lib/decimal';
+import { cleanOptional, showApiError } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -77,7 +78,7 @@ export function AssetsWorkspace() {
               onClick={() =>
                 void transitionMovement.mutateAsync({ id: r.id, action: 'approve', rowVersion: r.rowVersion }).then(
                   () => toast.success('Movement approved'),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Approve failed')
+                  (err) => showApiError(err, 'Approve failed')
                 )
               }
             >
@@ -93,7 +94,7 @@ export function AssetsWorkspace() {
               onClick={() =>
                 void transitionMovement.mutateAsync({ id: r.id, action: 'complete', rowVersion: r.rowVersion }).then(
                   () => toast.success('Movement completed'),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Complete failed')
+                  (err) => showApiError(err, 'Complete failed')
                 )
               }
             >
@@ -121,7 +122,7 @@ export function AssetsWorkspace() {
         assetCode: assetCode.trim(),
         name: name.trim(),
         category: category.trim(),
-        barcode: barcode.trim() || undefined,
+        barcode: cleanOptional(barcode),
         status,
       });
       toast.success('Operational asset registered');
@@ -130,7 +131,7 @@ export function AssetsWorkspace() {
       setName('');
       setBarcode('');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Registration failed');
+      showApiError(err, 'Registration failed');
     }
   };
 

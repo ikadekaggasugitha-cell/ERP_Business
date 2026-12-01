@@ -13,20 +13,12 @@ import (
 )
 
 func (s *Server) exportDisbursement(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "treasury:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "treasury:read")
+	if !ok {
 		return
 	}
 
-	format := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("format")))
-	if format == "" {
-		format = "BIFAST"
-	}
+	format := strings.ToUpper(httpx.DefaultString(r.URL.Query().Get("format"), "BIFAST"))
 	switch format {
 	case "BIFAST", "LLG", "SKN":
 	default:

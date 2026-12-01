@@ -1,31 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarDays, Lock, LockOpen, Plus, ShieldAlert } from 'lucide-react';
-import { Controller, useForm } from 'react-hook-form';
+import { CalendarDays, Lock, LockOpen, Plus, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
-import { AppDialog } from '../../components/ui/AppDialog';
 import { Button } from '../../components/ui/Button';
-import { FormField } from '../../components/ui/FormField';
-import { Input } from '../../components/ui/Input';
 import { Select, type SelectOption } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { ApiClientError, apiClient, applyApiErrorsToForm, unwrapListResponse } from '../../lib/api';
-import { formatDate } from '../../lib/decimal';
+import { apiClient, unwrapListResponse } from '../../lib/api';
+import { formatDate } from '@/lib/decimal';
+import { buildSearchParams, indexById, showApiError } from '@/lib/feature-utils';
 import { useUiStore } from '../../store/ui-store';
 import type { ListEnvelope } from '../../types';
-import {
-  fiscalCalendarSchema,
-  fiscalPeriodSchema,
-  fiscalYearSchema,
-  type FiscalCalendarDto,
-  type FiscalCalendarFormValues,
-  type FiscalPeriodDto,
-  type FiscalPeriodFormValues,
-  type FiscalYearDto,
-  type FiscalYearFormValues,
-} from './coa-types';
+import { FiscalPeriodDialogs } from './FiscalPeriodDialogs';
+import type { FiscalCalendarDto, FiscalPeriodDto, FiscalYearDto } from './coa-types';
 
 export interface FiscalPeriodsTabProps {
   calendars: FiscalCalendarDto[];
@@ -53,7 +40,6 @@ export function FiscalPeriodsTab({
   const [yearDialogOpen, setYearDialogOpen] = useState(false);
   const [periodDialogOpen, setPeriodDialogOpen] = useState(false);
   const [confirmLockPeriod, setConfirmLockPeriod] = useState<FiscalPeriodDto | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedYearId !== 'ALL' && fiscalYears.some((y) => y.id === selectedYearId)) return;
@@ -70,7 +56,7 @@ export function FiscalPeriodsTab({
         {
           query:
             selectedYearId && selectedYearId !== 'ALL'
-              ? new URLSearchParams({ fiscalYearId: selectedYearId, page: '1', size: '100' })
+              ? buildSearchParams({ fiscalYearId: selectedYearId, page: 1, size: 100 })
               : { page: 1, size: 100 },
         }
       );
@@ -79,18 +65,8 @@ export function FiscalPeriodsTab({
   });
 
   const periods = useMemo(() => periodsQuery.data ?? [], [periodsQuery.data]);
-
-  const calendarById = useMemo(() => {
-    const m = new Map<string, FiscalCalendarDto>();
-    for (const c of calendars) m.set(c.id, c);
-    return m;
-  }, [calendars]);
-
-  const yearById = useMemo(() => {
-    const m = new Map<string, FiscalYearDto>();
-    for (const y of fiscalYears) m.set(y.id, y);
-    return m;
-  }, [fiscalYears]);
+  const calendarById = useMemo(() => indexById(calendars), [calendars]);
+  const yearById = useMemo(() => indexById(fiscalYears), [fiscalYears]);
 
   const yearFilterOptions: SelectOption[] = useMemo(
     () => [
@@ -102,137 +78,6 @@ export function FiscalPeriodsTab({
     ],
     [fiscalYears, isId]
   );
-
-  const calendarForm = useForm<FiscalCalendarFormValues>({
-    resolver: zodResolver(fiscalCalendarSchema),
-    defaultValues: { code: '', name: '', periodType: 'Monthly' },
-  });
-
-  const yearForm = useForm<FiscalYearFormValues>({
-    resolver: zodResolver(fiscalYearSchema),
-    defaultValues: {
-      fiscalCalendarId: '',
-      yearNo: new Date().getFullYear(),
-      name: `FY ${new Date().getFullYear()}`,
-      startDate: `${new Date().getFullYear()}-01-01`,
-      endDate: `${new Date().getFullYear()}-12-31`,
-    },
-  });
-
-  const periodForm = useForm<FiscalPeriodFormValues>({
-    resolver: zodResolver(fiscalPeriodSchema),
-    defaultValues: {
-      fiscalYearId: '',
-      periodNo: 1,
-      startDate: `${new Date().getFullYear()}-01-01`,
-      endDate: `${new Date().getFullYear()}-01-31`,
-    },
-  });
-
-  useEffect(() => {
-    if (!calendarDialogOpen) return;
-    setSubmitError(null);
-    calendarForm.reset({ code: '', name: '', periodType: 'Monthly' });
-  }, [calendarDialogOpen, calendarForm]);
-
-  useEffect(() => {
-    if (!yearDialogOpen) return;
-    setSubmitError(null);
-    const yr = new Date().getFullYear();
-    yearForm.reset({
-      fiscalCalendarId: calendars[0]?.id ?? '',
-      yearNo: yr,
-      name: `FY ${yr}`,
-      startDate: `${yr}-01-01`,
-      endDate: `${yr}-12-31`,
-    });
-  }, [yearDialogOpen, calendars, yearForm]);
-
-  useEffect(() => {
-    if (!periodDialogOpen) return;
-    setSubmitError(null);
-    const activeYear =
-      (selectedYearId !== 'ALL' ? yearById.get(selectedYearId) : undefined) ?? fiscalYears[0];
-    const nextPeriodNo = periods.length + 1;
-    periodForm.reset({
-      fiscalYearId: activeYear?.id ?? '',
-      periodNo: nextPeriodNo,
-      startDate: activeYear?.startDate ?? `${new Date().getFullYear()}-01-01`,
-      endDate: activeYear?.endDate ?? `${new Date().getFullYear()}-01-31`,
-    });
-  }, [periodDialogOpen, selectedYearId, yearById, fiscalYears, periods.length, periodForm]);
-
-  const invalidateFiscal = () => {
-    void queryClient.invalidateQueries({ queryKey: ['fiscal-periods'] });
-    void queryClient.invalidateQueries({ queryKey: ['coa-accounts'] });
-  };
-
-  const createCalendarMutation = useMutation({
-    mutationFn: async (vals: FiscalCalendarFormValues) =>
-      apiClient<FiscalCalendarDto>('/fiscal-calendars', {
-        method: 'POST',
-        idempotencyKey: crypto.randomUUID(),
-        body: JSON.stringify(vals),
-      }),
-    onSuccess: (created) => {
-      invalidateFiscal();
-      setCalendarDialogOpen(false);
-      toast.success(
-        isId ? `Kalender Fiskal ${created.code} dibuat.` : `Fiscal Calendar ${created.code} created.`
-      );
-    },
-    onError: (err) => {
-      applyApiErrorsToForm(err, calendarForm.setError);
-      const msg = err instanceof Error ? err.message : 'Failed to create fiscal calendar';
-      setSubmitError(msg);
-      toast.error(msg);
-    },
-  });
-
-  const createYearMutation = useMutation({
-    mutationFn: async (vals: FiscalYearFormValues) =>
-      apiClient<FiscalYearDto>('/fiscal-years', {
-        method: 'POST',
-        idempotencyKey: crypto.randomUUID(),
-        body: JSON.stringify(vals),
-      }),
-    onSuccess: (created) => {
-      invalidateFiscal();
-      setYearDialogOpen(false);
-      setSelectedYearId(created.id);
-      toast.success(
-        isId ? `Tahun Fiskal ${created.name} dibuat.` : `Fiscal Year ${created.name} created.`
-      );
-    },
-    onError: (err) => {
-      applyApiErrorsToForm(err, yearForm.setError);
-      const msg = err instanceof Error ? err.message : 'Failed to create fiscal year';
-      setSubmitError(msg);
-      toast.error(msg);
-    },
-  });
-
-  const createPeriodMutation = useMutation({
-    mutationFn: async (vals: FiscalPeriodFormValues) =>
-      apiClient<FiscalPeriodDto>('/fiscal-periods', {
-        method: 'POST',
-        idempotencyKey: crypto.randomUUID(),
-        body: JSON.stringify(vals),
-      }),
-    onSuccess: (created) => {
-      invalidateFiscal();
-      setPeriodDialogOpen(false);
-      toast.success(
-        isId ? `Periode #${created.periodNo} dibuat.` : `Fiscal Period #${created.periodNo} created.`
-      );
-    },
-    onError: (err) => {
-      applyApiErrorsToForm(err, periodForm.setError);
-      const msg = err instanceof Error ? err.message : 'Failed to create fiscal period';
-      setSubmitError(msg);
-      toast.error(msg);
-    },
-  });
 
   const transitionMutation = useMutation({
     mutationFn: async ({
@@ -247,7 +92,8 @@ export function FiscalPeriodsTab({
         ifMatch: String(period.rowVersion),
       }),
     onSuccess: (updated, vars) => {
-      invalidateFiscal();
+      void queryClient.invalidateQueries({ queryKey: ['fiscal-periods'] });
+      void queryClient.invalidateQueries({ queryKey: ['coa-accounts'] });
       setConfirmLockPeriod(null);
       const label =
         vars.action === 'close'
@@ -268,13 +114,7 @@ export function FiscalPeriodsTab({
       );
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'Failed to update fiscal period status';
-      toast.error(msg);
+      showApiError(err, 'Failed to update fiscal period status');
     },
   });
 
@@ -384,9 +224,7 @@ export function FiscalPeriodsTab({
 
   return (
     <div className="space-y-6">
-      {/* Calendars & Fiscal Years Overview Strip */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Calendars Card */}
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -431,7 +269,6 @@ export function FiscalPeriodsTab({
           </ul>
         </section>
 
-        {/* Fiscal Years Card */}
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -480,7 +317,6 @@ export function FiscalPeriodsTab({
         </section>
       </div>
 
-      {/* Permanent Lock Confirmation Banner */}
       {confirmLockPeriod ? (
         <div
           role="alert"
@@ -512,7 +348,6 @@ export function FiscalPeriodsTab({
         </div>
       ) : null}
 
-      {/* Fiscal Periods Table */}
       <VirtualizedTable
         data={periods}
         columns={periodColumns}
@@ -554,199 +389,21 @@ export function FiscalPeriodsTab({
         }}
       />
 
-      {/* Dialog: Create Fiscal Calendar */}
-      <AppDialog
-        open={calendarDialogOpen}
-        onOpenChange={setCalendarDialogOpen}
-        size="sm"
-        title={isId ? 'Buat Kalender Fiskal' : 'Create Fiscal Calendar'}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setCalendarDialogOpen(false)}>
-              {isId ? 'Batal' : 'Cancel'}
-            </Button>
-            <Button
-              type="submit"
-              form="calendar-create-form"
-              isLoading={createCalendarMutation.isPending}
-            >
-              {isId ? 'Simpan Kalender' : 'Save Calendar'}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="calendar-create-form"
-          onSubmit={calendarForm.handleSubmit((vals) => {
-            setSubmitError(null);
-            createCalendarMutation.mutate(vals);
-          })}
-          className="space-y-3"
-          noValidate
-        >
-          {submitError ? (
-            <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300">
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{submitError}</span>
-            </div>
-          ) : null}
-          <FormField label={isId ? 'Kode' : 'Code'} required error={calendarForm.formState.errors.code?.message}>
-            <Input placeholder="CAL-STD" {...calendarForm.register('code')} />
-          </FormField>
-          <FormField label={isId ? 'Nama' : 'Name'} required error={calendarForm.formState.errors.name?.message}>
-            <Input placeholder="Kalender Standar Jan-Des" {...calendarForm.register('name')} />
-          </FormField>
-          <FormField
-            label={isId ? 'Frekuensi Periode' : 'Period Type'}
-            required
-            error={calendarForm.formState.errors.periodType?.message}
-          >
-            <Controller
-              control={calendarForm.control}
-              name="periodType"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={[
-                    { value: 'Monthly', label: isId ? 'Bulanan (Monthly)' : 'Monthly' },
-                    { value: 'Quarterly', label: isId ? 'Kuartalan (Quarterly)' : 'Quarterly' },
-                  ]}
-                />
-              )}
-            />
-          </FormField>
-        </form>
-      </AppDialog>
-
-      {/* Dialog: Create Fiscal Year */}
-      <AppDialog
-        open={yearDialogOpen}
-        onOpenChange={setYearDialogOpen}
-        size="md"
-        title={isId ? 'Buat Tahun Fiskal' : 'Create Fiscal Year'}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setYearDialogOpen(false)}>
-              {isId ? 'Batal' : 'Cancel'}
-            </Button>
-            <Button type="submit" form="year-create-form" isLoading={createYearMutation.isPending}>
-              {isId ? 'Simpan Tahun Fiskal' : 'Save Fiscal Year'}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="year-create-form"
-          onSubmit={yearForm.handleSubmit((vals) => {
-            setSubmitError(null);
-            createYearMutation.mutate(vals);
-          })}
-          className="space-y-3"
-          noValidate
-        >
-          {submitError ? (
-            <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300">
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{submitError}</span>
-            </div>
-          ) : null}
-          <FormField
-            label={isId ? 'Kalender Fiskal' : 'Fiscal Calendar'}
-            required
-            error={yearForm.formState.errors.fiscalCalendarId?.message}
-          >
-            <Controller
-              control={yearForm.control}
-              name="fiscalCalendarId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={calendars.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))}
-                />
-              )}
-            />
-          </FormField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label={isId ? 'Tahun' : 'Year No'} required error={yearForm.formState.errors.yearNo?.message}>
-              <Input type="number" {...yearForm.register('yearNo')} />
-            </FormField>
-            <FormField label={isId ? 'Nama' : 'Name'} required error={yearForm.formState.errors.name?.message}>
-              <Input {...yearForm.register('name')} />
-            </FormField>
-            <FormField label={isId ? 'Tanggal Mulai' : 'Start Date'} required error={yearForm.formState.errors.startDate?.message}>
-              <Input type="date" {...yearForm.register('startDate')} />
-            </FormField>
-            <FormField label={isId ? 'Tanggal Selesai' : 'End Date'} required error={yearForm.formState.errors.endDate?.message}>
-              <Input type="date" {...yearForm.register('endDate')} />
-            </FormField>
-          </div>
-        </form>
-      </AppDialog>
-
-      {/* Dialog: Create Fiscal Period */}
-      <AppDialog
-        open={periodDialogOpen}
-        onOpenChange={setPeriodDialogOpen}
-        size="md"
-        title={isId ? 'Buat Periode Fiskal Baru' : 'Create Fiscal Period'}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setPeriodDialogOpen(false)}>
-              {isId ? 'Batal' : 'Cancel'}
-            </Button>
-            <Button type="submit" form="period-create-form" isLoading={createPeriodMutation.isPending}>
-              {isId ? 'Simpan Periode' : 'Save Period'}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="period-create-form"
-          onSubmit={periodForm.handleSubmit((vals) => {
-            setSubmitError(null);
-            createPeriodMutation.mutate(vals);
-          })}
-          className="space-y-3"
-          noValidate
-        >
-          {submitError ? (
-            <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300">
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{submitError}</span>
-            </div>
-          ) : null}
-          <FormField
-            label={isId ? 'Tahun Fiskal' : 'Fiscal Year'}
-            required
-            error={periodForm.formState.errors.fiscalYearId?.message}
-          >
-            <Controller
-              control={periodForm.control}
-              name="fiscalYearId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={fiscalYears.map((y) => ({ value: y.id, label: `${y.yearNo} — ${y.name}` }))}
-                />
-              )}
-            />
-          </FormField>
-          <FormField label={isId ? 'Nomor Periode' : 'Period No'} required error={periodForm.formState.errors.periodNo?.message}>
-            <Input type="number" min={1} max={24} {...periodForm.register('periodNo')} />
-          </FormField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label={isId ? 'Tanggal Mulai' : 'Start Date'} required error={periodForm.formState.errors.startDate?.message}>
-              <Input type="date" {...periodForm.register('startDate')} />
-            </FormField>
-            <FormField label={isId ? 'Tanggal Selesai' : 'End Date'} required error={periodForm.formState.errors.endDate?.message}>
-              <Input type="date" {...periodForm.register('endDate')} />
-            </FormField>
-          </div>
-        </form>
-      </AppDialog>
+      <FiscalPeriodDialogs
+        isId={isId}
+        calendars={calendars}
+        fiscalYears={fiscalYears}
+        yearById={yearById}
+        selectedYearId={selectedYearId}
+        periodsCount={periods.length}
+        calendarDialogOpen={calendarDialogOpen}
+        onCalendarDialogOpenChange={setCalendarDialogOpen}
+        yearDialogOpen={yearDialogOpen}
+        onYearDialogOpenChange={setYearDialogOpen}
+        onYearCreated={setSelectedYearId}
+        periodDialogOpen={periodDialogOpen}
+        onPeriodDialogOpenChange={setPeriodDialogOpen}
+      />
     </div>
   );
 }

@@ -44,37 +44,6 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /withholding-tax/calculate", s.calculateWithholdingTax)
 }
 
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	if err := httpx.RequirePermission(r, "tax:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
-}
-
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if err := httpx.RequirePermission(r, "tax:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	return scope, user, true
-}
-
 func requireTaxApprove(r *http.Request) error {
 	if err := httpx.RequirePermission(r, "tax.approve"); err != nil {
 		if httpx.RequirePermission(r, "tax:approve") == nil {

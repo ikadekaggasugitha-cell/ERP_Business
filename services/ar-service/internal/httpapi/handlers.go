@@ -181,14 +181,6 @@ func buildAndValidateLines(orgID, user uuid.UUID, totalRaw string, reqLines []li
 	return totalNum, lines, eventLines, nil
 }
 
-func deflt(v, d string) string {
-	if s := strings.TrimSpace(v); s != "" {
-		return s
-	}
-	return d
-}
-
-// aging computes AR aging buckets (current, 1-30, 31-60, 61-90, 90+, totalOutstanding) via *big.Rat.
 type updateReq struct {
 	CustomerID    string    `json:"customerId"`
 	DueDate       string    `json:"dueDate"`

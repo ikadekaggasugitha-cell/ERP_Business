@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface AssetCategoryDto {
   id: string;
@@ -73,7 +74,7 @@ export function useAssetCategoriesQuery(orgId?: string) {
     queryKey: fixedAssetKeys.categories(orgId),
     queryFn: async () => {
       const raw = await apiClient<ListEnvelope<AssetCategoryDto> | AssetCategoryDto[]>('/asset-categories', {
-        query: new URLSearchParams({ page: '1', size: '100' }),
+        query: buildSearchParams({ page: 1, size: 100 }),
       });
       return unwrapListResponse<AssetCategoryDto>(raw);
     },
@@ -85,9 +86,13 @@ export function useFixedAssetsQuery(orgId?: string, status?: string, page = 1, s
   return useQuery<{ items: FixedAssetDto[]; page: PageMeta }>({
     queryKey: fixedAssetKeys.assets(orgId, status, page),
     queryFn: async () => {
-      const sp = new URLSearchParams({ page: String(page), size: String(size) });
-      if (status && status !== 'ALL') sp.set('status', status);
-      const raw = await apiClient<ListEnvelope<FixedAssetDto> | FixedAssetDto[]>('/fixed-assets', { query: sp });
+      const raw = await apiClient<ListEnvelope<FixedAssetDto> | FixedAssetDto[]>('/fixed-assets', {
+        query: buildSearchParams({
+          page,
+          size,
+          status: status && status !== 'ALL' ? status : undefined,
+        }),
+      });
       return unwrapListResponse<FixedAssetDto>(raw);
     },
     enabled: Boolean(orgId),

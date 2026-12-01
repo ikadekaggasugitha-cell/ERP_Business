@@ -15,7 +15,7 @@ import (
 )
 
 func (s *Server) createCode(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "tax:write")
 	if !ok {
 		return
 	}
@@ -69,7 +69,7 @@ func (s *Server) createCode(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listCodes(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "tax:read")
 	if !ok {
 		return
 	}
@@ -100,7 +100,7 @@ func (s *Server) listCodes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createTxn(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "tax:write")
 	if !ok {
 		return
 	}
@@ -197,7 +197,7 @@ func (s *Server) createTxn(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getTxn(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "tax:read")
 	if !ok {
 		return
 	}
@@ -224,7 +224,7 @@ func (s *Server) getTxn(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listTxn(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "tax:read")
 	if !ok {
 		return
 	}
@@ -297,10 +297,7 @@ func (s *Server) reportEfaktur(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.Conflict("ALREADY_REPORTED", "faktur pajak sudah pernah dilaporkan"))
 		return
 	}
-	efakturNo := strings.TrimSpace(req.EfakturNo)
-	if efakturNo == "" {
-		efakturNo = deref(t.EfakturNo)
-	}
+	efakturNo := httpx.DefaultString(req.EfakturNo, deref(t.EfakturNo))
 	if efakturNo == "" {
 		httpx.WriteError(w, r, httpx.BadRequest("efakturNo wajib diisi untuk pelaporan e-Faktur"))
 		return

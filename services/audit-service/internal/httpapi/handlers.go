@@ -61,55 +61,15 @@ type auditEventDetailDTO struct {
 }
 
 func (s *Server) listAuditEvents(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "audit:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "audit:read")
+	if !ok {
 		return
 	}
 	page, size, limit, offset := httpx.PaginateParams(r)
-	q := r.URL.Query()
-	filter := repository.ListFilter{
-		EntityType: strings.TrimSpace(q.Get("entityType")),
-		Action:     strings.TrimSpace(q.Get("action")),
-		Limit:      limit,
-		Offset:     offset,
-	}
-
-	if rawFrom := strings.TrimSpace(q.Get("from")); rawFrom != "" {
-		ts, err := parseFilterTime(rawFrom, false)
-		if err != nil {
-			httpx.WriteError(w, r, httpx.BadRequest("from must be RFC3339 or YYYY-MM-DD"))
-			return
-		}
-		filter.From = pgtype.Timestamptz{Time: ts, Valid: true}
-	}
-	if rawTo := strings.TrimSpace(q.Get("to")); rawTo != "" {
-		ts, err := parseFilterTime(rawTo, true)
-		if err != nil {
-			httpx.WriteError(w, r, httpx.BadRequest("to must be RFC3339 or YYYY-MM-DD"))
-			return
-		}
-		filter.To = pgtype.Timestamptz{Time: ts, Valid: true}
-	}
-	if rawEntityID := strings.TrimSpace(q.Get("entityId")); rawEntityID != "" {
-		uid, err := uuid.Parse(rawEntityID)
-		if err != nil {
-			httpx.WriteError(w, r, httpx.BadRequest("entityId must be a valid UUID"))
-			return
-		}
-		filter.EntityID = &uid
-	}
-	if rawCorrID := strings.TrimSpace(q.Get("correlationId")); rawCorrID != "" {
-		uid, err := uuid.Parse(rawCorrID)
-		if err != nil {
-			httpx.WriteError(w, r, httpx.BadRequest("correlationId must be a valid UUID"))
-			return
-		}
-		filter.CorrelationID = &uid
+	filter, err := parseAuditListFilter(r, limit, offset)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
 	}
 
 	rows, total, err := s.repo.ListFiltered(r.Context(), scope, filter)
@@ -138,13 +98,8 @@ func (s *Server) listAuditEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getAuditEvent(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "audit:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "audit:read")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -238,13 +193,8 @@ func parseAuditListFilter(r *http.Request, limit, offset int32) (repository.List
 }
 
 func (s *Server) exportAuditEvents(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "audit:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "audit:read")
+	if !ok {
 		return
 	}
 	filter, err := parseAuditListFilter(r, 10000, 0)
@@ -321,13 +271,8 @@ func (s *Server) exportAuditEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) verifyAuditChain(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "audit:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "audit:read")
+	if !ok {
 		return
 	}
 	rows, _, err := s.repo.ListFiltered(r.Context(), scope, repository.ListFilter{Limit: 10000, Offset: 0})

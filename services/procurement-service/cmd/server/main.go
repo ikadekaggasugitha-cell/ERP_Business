@@ -34,58 +34,28 @@ func main() {
 	repo := repository.NewPurchaseOrderRepository(db)
 
 	var wg sync.WaitGroup
-	var pub *eventbus.Publisher
+	pub := eventbus.StartOutboxRelay(ctx, &wg, "procurement-service", brokers, 2*time.Second, func(c context.Context, p *eventbus.Publisher) (int, error) {
+		return repo.DrainAndPublish(c, p, 100)
+	})
 	var mdc *mdcache.Consumer
 	var wfc *consumer.Consumer
 	if len(brokers) > 0 {
-		pub = eventbus.NewPublisher(brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			eventbus.RunOutboxRelay(ctx, "procurement-service", 2*time.Second, func(c context.Context) (int, error) {
-				return repo.DrainAndPublish(c, pub, 100)
-			})
-		}()
 		log.Printf("outbox relay -> kafka %v", brokers)
 
 		mdc = mdcache.New(repo, brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			log.Printf("procurement mdcache consumer <- kafka %v topics=%v", brokers, mdcache.Topics)
-			if err := mdc.Run(ctx); err != nil {
-				log.Printf("mdcache consumer stopped: %v", err)
-			}
-		}()
+		log.Printf("procurement mdcache consumer <- kafka %v topics=%v", brokers, mdcache.Topics)
+		eventbus.StartConsumer(ctx, &wg, "mdcache consumer", mdc.Run)
 
 		wfc = consumer.New(repo, brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			log.Printf("procurement workflow consumer <- kafka %v topics=%v", brokers, consumer.Topics)
-			if err := wfc.Run(ctx); err != nil {
-				log.Printf("workflow consumer stopped: %v", err)
-			}
-		}()
+		log.Printf("procurement workflow consumer <- kafka %v topics=%v", brokers, consumer.Topics)
+		eventbus.StartConsumer(ctx, &wg, "workflow consumer", wfc.Run)
 	}
 
-	metrics := httpx.NewMetrics("procurement-service")
 	mux := http.NewServeMux()
 	httpapi.NewServer(repo).Register(mux)
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		c, cc := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cc()
-		if err := db.Ping(c); err != nil {
-			http.Error(w, "db down", http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = w.Write([]byte("ok"))
+	metrics := httpx.RegisterOpsRoutes(mux, "procurement-service", db.Ping, func(c context.Context) error {
+		return eventbus.CheckBrokers(c, brokers)
 	})
-	mux.HandleFunc("GET /readyz", httpx.ReadinessHandler("procurement-service",
-		db.Ping,
-		func(c context.Context) error { return eventbus.CheckBrokers(c, brokers) },
-	))
-	mux.HandleFunc("GET /metrics", metrics.Handler())
 
 	httpx.ServeHTTP(ctx, cancel, "procurement-service", addr, metrics.Wrap(httpx.Middleware(mux)), &wg, func() {
 		if pub != nil {

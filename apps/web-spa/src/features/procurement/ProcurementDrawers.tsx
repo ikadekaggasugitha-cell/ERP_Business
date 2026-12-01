@@ -3,9 +3,10 @@ import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { formatCurrency, formatDate, formatNumber, multiplyDecimals } from '../../lib/decimal';
+import { formatCurrency, formatDate, formatNumber, multiplyDecimals } from '@/lib/decimal';
+import { shortId } from '@/lib/feature-utils';
 import { getGoodsReceipt, getPurchaseOrder, getPurchaseRequisition } from './api';
-import { PO_STATUS_TONE, PR_STATUS_TONE, shortId } from './helpers';
+import { PO_STATUS_TONE, PR_STATUS_TONE } from './helpers';
 import type { PurchaseOrderRecord, PurchaseRequisitionRecord } from './types';
 
 export interface PurchaseOrderDetailDrawerProps {

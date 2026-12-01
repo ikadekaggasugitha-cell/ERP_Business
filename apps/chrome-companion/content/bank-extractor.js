@@ -65,6 +65,17 @@
     return matchCount >= 2 ? map : null;
   }
 
+  function normalizeSingleSeparator(cleaned, sep) {
+    const parts = cleaned.split(sep);
+    if (parts.length !== 2) {
+      return cleaned.split(sep).join('');
+    }
+    if (parts[1].length === 3 && parts[0].length <= 3) {
+      return parts[0] + parts[1];
+    }
+    return sep === ',' ? `${parts[0]}.${parts[1]}` : cleaned;
+  }
+
   /**
    * Parse an Indonesian currency amount string to a number.
    * Handles: 1.234.567,89 / 1,234,567.89 / 1234,56 / 1234.56 / Rp prefixes
@@ -82,35 +93,14 @@
     const hasDot = cleaned.includes('.');
 
     if (hasComma && hasDot) {
-      const lastComma = cleaned.lastIndexOf(',');
-      const lastDot = cleaned.lastIndexOf('.');
-      if (lastComma > lastDot) {
-        cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-      } else {
-        cleaned = cleaned.replace(/,/g, '');
-      }
+      cleaned =
+        cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
+          ? cleaned.replace(/\./g, '').replace(',', '.')
+          : cleaned.replace(/,/g, '');
     } else if (hasComma) {
-      const commaCount = (cleaned.match(/,/g) || []).length;
-      if (commaCount === 1) {
-        const parts = cleaned.split(',');
-        if (parts[1].length === 3 && parts[0].length <= 3) {
-          cleaned = cleaned.replace(/,/g, '');
-        } else {
-          cleaned = parts[0] + '.' + parts[1];
-        }
-      } else {
-        cleaned = cleaned.replace(/,/g, '');
-      }
+      cleaned = normalizeSingleSeparator(cleaned, ',');
     } else if (hasDot) {
-      const dotCount = (cleaned.match(/\./g) || []).length;
-      if (dotCount === 1) {
-        const parts = cleaned.split('.');
-        if (parts[1].length === 3 && parts[0].length <= 3) {
-          cleaned = cleaned.replace(/\./g, '');
-        }
-      } else {
-        cleaned = cleaned.replace(/\./g, '');
-      }
+      cleaned = normalizeSingleSeparator(cleaned, '.');
     }
 
     const value = parseFloat(cleaned);
@@ -303,7 +293,9 @@
       }
 
       // Also request side panel to open
-      chrome.runtime.sendMessage({ action: 'OPEN_SIDE_PANEL' }).catch(() => {});
+      chrome.runtime.sendMessage({ action: 'OPEN_SIDE_PANEL' }).catch((err) => {
+        console.warn('[ERP Companion] Could not open side panel:', err);
+      });
     } catch (err) {
       console.error('[ERP Companion] Bank extraction error:', err);
       showNotification('❌ Terjadi kesalahan saat mengekstrak data.', 'error');

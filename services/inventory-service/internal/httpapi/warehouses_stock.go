@@ -16,7 +16,7 @@ import (
 )
 
 func (s *Server) createWarehouse(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "inventory:write")
 	if !ok {
 		return
 	}
@@ -76,7 +76,7 @@ func invOrgInScope(scope []uuid.UUID, target uuid.UUID) bool {
 }
 
 func (s *Server) listWarehouses(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "inventory:read")
 	if !ok {
 		return
 	}
@@ -106,7 +106,7 @@ func (s *Server) listWarehouses(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listStockBalances(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "inventory:read")
 	if !ok {
 		return
 	}
@@ -146,7 +146,7 @@ func (s *Server) listStockBalances(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createStockMovement(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "inventory:write")
 	if !ok {
 		return
 	}
@@ -239,7 +239,7 @@ func (s *Server) createStockMovement(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listStockMovements(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "inventory:read")
 	if !ok {
 		return
 	}

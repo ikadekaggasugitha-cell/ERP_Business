@@ -26,7 +26,7 @@ type grantPermReq struct {
 }
 
 func (s *Server) listPermissions(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "security:read")
 	if !ok {
 		return
 	}
@@ -62,7 +62,7 @@ func (s *Server) listPermissions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createPermission(w http.ResponseWriter, r *http.Request) {
-	scope, actor, ok := requireWrite(w, r)
+	scope, actor, ok := httpx.RequireWrite(w, r, "security:write")
 	if !ok {
 		return
 	}
@@ -101,7 +101,7 @@ func (s *Server) createPermission(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRolePermissions(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "security:read")
 	if !ok {
 		return
 	}
@@ -127,7 +127,7 @@ func (s *Server) listRolePermissions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) grantRolePermission(w http.ResponseWriter, r *http.Request) {
-	scope, actor, ok := requireWrite(w, r)
+	scope, actor, ok := httpx.RequireWrite(w, r, "security:write")
 	if !ok {
 		return
 	}

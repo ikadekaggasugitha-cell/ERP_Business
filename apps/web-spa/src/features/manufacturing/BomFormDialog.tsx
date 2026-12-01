@@ -12,7 +12,7 @@ import { Input } from '../../components/ui/Input';
 import { MoneyInput } from '../../components/ui/MoneyInput';
 import { applyApiErrorsToForm } from '../../lib/api';
 import { createBom } from './api';
-import { showManufacturingError } from './helpers';
+import { showApiError } from '../../lib/feature-utils';
 import { bomFormSchema, type BomFormValues } from './schemas';
 import type { ManufacturingItemLookupRecord } from './types';
 
@@ -76,7 +76,7 @@ export function BomFormDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, bomForm.setError) === 0) {
-        showManufacturingError(err, 'Failed to create bill of materials');
+        showApiError(err, 'Failed to create bill of materials');
       }
     },
   });

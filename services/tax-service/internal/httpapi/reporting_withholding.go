@@ -16,7 +16,7 @@ import (
 
 // exportEfakturCSV exports DJP e-Faktur CSV (FK header + OF item lines) safely neutralized against CSV formula injection.
 func (s *Server) exportEfakturCSV(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "tax:read")
 	if !ok {
 		return
 	}
@@ -75,7 +75,7 @@ func (s *Server) exportEfakturCSV(w http.ResponseWriter, r *http.Request) {
 
 // sptPPN aggregates SPT Masa PPN (Pajak Keluaran, Pajak Masukan, Kurang/Lebih Bayar) using *big.Rat.
 func (s *Server) sptPPN(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "tax:read")
 	if !ok {
 		return
 	}
@@ -114,10 +114,7 @@ func (s *Server) sptPPN(w http.ResponseWriter, r *http.Request) {
 	}
 	netPayable := new(big.Rat).Sub(keluaran, masukan)
 
-	period := strings.TrimSpace(r.URL.Query().Get("period"))
-	if period == "" {
-		period = time.Now().UTC().Format("2006-01")
-	}
+	period := httpx.DefaultString(r.URL.Query().Get("period"), time.Now().UTC().Format("2006-01"))
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"period":           period,
 		"pajakKeluaran":    keluaran.FloatString(4),
@@ -129,7 +126,7 @@ func (s *Server) sptPPN(w http.ResponseWriter, r *http.Request) {
 
 // calculateWithholdingTax computes Indonesian PPh 21 / 23 / 26 / 4(2) withholding via *big.Rat.
 func (s *Server) calculateWithholdingTax(w http.ResponseWriter, r *http.Request) {
-	if _, ok := requireRead(w, r); !ok {
+	if _, ok := httpx.RequireRead(w, r, "tax:read"); !ok {
 		return
 	}
 	var req withholdingCalcReq

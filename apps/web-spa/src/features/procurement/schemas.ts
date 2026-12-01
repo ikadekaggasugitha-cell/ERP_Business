@@ -1,47 +1,14 @@
 import { z } from 'zod';
-import { Decimal, addDecimals, multiplyDecimals } from '../../lib/decimal';
+import {
+  isNonNegativeDecimal,
+  isPositiveDecimal,
+  sumQtyUnitPriceLines,
+} from '@/lib/decimal';
 
-const decimalRegex = /^\d+(\.\d{1,6})?$/;
-
-function isPositiveDecimal(val: string): boolean {
-  if (!decimalRegex.test(val.trim())) return false;
-  try {
-    return new Decimal(val.trim()).isPositive();
-  } catch {
-    return false;
-  }
-}
-
-function isNonNegativeDecimal(val: string): boolean {
-  if (!decimalRegex.test(val.trim())) return false;
-  try {
-    return !new Decimal(val.trim()).isNegative();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Computes exact sum(orderQty * unitPrice) using BigInt fixed-point math
- * matching Go's big.Rat exact comparison without IEEE-754 float error.
- */
 export function computeOrderTotalDecimal(
   lines: Array<{ orderQty?: string; unitPrice?: string }>
 ): string {
-  let acc = '0.00000000';
-  for (const line of lines) {
-    const qty = (line.orderQty ?? '').trim();
-    const price = (line.unitPrice ?? '').trim();
-    if (!qty || !price || !decimalRegex.test(qty) || !decimalRegex.test(price)) {
-      continue;
-    }
-    const lineTotal = multiplyDecimals(qty, price, 8);
-    acc = addDecimals(acc, lineTotal, 8);
-  }
-  const [intPart = '0', fracRaw = ''] = acc.split('.');
-  const trimmedExtra = fracRaw.replace(/0+$/, '');
-  const paddedFrac = trimmedExtra.length <= 4 ? trimmedExtra.padEnd(4, '0') : trimmedExtra;
-  return `${intPart}.${paddedFrac}`;
+  return sumQtyUnitPriceLines(lines, 4);
 }
 
 export const purchaseOrderLineSchema = z.object({

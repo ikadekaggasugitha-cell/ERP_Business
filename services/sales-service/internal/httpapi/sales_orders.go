@@ -35,10 +35,7 @@ func parseSOMutationBody(req soMutationReq, requireSoNo bool) (
 	if err != nil {
 		return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("orderDate harus YYYY-MM-DD", httpx.Detail{Field: "orderDate", Issue: err.Error()})
 	}
-	currency = strings.ToUpper(strings.TrimSpace(req.CurrencyCode))
-	if currency == "" {
-		currency = "IDR"
-	}
+	currency = strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
 	if len(currency) != 3 {
 		return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("currencyCode harus 3 huruf ISO", httpx.Detail{Field: "currencyCode", Issue: "must be 3-letter ISO code"})
 	}
@@ -105,7 +102,7 @@ func parseSOMutationBody(req soMutationReq, requireSoNo bool) (
 }
 
 func (h *Handler) handleCreateSO(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
 	if !ok {
 		return
 	}
@@ -140,7 +137,7 @@ func (h *Handler) handleCreateSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleListSO(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "sales:read")
 	if !ok {
 		return
 	}
@@ -175,7 +172,7 @@ func (h *Handler) handleListSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleGetSO(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "sales:read")
 	if !ok {
 		return
 	}
@@ -193,7 +190,7 @@ func (h *Handler) handleGetSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleUpdateDraftSO(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
 	if !ok {
 		return
 	}
@@ -235,7 +232,7 @@ func (h *Handler) handleUpdateDraftSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleDeleteDraftSO(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
 	if !ok {
 		return
 	}
@@ -257,7 +254,7 @@ func (h *Handler) handleDeleteDraftSO(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleConfirmSO(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
 	if !ok {
 		return
 	}

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/asset-service/internal/astdb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
@@ -22,7 +21,7 @@ func validAssetStatus(st string) bool {
 }
 
 func (s *Server) listAssets(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "asset:read")
 	if !ok {
 		return
 	}
@@ -44,7 +43,7 @@ func (s *Server) listAssets(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createAsset(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}
@@ -76,14 +75,10 @@ func (s *Server) createAsset(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("invalid asset status"))
 		return
 	}
-	var acqDate pgtype.Date
-	if req.AcquisitionDate != nil && strings.TrimSpace(*req.AcquisitionDate) != "" {
-		d, err := platform.ParseDate(*req.AcquisitionDate)
-		if err != nil {
-			httpx.WriteError(w, r, httpx.BadRequest("acquisitionDate must be YYYY-MM-DD"))
-			return
-		}
-		acqDate = d
+	acqDate, err := platform.ParseOptionalDate(req.AcquisitionDate)
+	if err != nil {
+		httpx.WriteError(w, r, httpx.BadRequest("acquisitionDate must be YYYY-MM-DD"))
+		return
 	}
 	orgRef := scope[0]
 	if req.OrganizationRef != nil && strings.TrimSpace(*req.OrganizationRef) != "" {
@@ -116,7 +111,7 @@ func (s *Server) createAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getAsset(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "asset:read")
 	if !ok {
 		return
 	}
@@ -134,7 +129,7 @@ func (s *Server) getAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateAsset(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}
@@ -175,7 +170,7 @@ func (s *Server) updateAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteAsset(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}
@@ -197,7 +192,7 @@ func (s *Server) deleteAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listLocations(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "asset:read")
 	if !ok {
 		return
 	}
@@ -219,7 +214,7 @@ func (s *Server) listLocations(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createLocation(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}

@@ -5,7 +5,6 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"strings"
 
 	"github.com/google/uuid"
 
@@ -48,37 +47,6 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /vendor-invoices/{id}/debit-note", s.debitNote)
 }
 
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	if err := httpx.RequirePermission(r, "ap:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
-}
-
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if err := httpx.RequirePermission(r, "ap:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	return scope, user, true
-}
-
 func requireAPApprove(r *http.Request) error {
 	if err := httpx.RequirePermission(r, "ap.approve"); err != nil {
 		if httpx.RequirePermission(r, "ap:approve") == nil {
@@ -87,11 +55,4 @@ func requireAPApprove(r *http.Request) error {
 		return err
 	}
 	return nil
-}
-
-func deflt(v, d string) string {
-	if s := strings.TrimSpace(v); s != "" {
-		return s
-	}
-	return d
 }

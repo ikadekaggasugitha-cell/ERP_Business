@@ -53,4 +53,3 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /work-orders/{id}/release", s.releaseWO)
 	mux.HandleFunc("POST /work-orders/{id}/complete", s.completeWO)
 }
-

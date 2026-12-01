@@ -177,4 +177,3 @@ func TestWorkflowSoDRBACApproveAndReject(t *testing.T) {
 		t.Fatalf("expected 200 listing workflow tasks, got %d", rr.Code)
 	}
 }
-

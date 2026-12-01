@@ -183,4 +183,3 @@ func (s *Server) getBOM(w http.ResponseWriter, r *http.Request) {
 		Lines:         lines,
 	})
 }
-

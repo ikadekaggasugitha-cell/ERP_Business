@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Server) listLeads(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -31,7 +31,7 @@ func (s *Server) listLeads(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createLead(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -73,7 +73,7 @@ func (s *Server) createLead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getLead(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -91,7 +91,7 @@ func (s *Server) getLead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateLead(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -142,7 +142,7 @@ func (s *Server) updateLead(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) transitionLead(from, to string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		scope, user, ok := requireWrite(w, r)
+		scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 		if !ok {
 			return
 		}
@@ -159,7 +159,7 @@ func (s *Server) transitionLead(from, to string) http.HandlerFunc {
 		var req struct {
 			CustomerRef *string `json:"customerRef"`
 		}
-		idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+		idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 		if handled {
 			return
 		}
@@ -183,7 +183,7 @@ func (s *Server) transitionLead(from, to string) http.HandlerFunc {
 }
 
 func (s *Server) loseLead(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -198,7 +198,7 @@ func (s *Server) loseLead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -212,7 +212,7 @@ func (s *Server) loseLead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteLead(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -234,7 +234,7 @@ func (s *Server) deleteLead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listOpportunities(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -256,7 +256,7 @@ func (s *Server) listOpportunities(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createOpportunity(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -316,7 +316,7 @@ func (s *Server) createOpportunity(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getOpportunity(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "crm:read")
 	if !ok {
 		return
 	}
@@ -334,7 +334,7 @@ func (s *Server) getOpportunity(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateOpportunity(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -395,7 +395,7 @@ func (s *Server) updateOpportunity(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) winOpportunity(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -412,7 +412,7 @@ func (s *Server) winOpportunity(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		CurrencyCode string `json:"currencyCode"`
 	}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -431,7 +431,7 @@ func (s *Server) winOpportunity(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) loseOpportunity(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "crm:write")
 	if !ok {
 		return
 	}
@@ -446,7 +446,7 @@ func (s *Server) loseOpportunity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}

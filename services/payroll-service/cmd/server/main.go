@@ -31,26 +31,14 @@ func main() {
 
 	repo := repository.NewPayrollRunRepository(db, piiKey)
 	brokers := httpx.SplitCSV(httpx.Getenv("KAFKA_BROKERS", "localhost:9092"))
-	var pub *eventbus.Publisher
-	var cons *consumer.Consumer
 	var wg sync.WaitGroup
+	pub := eventbus.StartOutboxRelay(ctx, &wg, "payroll-service", brokers, 300*time.Millisecond, func(c context.Context, p *eventbus.Publisher) (int, error) {
+		return repo.DrainAndPublish(c, 50, p)
+	})
+	var cons *consumer.Consumer
 	if len(brokers) > 0 {
-		pub = eventbus.NewPublisher(brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			eventbus.RunOutboxRelay(ctx, "payroll-service", 300*time.Millisecond, func(c context.Context) (int, error) {
-				return repo.DrainAndPublish(c, 50, pub)
-			})
-		}()
 		cons = consumer.New(repo, brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if err := cons.Run(ctx); err != nil && ctx.Err() == nil {
-				log.Printf("[payroll-service] consumer stopped: %v", err)
-			}
-		}()
+		eventbus.StartConsumer(ctx, &wg, "[payroll-service] consumer", cons.Run)
 	}
 
 	metrics := httpx.NewMetrics("payroll-service")

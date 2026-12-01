@@ -17,7 +17,7 @@ import (
 )
 
 func (s *Server) createReservation(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "inventory:write")
 	if !ok {
 		return
 	}
@@ -89,7 +89,7 @@ func (s *Server) createReservation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) issueReservation(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "inventory:write")
 	if !ok {
 		return
 	}
@@ -172,7 +172,7 @@ func (s *Server) issueReservation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) releaseReservation(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "inventory:write")
 	if !ok {
 		return
 	}
@@ -207,7 +207,7 @@ func (s *Server) releaseReservation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getReservation(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "inventory:read")
 	if !ok {
 		return
 	}
@@ -237,7 +237,7 @@ func (s *Server) getReservation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listReservations(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "inventory:read")
 	if !ok {
 		return
 	}

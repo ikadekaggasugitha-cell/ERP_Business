@@ -16,11 +16,12 @@ import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { Decimal, formatCurrency, formatDate } from '../../lib/decimal';
-import { exportToCsv } from '../../lib/export';
-import { hasUserPermission } from '../../lib/permissions';
-import { useAuthStore } from '../../store/auth-store';
-import { useUiStore } from '../../store/ui-store';
+import { Decimal, formatCurrency, formatDate } from '@/lib/decimal';
+import { exportToCsv } from '@/lib/export';
+import { formatCodeName, indexById, shortId, showApiError } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
+import { useAuthStore } from '@/store/auth-store';
+import { useUiStore } from '@/store/ui-store';
 import {
   getPurchaseOrder,
   listGoodsReceipts,
@@ -30,7 +31,6 @@ import {
   listVendorLookups,
   listWarehouseLookups,
 } from './api';
-import { formatCodeName, indexById, shortId, showProcurementError } from './helpers';
 import { RequisitionFormDialog } from './ProcurementDialogs';
 import { GoodsReceiptDetailDrawer } from './ProcurementDrawers';
 import { PurchaseOrderFormDialog } from './PurchaseOrderFormDialog';
@@ -116,7 +116,7 @@ function ProcurementContent() {
       setEditingPo(await getPurchaseOrder(po.id));
       setPoDialogOpen(true);
     } catch (err) {
-      showProcurementError(err, 'Failed to load purchase order lines for editing');
+      showApiError(err, 'Failed to load purchase order lines for editing');
     } finally {
       setLoadingEditPoId(null);
     }

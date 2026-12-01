@@ -1,5 +1,6 @@
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 import type {
   ArAccountLookupDto,
   ArCurrencyLookupDto,
@@ -28,12 +29,11 @@ export async function fetchCustomerInvoices(params: {
   size: number;
   status?: string;
 }): Promise<PagedResult<CustomerInvoiceDto>> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page));
-  query.set('size', String(params.size));
-  if (params.status && params.status !== 'ALL') {
-    query.set('status', params.status);
-  }
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    status: params.status && params.status !== 'ALL' ? params.status : undefined,
+  });
   const raw = await apiClient<ListEnvelope<CustomerInvoiceDto> | CustomerInvoiceDto[]>(
     '/customer-invoices',
     { query },
@@ -53,8 +53,8 @@ export async function createCustomerInvoice(
     idempotencyKey: crypto.randomUUID(),
     body: JSON.stringify({
       ...input,
-      taxAmount: input.taxAmount?.trim() || undefined,
-      salesOrderRef: input.salesOrderRef?.trim() || undefined,
+      taxAmount: cleanOptional(input.taxAmount),
+      salesOrderRef: cleanOptional(input.salesOrderRef),
     }),
   });
 }
@@ -78,7 +78,7 @@ export async function deleteCustomerInvoice(id: string, rowVersion: number): Pro
 }
 
 export async function fetchArPartiesLookup(): Promise<ArPartyLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<ListEnvelope<ArPartyLookupDto> | ArPartyLookupDto[]>('/parties', {
     query,
   });
@@ -86,7 +86,7 @@ export async function fetchArPartiesLookup(): Promise<ArPartyLookupDto[]> {
 }
 
 export async function fetchArAccountsLookup(): Promise<ArAccountLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<ListEnvelope<ArAccountLookupDto> | ArAccountLookupDto[]>(
     '/accounts',
     { query },
@@ -95,7 +95,7 @@ export async function fetchArAccountsLookup(): Promise<ArAccountLookupDto[]> {
 }
 
 export async function fetchArCurrenciesLookup(): Promise<ArCurrencyLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100', isActive: 'true' });
+  const query = buildSearchParams({ page: 1, size: 100, isActive: true });
   const raw = await apiClient<ListEnvelope<ArCurrencyLookupDto> | ArCurrencyLookupDto[]>(
     '/currencies',
     { query },

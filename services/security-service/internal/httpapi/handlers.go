@@ -46,34 +46,3 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /permissions", s.listPermissions)
 	mux.HandleFunc("POST /permissions", s.createPermission)
 }
-
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	if err := httpx.RequirePermission(r, "security:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
-}
-
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	if err := httpx.RequirePermission(r, "security:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	actor, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	return scope, actor, true
-}

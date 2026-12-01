@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface PayrollResultLine {
   id: string;
@@ -92,22 +93,12 @@ export const payrollKeys = {
     ['payroll', 'detail', orgId, runId] as const,
 };
 
-function buildQuery(params: Record<string, string | number | undefined>): URLSearchParams {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== '') {
-      sp.set(k, String(v));
-    }
-  }
-  return sp;
-}
-
 export function usePayrollRunsQuery(orgId: string | undefined, params: PayrollRunListParams) {
   return useQuery<{ items: PayrollRun[]; page: PageMeta }>({
     queryKey: payrollKeys.runs(orgId, params),
     queryFn: async () => {
       const payload = await apiClient<ListEnvelope<PayrollRun> | PayrollRun[]>('/payroll-runs', {
-        query: buildQuery({
+        query: buildSearchParams({
           page: params.page ?? 1,
           size: params.size ?? 25,
           status: params.status && params.status !== 'ALL' ? params.status : undefined,

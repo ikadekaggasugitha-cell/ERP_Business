@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { ApiClientError } from '../../lib/api';
+import { showApiError } from '@/lib/feature-utils';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import {
   deletePayment,
@@ -61,8 +61,7 @@ export function BankAccountDetailDrawer({
       );
     },
     onError: (err) => {
-      const msg = err instanceof ApiClientError ? err.message : 'Bank reconciliation failed';
-      toast.error(msg);
+      showApiError(err, 'Bank reconciliation failed');
     },
   });
 
@@ -197,8 +196,7 @@ export function PaymentDetailDrawer({
       toast.success(`Payment ${updated.paymentNo} settled`);
     },
     onError: (err) => {
-      const msg = err instanceof ApiClientError ? err.message : 'Failed to settle payment';
-      toast.error(msg);
+      showApiError(err, 'Failed to settle payment');
     },
   });
 
@@ -211,8 +209,7 @@ export function PaymentDetailDrawer({
       toast.success('Draft payment deleted');
     },
     onError: (err) => {
-      const msg = err instanceof ApiClientError ? err.message : 'Failed to delete draft payment';
-      toast.error(msg);
+      showApiError(err, 'Failed to delete draft payment');
     },
   });
 

@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Server) listCategories(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "fixedasset:read")
 	if !ok {
 		return
 	}
@@ -27,7 +27,7 @@ func (s *Server) listCategories(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getCategory(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "fixedasset:read")
 	if !ok {
 		return
 	}
@@ -45,7 +45,7 @@ func (s *Server) getCategory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createCategory(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "fixedasset:write")
 	if !ok {
 		return
 	}
@@ -64,10 +64,7 @@ func (s *Server) createCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("code and name are required"))
 		return
 	}
-	method := strings.TrimSpace(req.DefaultDepreciationMethod)
-	if method == "" {
-		method = "StraightLine"
-	}
+	method := httpx.DefaultString(req.DefaultDepreciationMethod, "StraightLine")
 	if !validMethod(method) {
 		httpx.WriteError(w, r, httpx.Unprocessable("INVALID_METHOD", "invalid depreciation method"))
 		return
@@ -86,7 +83,7 @@ func (s *Server) createCategory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateCategory(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "fixedasset:write")
 	if !ok {
 		return
 	}
@@ -114,10 +111,7 @@ func (s *Server) updateCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("name is required"))
 		return
 	}
-	method := strings.TrimSpace(req.DefaultDepreciationMethod)
-	if method == "" {
-		method = "StraightLine"
-	}
+	method := httpx.DefaultString(req.DefaultDepreciationMethod, "StraightLine")
 	if !validMethod(method) {
 		httpx.WriteError(w, r, httpx.Unprocessable("INVALID_METHOD", "invalid depreciation method"))
 		return
@@ -139,7 +133,7 @@ func (s *Server) updateCategory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteCategory(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "fixedasset:write")
 	if !ok {
 		return
 	}

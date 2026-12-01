@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface OperationalAssetDto {
   id: string;
@@ -40,9 +41,13 @@ export function useOperationalAssetsQuery(orgId?: string, status?: string) {
   return useQuery<{ items: OperationalAssetDto[]; page: PageMeta }>({
     queryKey: ['operational-assets', orgId, status ?? 'ALL'],
     queryFn: async () => {
-      const sp = new URLSearchParams({ page: '1', size: '50' });
-      if (status && status !== 'ALL') sp.set('status', status);
-      const raw = await apiClient<ListEnvelope<OperationalAssetDto> | OperationalAssetDto[]>('/assets', { query: sp });
+      const raw = await apiClient<ListEnvelope<OperationalAssetDto> | OperationalAssetDto[]>('/assets', {
+        query: buildSearchParams({
+          page: 1,
+          size: 50,
+          status: status && status !== 'ALL' ? status : undefined,
+        }),
+      });
       return unwrapListResponse<OperationalAssetDto>(raw);
     },
     enabled: Boolean(orgId),

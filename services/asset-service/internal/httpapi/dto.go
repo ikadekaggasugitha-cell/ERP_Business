@@ -1,39 +1,14 @@
 package httpapi
 
 import (
-	"bytes"
 	"encoding/json"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/asset-service/internal/astdb"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
-
-func fmtOptTS(ts pgtype.Timestamptz) *string {
-	if !ts.Valid {
-		return nil
-	}
-	s := ts.Time.UTC().Format(time.RFC3339)
-	return &s
-}
-
-func fmtOptDate(d pgtype.Date) *string {
-	if !d.Valid {
-		return nil
-	}
-	s := platform.FormatDate(d)
-	return &s
-}
-
-func rawJSONOrEmptyObj(b []byte) json.RawMessage {
-	if len(bytes.TrimSpace(b)) == 0 {
-		return json.RawMessage("{}")
-	}
-	return json.RawMessage(b)
-}
 
 type assetDTO struct {
 	ID              uuid.UUID       `json:"id"`
@@ -56,11 +31,11 @@ type assetDTO struct {
 func toAssetDTO(r astdb.AstAsset) assetDTO {
 	return assetDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, AssetCode: r.AssetCode, Name: r.Name,
-		Category: r.Category, Specification: rawJSONOrEmptyObj(r.Specification),
-		AcquisitionDate: fmtOptDate(r.AcquisitionDate), OrganizationRef: r.OrganizationRef,
+		Category: r.Category, Specification: httpx.RawJSONOrEmptyObj(r.Specification),
+		AcquisitionDate: platform.FormatOptionalDate(r.AcquisitionDate), OrganizationRef: r.OrganizationRef,
 		FixedAssetRef: r.FixedAssetRef, Barcode: r.Barcode, Status: r.Status,
 		IsSystem:  r.OrganizationID == platform.SystemOrgID,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -82,7 +57,7 @@ func toLocationHistoryDTO(r astdb.AstAssetLocationHistory) locationHistoryDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, AssetID: r.AssetID,
 		OrganizationRef: r.OrganizationRef, WarehouseRef: r.WarehouseRef, LocationNote: r.LocationNote,
 		EffectiveFrom: platform.FormatDate(r.EffectiveFrom),
-		CreatedAt:     fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt:     platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -104,8 +79,8 @@ func toMovementDTO(r astdb.AstAssetMovement) movementDTO {
 	return movementDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, AssetID: r.AssetID,
 		FromOrganizationRef: r.FromOrganizationRef, ToOrganizationRef: r.ToOrganizationRef,
-		Status: r.Status, ApprovedBy: r.ApprovedBy, MovedAt: fmtOptTS(r.MovedAt),
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		Status: r.Status, ApprovedBy: r.ApprovedBy, MovedAt: platform.FormatOptionalTimestamp(r.MovedAt),
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -127,6 +102,6 @@ func toVerificationDTO(r astdb.AstAssetVerification) verificationDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, AssetID: r.AssetID,
 		VerificationDate: platform.FormatDate(r.VerificationDate),
 		SystemStatus:     r.SystemStatus, PhysicalStatus: r.PhysicalStatus, DiscrepancyNote: r.DiscrepancyNote,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }

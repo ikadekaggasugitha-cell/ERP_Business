@@ -1,32 +1,15 @@
 package httpapi
 
 import (
-	"bytes"
 	"encoding/json"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/crm-service/internal/crmdb"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
-
-func fmtOptTS(ts pgtype.Timestamptz) *string {
-	if !ts.Valid {
-		return nil
-	}
-	s := ts.Time.UTC().Format(time.RFC3339)
-	return &s
-}
-
-func fmtOptDate(d pgtype.Date) *string {
-	if !d.Valid {
-		return nil
-	}
-	s := platform.FormatDate(d)
-	return &s
-}
 
 func fmtOptNumeric(n pgtype.Numeric, scale int) *string {
 	if !n.Valid {
@@ -34,13 +17,6 @@ func fmtOptNumeric(n pgtype.Numeric, scale int) *string {
 	}
 	s := platform.FormatNumeric(n, scale)
 	return &s
-}
-
-func rawJSONOrEmptyObj(b []byte) json.RawMessage {
-	if len(bytes.TrimSpace(b)) == 0 {
-		return json.RawMessage("{}")
-	}
-	return json.RawMessage(b)
 }
 
 type leadDTO struct {
@@ -61,7 +37,7 @@ func toLeadDTO(r crmdb.CrmLead) leadDTO {
 	return leadDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, Code: r.Code, Name: r.Name,
 		Source: r.Source, Status: r.Status, EstimatedValue: fmtOptNumeric(r.EstimatedValue, 4),
-		CustomerRef: r.CustomerRef, CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt),
+		CustomerRef: r.CustomerRef, CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt),
 		RowVersion: r.RowVersion,
 	}
 }
@@ -88,8 +64,8 @@ func toOpportunityDTO(r crmdb.CrmOpportunity) opportunityDTO {
 		CustomerRef: r.CustomerRef, Stage: r.Stage,
 		ProbabilityPct:    fmtOptNumeric(r.ProbabilityPct, 2),
 		EstimatedValue:    fmtOptNumeric(r.EstimatedValue, 4),
-		ExpectedCloseDate: fmtOptDate(r.ExpectedCloseDate), Status: r.Status,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		ExpectedCloseDate: platform.FormatOptionalDate(r.ExpectedCloseDate), Status: r.Status,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -108,8 +84,8 @@ type segmentDTO struct {
 func toSegmentDTO(r crmdb.CrmCustomerSegment) segmentDTO {
 	return segmentDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, Code: r.Code, Name: r.Name,
-		Criteria: rawJSONOrEmptyObj(r.Criteria), IsSystem: r.OrganizationID == platform.SystemOrgID,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		Criteria: httpx.RawJSONOrEmptyObj(r.Criteria), IsSystem: r.OrganizationID == platform.SystemOrgID,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -129,8 +105,8 @@ type interactionDTO struct {
 func toInteractionDTO(r crmdb.CrmInteraction) interactionDTO {
 	return interactionDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, CustomerRef: r.CustomerRef, LeadID: r.LeadID,
-		InteractionType: r.InteractionType, OccurredAt: fmtOptTS(r.OccurredAt), Notes: r.Notes,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		InteractionType: r.InteractionType, OccurredAt: platform.FormatOptionalTimestamp(r.OccurredAt), Notes: r.Notes,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -153,8 +129,8 @@ func toSupportCaseDTO(r crmdb.CrmSupportCase) supportCaseDTO {
 	return supportCaseDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, CaseNo: r.CaseNo, CustomerRef: r.CustomerRef,
 		Subject: r.Subject, Status: r.Status, Resolution: r.Resolution,
-		OpenedAt: fmtOptTS(r.OpenedAt), ResolvedAt: fmtOptTS(r.ResolvedAt),
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		OpenedAt: platform.FormatOptionalTimestamp(r.OpenedAt), ResolvedAt: platform.FormatOptionalTimestamp(r.ResolvedAt),
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -174,8 +150,8 @@ type activityTaskDTO struct {
 func toActivityTaskDTO(r crmdb.CrmActivityTask) activityTaskDTO {
 	return activityTaskDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, AssigneeRef: r.AssigneeRef,
-		RelatedType: r.RelatedType, RelatedRef: r.RelatedRef, DueDate: fmtOptDate(r.DueDate),
-		Status: r.Status, CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt),
+		RelatedType: r.RelatedType, RelatedRef: r.RelatedRef, DueDate: platform.FormatOptionalDate(r.DueDate),
+		Status: r.Status, CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt),
 		RowVersion: r.RowVersion,
 	}
 }

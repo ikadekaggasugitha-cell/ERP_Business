@@ -1,5 +1,6 @@
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 import type {
   CreatePurchaseRequisitionPayload,
   GoodsReceiptDetailRecord,
@@ -25,12 +26,11 @@ export async function listPurchaseOrders(params: ListPurchaseOrdersParams = {}):
   items: PurchaseOrderRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page ?? 1));
-  query.set('size', String(params.size ?? 50));
-  if (params.status && params.status !== 'ALL') {
-    query.set('status', params.status);
-  }
+  const query = buildSearchParams({
+    page: params.page ?? 1,
+    size: params.size ?? 50,
+    status: params.status && params.status !== 'ALL' ? params.status : undefined,
+  });
   const raw = await apiClient<ListEnvelope<PurchaseOrderRecord> | PurchaseOrderRecord[]>(
     '/purchase-orders',
     { query }
@@ -97,12 +97,11 @@ export async function listPurchaseRequisitions(params: ListPurchaseOrdersParams 
   items: PurchaseRequisitionRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page ?? 1));
-  query.set('size', String(params.size ?? 50));
-  if (params.status && params.status !== 'ALL') {
-    query.set('status', params.status);
-  }
+  const query = buildSearchParams({
+    page: params.page ?? 1,
+    size: params.size ?? 50,
+    status: params.status && params.status !== 'ALL' ? params.status : undefined,
+  });
   const raw = await apiClient<
     ListEnvelope<PurchaseRequisitionRecord> | PurchaseRequisitionRecord[]
   >('/purchase-requisitions', { query });
@@ -157,10 +156,7 @@ export async function listGoodsReceipts(page = 1, size = 50): Promise<{
   items: GoodsReceiptRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
+  const query = buildSearchParams({ page, size });
   const raw = await apiClient<ListEnvelope<GoodsReceiptRecord> | GoodsReceiptRecord[]>(
     '/goods-receipts',
     { query }
@@ -175,7 +171,7 @@ export async function getGoodsReceipt(id: string): Promise<GoodsReceiptDetailRec
 // Non-blocking lookup helpers for cross-service labels & dropdowns
 export async function listVendorLookups(): Promise<VendorLookupRecord[]> {
   try {
-    const query = new URLSearchParams({ page: '1', size: '200' });
+    const query = buildSearchParams({ page: 1, size: 200 });
     const raw = await apiClient<ListEnvelope<VendorLookupRecord> | VendorLookupRecord[]>(
       '/parties',
       { query }
@@ -190,7 +186,7 @@ export async function listVendorLookups(): Promise<VendorLookupRecord[]> {
 
 export async function listProcurementItemLookups(): Promise<ProcurementItemLookupRecord[]> {
   try {
-    const query = new URLSearchParams({ page: '1', size: '200' });
+    const query = buildSearchParams({ page: 1, size: 200 });
     const raw = await apiClient<
       ListEnvelope<ProcurementItemLookupRecord> | ProcurementItemLookupRecord[]
     >('/items', { query });
@@ -202,7 +198,7 @@ export async function listProcurementItemLookups(): Promise<ProcurementItemLooku
 
 export async function listWarehouseLookups(): Promise<WarehouseLookupRecord[]> {
   try {
-    const query = new URLSearchParams({ page: '1', size: '200' });
+    const query = buildSearchParams({ page: 1, size: 200 });
     const raw = await apiClient<ListEnvelope<WarehouseLookupRecord> | WarehouseLookupRecord[]>(
       '/warehouses',
       { query }

@@ -1,5 +1,6 @@
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 import type {
   CreateItemPayload,
   CreatePartyPayload,
@@ -21,12 +22,11 @@ export async function listParties(params: ListPartiesParams = {}): Promise<{
   items: PartyRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page ?? 1));
-  query.set('size', String(params.size ?? 50));
-  if (params.partyType && params.partyType !== 'ALL') {
-    query.set('partyType', params.partyType);
-  }
+  const query = buildSearchParams({
+    page: params.page ?? 1,
+    size: params.size ?? 50,
+    partyType: params.partyType && params.partyType !== 'ALL' ? params.partyType : undefined,
+  });
   const raw = await apiClient<ListEnvelope<PartyRecord> | PartyRecord[]>('/parties', {
     query,
   });
@@ -74,12 +74,11 @@ export async function listItems(params: ListItemsParams = {}): Promise<{
   items: ItemRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page ?? 1));
-  query.set('size', String(params.size ?? 50));
-  if (params.itemType && params.itemType !== 'ALL') {
-    query.set('itemType', params.itemType);
-  }
+  const query = buildSearchParams({
+    page: params.page ?? 1,
+    size: params.size ?? 50,
+    itemType: params.itemType && params.itemType !== 'ALL' ? params.itemType : undefined,
+  });
   const raw = await apiClient<ListEnvelope<ItemRecord> | ItemRecord[]>('/items', {
     query,
   });

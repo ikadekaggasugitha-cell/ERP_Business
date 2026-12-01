@@ -1,30 +1,11 @@
 package httpapi
 
 import (
-	"time"
-
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/project-service/internal/prjdb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
-
-func fmtOptTS(ts pgtype.Timestamptz) *string {
-	if !ts.Valid {
-		return nil
-	}
-	s := ts.Time.UTC().Format(time.RFC3339)
-	return &s
-}
-
-func fmtOptDate(d pgtype.Date) *string {
-	if !d.Valid {
-		return nil
-	}
-	s := platform.FormatDate(d)
-	return &s
-}
 
 type projectDTO struct {
 	ID              uuid.UUID `json:"id"`
@@ -47,9 +28,9 @@ func toProjectDTO(r prjdb.PrjProject) projectDTO {
 	return projectDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, Code: r.Code, Name: r.Name,
 		ProjectType: r.ProjectType, OrganizationRef: r.OrganizationRef,
-		CurrencyCode: r.CurrencyCode, StartDate: fmtOptDate(r.StartDate), EndDate: fmtOptDate(r.EndDate),
+		CurrencyCode: r.CurrencyCode, StartDate: platform.FormatOptionalDate(r.StartDate), EndDate: platform.FormatOptionalDate(r.EndDate),
 		Status: r.Status, IsSystem: r.OrganizationID == platform.SystemOrgID,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -71,8 +52,8 @@ func toWBSDTO(r prjdb.PrjWbsElement) wbsDTO {
 	return wbsDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, ProjectID: r.ProjectID, ParentID: r.ParentID,
 		Code: r.Code, Name: r.Name, LevelNo: r.LevelNo,
-		IsSystem: r.OrganizationID == platform.SystemOrgID,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		IsSystem:  r.OrganizationID == platform.SystemOrgID,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -95,7 +76,7 @@ func toBudgetDTO(r prjdb.PrjProjectBudget) budgetDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, ProjectID: r.ProjectID, WBSElementID: r.WbsElementID,
 		Version: r.Version, BudgetAmount: platform.FormatNumeric(r.BudgetAmount, 4),
 		Status: r.Status, IsBaseline: r.IsBaseline,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -118,7 +99,7 @@ func toCostDTO(r prjdb.PrjProjectCost) costDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, ProjectID: r.ProjectID, WBSElementID: r.WbsElementID,
 		CostType: r.CostType, Amount: platform.FormatNumeric(r.Amount, 4),
 		SourceDocumentRef: r.SourceDocumentRef, PostingDate: platform.FormatDate(r.PostingDate),
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -138,7 +119,7 @@ func toProgressDTO(r prjdb.PrjProjectProgress) progressDTO {
 	return progressDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, WBSElementID: r.WbsElementID,
 		PeriodDate: platform.FormatDate(r.PeriodDate), PhysicalProgressPct: platform.FormatNumeric(r.PhysicalProgressPct, 2),
-		RecordedAt: fmtOptTS(r.RecordedAt), CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		RecordedAt: platform.FormatOptionalTimestamp(r.RecordedAt), CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -160,7 +141,7 @@ func toBillingDTO(r prjdb.PrjProjectBilling) billingDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, ProjectID: r.ProjectID,
 		BillingType: r.BillingType, Amount: platform.FormatNumeric(r.Amount, 4),
 		ArInvoiceRef: r.ArInvoiceRef, Status: r.Status,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -182,6 +163,6 @@ func toChangeOrderDTO(r prjdb.PrjChangeOrder) changeOrderDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, ProjectID: r.ProjectID,
 		Description: r.Description, BudgetImpactAmount: platform.FormatNumeric(r.BudgetImpactAmount, 4),
 		ScheduleImpactDays: r.ScheduleImpactDays, Status: r.Status,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }

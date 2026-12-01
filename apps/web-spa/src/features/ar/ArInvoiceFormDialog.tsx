@@ -2,20 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppDialog } from '../../components/ui/AppDialog';
-import { Button } from '../../components/ui/Button';
-import { Combobox } from '../../components/ui/Combobox';
-import { FormField } from '../../components/ui/FormField';
-import { Input } from '../../components/ui/Input';
-import { MoneyInput } from '../../components/ui/MoneyInput';
-import { Select } from '../../components/ui/Select';
-import { ApiClientError, applyApiErrorsToForm } from '../../lib/api';
-import { Decimal } from '../../lib/decimal';
-import { formatCurrency } from '../../lib/utils';
-import { useUiStore } from '../../store/ui-store';
+import { AppDialog } from '@/components/ui/AppDialog';
+import { Button } from '@/components/ui/Button';
+import { Combobox } from '@/components/ui/Combobox';
+import { FormField } from '@/components/ui/FormField';
+import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
+import { Select } from '@/components/ui/Select';
+import { applyApiErrorsToForm } from '@/lib/api';
+import { Decimal } from '@/lib/decimal';
+import { addDaysIso, cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
+import { useUiStore } from '@/store/ui-store';
 import { arQueryKeys, createCustomerInvoice } from './api';
+import { ArInvoiceLinesEditor } from './ArInvoiceLinesEditor';
 import {
   arInvoiceFormSchema,
   computeArLinesTotal,
@@ -29,16 +29,6 @@ interface ArInvoiceFormDialogProps {
   customers: ArPartyLookupDto[];
   accounts: ArAccountLookupDto[];
   currencies: ArCurrencyLookupDto[];
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function addDaysIso(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
 }
 
 const DEFAULT_CURRENCIES = ['IDR', 'USD', 'EUR', 'SGD'];
@@ -131,8 +121,7 @@ export function ArInvoiceFormDialog({
   const watchedCurrency = form.watch('currencyCode') || 'IDR';
   const computedLinesSum = computeArLinesTotal(watchedLines || []);
 
-  // `form.watch('lines')` returns the live (mutated in place) array, so a useMemo
-  // keyed on its reference never invalidates — compute per render instead.
+  // `form.watch('lines')` mutates in place, so compute balance directly per render.
   const linesBalanced = new Decimal(watchedTotal || '0').equals(
     new Decimal(computedLinesSum || '0'),
   );
@@ -146,8 +135,8 @@ export function ArInvoiceFormDialog({
         dueDate: values.dueDate,
         currencyCode: values.currencyCode,
         totalAmount: values.totalAmount.trim(),
-        taxAmount: values.taxAmount?.trim() || undefined,
-        salesOrderRef: values.salesOrderRef?.trim() || undefined,
+        taxAmount: cleanOptional(values.taxAmount),
+        salesOrderRef: cleanOptional(values.salesOrderRef),
         lines: values.lines.map((line, index) => ({
           lineNo: index + 1,
           accountId: line.accountId.trim(),
@@ -162,9 +151,7 @@ export function ArInvoiceFormDialog({
     },
     onError: (err) => {
       applyApiErrorsToForm(err, form.setError);
-      const message =
-        err instanceof ApiClientError ? err.message : 'Unable to issue customer invoice';
-      toast.error(message);
+      showApiError(err, 'Unable to issue customer invoice');
     },
   });
 
@@ -337,148 +324,20 @@ export function ArInvoiceFormDialog({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Revenue Lines</h3>
-              <p className="text-xs text-slate-500">
-                Revenue lines must sum to Invoice Total Amount.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${
-                  linesBalanced
-                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                    : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                }`}
-              >
-                Lines:{' '}
-                {formatCurrency(
-                  computedLinesSum,
-                  watchedCurrency,
-                  locale === 'id' ? 'id-ID' : 'en-US',
-                )}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                leftIcon={<Sparkles className="h-3 w-3" />}
-                onClick={handleMatchLineSum}
-              >
-                Match Line Sum
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                onClick={() => append({ accountId: '', amount: '0', description: '' })}
-              >
-                Add Line
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {fields.map((fieldItem, idx) => {
-              const useManualAcc = manualAccountLines[idx] ?? accountOptions.length === 0;
-              const lineErrors = form.formState.errors.lines?.[idx];
-              return (
-                <div
-                  key={fieldItem.id}
-                  className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-12"
-                >
-                  <div className="lg:col-span-5">
-                    <FormField
-                      label={`Line ${idx + 1} Account`}
-                      required
-                      error={lineErrors?.accountId?.message}
-                    >
-                      <div className="space-y-1">
-                        {!useManualAcc ? (
-                          <Controller
-                            control={form.control}
-                            name={`lines.${idx}.accountId`}
-                            render={({ field }) => (
-                              <Combobox
-                                value={field.value}
-                                onValueChange={field.onChange}
-                                options={accountOptions}
-                                placeholder="Choose revenue GL account..."
-                                searchPlaceholder="Search account code or name..."
-                                error={Boolean(lineErrors?.accountId)}
-                              />
-                            )}
-                          />
-                        ) : (
-                          <Input
-                            placeholder="Account UUID"
-                            className="font-mono text-xs"
-                            error={Boolean(lineErrors?.accountId)}
-                            {...form.register(`lines.${idx}.accountId`)}
-                          />
-                        )}
-                        {accountOptions.length > 0 && (
-                          <button
-                            type="button"
-                            className="text-[11px] font-medium text-brand-700 hover:underline"
-                            onClick={() =>
-                              setManualAccountLines((prev) => ({ ...prev, [idx]: !useManualAcc }))
-                            }
-                          >
-                            {useManualAcc ? 'Select from CoA' : 'Enter Account UUID'}
-                          </button>
-                        )}
-                      </div>
-                    </FormField>
-                  </div>
-
-                  <div className="lg:col-span-3">
-                    <FormField label="Amount" required error={lineErrors?.amount?.message}>
-                      <Controller
-                        control={form.control}
-                        name={`lines.${idx}.amount`}
-                        render={({ field }) => (
-                          <MoneyInput
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            currency={watchedCurrency}
-                            error={Boolean(lineErrors?.amount)}
-                          />
-                        )}
-                      />
-                    </FormField>
-                  </div>
-
-                  <div className="lg:col-span-3">
-                    <FormField label="Description" required error={lineErrors?.description?.message}>
-                      <Input
-                        placeholder="Revenue item description"
-                        error={Boolean(lineErrors?.description)}
-                        {...form.register(`lines.${idx}.description`)}
-                      />
-                    </FormField>
-                  </div>
-
-                  <div className="flex items-end justify-end lg:col-span-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove line ${idx + 1}`}
-                      disabled={fields.length <= 1}
-                      onClick={() => remove(idx)}
-                    >
-                      <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-600" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ArInvoiceLinesEditor
+          form={form}
+          fields={fields}
+          onAppend={() => append({ accountId: '', amount: '0', description: '' })}
+          onRemove={remove}
+          accountOptions={accountOptions}
+          manualAccountLines={manualAccountLines}
+          setManualAccountLines={setManualAccountLines}
+          computedLinesSum={computedLinesSum}
+          linesBalanced={linesBalanced}
+          currencyCode={watchedCurrency}
+          locale={locale}
+          onMatchLineSum={handleMatchLineSum}
+        />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField

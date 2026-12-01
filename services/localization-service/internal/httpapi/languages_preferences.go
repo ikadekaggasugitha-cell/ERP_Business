@@ -11,7 +11,7 @@ import (
 )
 
 func (s *Server) listLanguages(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -68,7 +68,7 @@ func (s *Server) createLanguage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getLanguage(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -146,7 +146,7 @@ func (s *Server) deleteLanguage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getUserPreference(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -200,7 +200,7 @@ func (s *Server) upsertUserPreference(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listOrganizationLanguages(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -220,7 +220,7 @@ func (s *Server) listOrganizationLanguages(w http.ResponseWriter, r *http.Reques
 }
 
 func (s *Server) getOrganizationLanguage(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}

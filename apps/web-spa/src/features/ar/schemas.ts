@@ -1,22 +1,13 @@
 import { z } from 'zod';
-import { Decimal } from '../../lib/decimal';
+import {
+  Decimal,
+  isNonNegativeDecimal,
+  isPositiveDecimal,
+  sumLineAmounts,
+} from '@/lib/decimal';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DECIMAL_STRING_REGEX = /^\d+(\.\d+)?$/;
-
-function isPositiveDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!DECIMAL_STRING_REGEX.test(trimmed)) return false;
-  return new Decimal(trimmed).isPositive();
-}
-
-function isNonNegativeDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!DECIMAL_STRING_REGEX.test(trimmed)) return false;
-  const parsed = new Decimal(trimmed);
-  return parsed.isPositive() || parsed.isZero();
-}
 
 export const arInvoiceLineSchema = z.object({
   accountId: z.string().trim().regex(UUID_REGEX, 'Valid Revenue GL Account UUID is required'),
@@ -59,10 +50,7 @@ export const arInvoiceFormSchema = z
       });
     }
     const total = new Decimal(data.totalAmount || '0');
-    const lineSum = Decimal.sum(
-      data.lines.map((line) => (isNonNegativeDecimal(line.amount) ? line.amount : '0')),
-      4,
-    );
+    const lineSum = new Decimal(sumLineAmounts(data.lines, 4), 4);
     if (!total.equals(lineSum)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -75,11 +63,5 @@ export const arInvoiceFormSchema = z
 export type ArInvoiceFormValues = z.infer<typeof arInvoiceFormSchema>;
 
 export function computeArLinesTotal(lines: Array<{ amount: string }>): string {
-  return Decimal.sum(
-    lines.map((line) => {
-      const trimmed = line.amount?.trim() || '0';
-      return isNonNegativeDecimal(trimmed) ? trimmed : '0';
-    }),
-    4,
-  ).toRawString();
+  return sumLineAmounts(lines, 4);
 }

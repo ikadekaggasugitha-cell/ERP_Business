@@ -1,22 +1,8 @@
 import { z } from 'zod';
-import { Decimal } from '../../lib/decimal';
+import { Decimal, isNonNegativeDecimal, isPositiveDecimal } from '@/lib/decimal';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DECIMAL_STRING_REGEX = /^\d+(\.\d+)?$/;
-
-function isPositiveDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!DECIMAL_STRING_REGEX.test(trimmed)) return false;
-  return new Decimal(trimmed).isPositive();
-}
-
-function isNonNegativeDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!DECIMAL_STRING_REGEX.test(trimmed)) return false;
-  const parsed = new Decimal(trimmed);
-  return parsed.isPositive() || parsed.isZero();
-}
 
 export const taxCodeFormSchema = z.object({
   code: z
@@ -71,7 +57,7 @@ export const reportEfakturSchema = z.object({
 export type ReportEfakturFormValues = z.infer<typeof reportEfakturSchema>;
 
 export function computeTaxPreview(baseAmount: string, ratePercent: string): string {
-  const base = new Decimal(DECIMAL_STRING_REGEX.test(baseAmount.trim()) ? baseAmount : '0');
-  const rate = new Decimal(DECIMAL_STRING_REGEX.test(ratePercent.trim()) ? ratePercent : '0');
+  const base = new Decimal(isNonNegativeDecimal(baseAmount) ? baseAmount : '0');
+  const rate = new Decimal(isNonNegativeDecimal(ratePercent) ? ratePercent : '0');
   return base.mul(rate, 4).div(new Decimal('100'), 2).toString(2);
 }

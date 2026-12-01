@@ -1,26 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowLeftRight,
-  Coins,
-  Globe2,
-  Layers,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeftRight, Coins, Globe2, Layers, Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
 import { Button } from '../../components/ui/Button';
 import { KpiCard } from '../../components/ui/KpiCard';
-import { Select } from '../../components/ui/Select';
-import { SideDrawer } from '../../components/ui/SideDrawer';
-import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { ApiClientError } from '../../lib/api';
-import { exportToCsv } from '../../lib/export';
-import { useTranslation } from 'react-i18next';
-import { formatDate, formatRate } from '../../lib/utils';
+import { showApiError } from '../../lib/feature-utils';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -36,10 +22,10 @@ import {
   ExchangeRateFormDialog,
   RateTypeFormDialog,
 } from './CurrencyDialogs';
+import { CurrencyDetailDrawer, ExchangeRateDetailDrawer } from './CurrencyDrawers';
+import { CurrenciesTab, ExchangeRatesTab } from './CurrencyTables';
 import { FxConverterCard } from './FxConverterCard';
 import type { CurrencyDto, ExchangeRateDto } from './types';
-
-const CORE_ISO_CODES = new Set(['IDR', 'USD', 'EUR', 'SGD', 'JPY', 'GBP', 'AUD', 'CNY', 'MYR']);
 
 export function CurrencyWorkspace() {
   const queryClient = useQueryClient();
@@ -74,12 +60,7 @@ export function CurrencyWorkspace() {
       size: 50,
       isActive: currActiveFilter,
     }),
-    queryFn: () =>
-      fetchCurrencies({
-        page: currPage,
-        size: 50,
-        isActive: currActiveFilter,
-      }),
+    queryFn: () => fetchCurrencies({ page: currPage, size: 50, isActive: currActiveFilter }),
   });
 
   const rateTypesQuery = useQuery({
@@ -88,17 +69,8 @@ export function CurrencyWorkspace() {
   });
 
   const ratesQuery = useQuery({
-    queryKey: currencyQueryKeys.ratesList({
-      page: ratePage,
-      size: 25,
-      type: rateTypeFilter,
-    }),
-    queryFn: () =>
-      fetchExchangeRates({
-        page: ratePage,
-        size: 25,
-        type: rateTypeFilter,
-      }),
+    queryKey: currencyQueryKeys.ratesList({ page: ratePage, size: 25, type: rateTypeFilter }),
+    queryFn: () => fetchExchangeRates({ page: ratePage, size: 25, type: rateTypeFilter }),
   });
 
   const currencies = useMemo(() => currenciesQuery.data?.items ?? [], [currenciesQuery.data]);
@@ -108,9 +80,7 @@ export function CurrencyWorkspace() {
     totalElements: currencies.length,
     totalPages: 1,
   };
-
   const rateTypes = useMemo(() => rateTypesQuery.data?.items ?? [], [rateTypesQuery.data]);
-
   const rates = useMemo(() => ratesQuery.data?.items ?? [], [ratesQuery.data]);
   const ratePageMeta = ratesQuery.data?.page ?? {
     number: ratePage,
@@ -155,13 +125,8 @@ export function CurrencyWorkspace() {
       setSelectedCurrency(null);
       toast.success('Currency deleted');
     },
-    onError: (err) => {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : 'Unable to delete currency (system ISO-4217 entries are protected)';
-      toast.error(msg);
-    },
+    onError: (err) =>
+      showApiError(err, 'Unable to delete currency (system ISO-4217 entries are protected)'),
   });
 
   const deleteRateMutation = useMutation({
@@ -172,132 +137,8 @@ export function CurrencyWorkspace() {
       setSelectedRate(null);
       toast.success('Exchange rate removed');
     },
-    onError: (err) => {
-      const msg = err instanceof ApiClientError ? err.message : 'Unable to delete exchange rate';
-      toast.error(msg);
-    },
+    onError: (err) => showApiError(err, 'Unable to delete exchange rate'),
   });
-
-  const currencyColumns: ColumnDef<CurrencyDto>[] = [
-    {
-      header: 'Code',
-      accessorKey: 'code',
-      width: '140px',
-      cell: (row) => (
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-bold text-slate-900">{row.code}</span>
-          {CORE_ISO_CODES.has(row.code) && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-              ISO
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      header: 'Numeric',
-      width: '100px',
-      cell: (row) => (
-        <span className="font-mono text-xs text-slate-600">{row.numericCode || '—'}</span>
-      ),
-    },
-    {
-      header: 'Currency Name',
-      accessorKey: 'name',
-      width: '260px',
-      cell: (row) => <span className="text-sm font-medium text-slate-900">{row.name}</span>,
-    },
-    {
-      header: 'Precision',
-      align: 'right',
-      width: '110px',
-      cell: (row) => (
-        <span className="font-mono text-xs text-slate-700">{row.precision} decimals</span>
-      ),
-    },
-    {
-      header: 'Status',
-      width: '120px',
-      cell: (row) => (
-        <StatusBadge
-          status={row.isActive ? 'ACTIVE' : 'INACTIVE'}
-          label={row.isActive ? 'Active' : 'Inactive'}
-          tone={row.isActive ? 'success' : 'neutral'}
-        />
-      ),
-    },
-  ];
-
-  const rateColumns: ColumnDef<ExchangeRateDto>[] = [
-    {
-      header: 'Currency Pair',
-      width: '170px',
-      cell: (row) => (
-        <span className="font-mono text-xs font-bold text-slate-900">
-          {row.fromCurrency} → {row.toCurrency}
-        </span>
-      ),
-    },
-    {
-      header: 'Rate Type',
-      width: '150px',
-      cell: (row) => (
-        <div>
-          <span className="inline-flex items-center rounded bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700">
-            {row.rateTypeCode}
-          </span>
-        </div>
-      ),
-    },
-    {
-      header: 'Rate',
-      align: 'right',
-      width: '180px',
-      cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-          {formatRate(row.rate, numberLocale)}
-        </span>
-      ),
-    },
-    {
-      header: 'Valid From',
-      width: '130px',
-      cell: (row) => (
-        <span className="text-xs text-slate-700">{formatDate(row.validFrom, numberLocale)}</span>
-      ),
-    },
-    {
-      header: 'Valid To',
-      width: '130px',
-      cell: (row) => (
-        <span className="text-xs text-slate-500">
-          {row.validTo ? formatDate(row.validTo, numberLocale) : 'Open-ended'}
-        </span>
-      ),
-    },
-    {
-      header: 'Version',
-      align: 'right',
-      width: '90px',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
-    },
-  ];
-
-  const handleExportRates = () => {
-    exportToCsv(
-      filteredRates,
-      [
-        { header: 'From', accessor: (r) => r.fromCurrency },
-        { header: 'To', accessor: (r) => r.toCurrency },
-        { header: 'Rate Type', accessor: (r) => r.rateTypeCode },
-        { header: 'Rate', accessor: (r) => r.rate },
-        { header: 'Valid From', accessor: (r) => r.validFrom },
-        { header: 'Valid To', accessor: (r) => r.validTo ?? '' },
-      ],
-      'exchange-rates.csv',
-    );
-    toast.success('Exchange rates exported to CSV');
-  };
 
   return (
     <div className="space-y-6">
@@ -408,334 +249,84 @@ export function CurrencyWorkspace() {
         </TabsList>
 
         <TabsContent value="currencies">
-          <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
-            Global ISO-4217 currencies are transparently shared alongside your organization&apos;s
-            custom currencies via system-scope resolution.
-          </div>
-
-          <VirtualizedTable
-            data={filteredCurrencies}
-            columns={currencyColumns}
+          <CurrenciesTab
+            currencies={filteredCurrencies}
             isLoading={currenciesQuery.isLoading}
             error={currenciesQuery.error}
             onRetry={() => void currenciesQuery.refetch()}
-            emptyTitle="No currencies available"
-            emptyDescription="Add an ISO-4217 currency to enable multi-currency transactions and FX rates."
-            onResetFilters={
-              currSearch || currActiveFilter !== 'ALL'
-                ? () => {
-                    setCurrSearch('');
-                    setCurrActiveFilter('ALL');
-                    setCurrPage(1);
-                  }
-                : undefined
-            }
-            onRowClick={(row) => {
+            search={currSearch}
+            onSearchChange={setCurrSearch}
+            activeFilter={currActiveFilter}
+            onActiveFilterChange={setCurrActiveFilter}
+            page={currPage}
+            pageMeta={currPageMeta}
+            onPageChange={setCurrPage}
+            onSelect={(row) => {
               setConfirmDeleteCurrency(false);
               setSelectedCurrency(row);
-            }}
-            pagination={{
-              page: currPageMeta.number || currPage,
-              size: currPageMeta.size || 50,
-              totalElements: currPageMeta.totalElements,
-              totalPages: currPageMeta.totalPages || 1,
-              pageBase: 1,
-              onPageChange: setCurrPage,
-            }}
-            toolbar={{
-              searchValue: currSearch,
-              onSearchChange: setCurrSearch,
-              searchPlaceholder: 'Search currency code, numeric code, name...',
-              filters: (
-                <Select
-                  aria-label="Filter active currencies"
-                  className="w-40"
-                  value={currActiveFilter}
-                  onValueChange={(value) => {
-                    setCurrActiveFilter(value);
-                    setCurrPage(1);
-                  }}
-                  options={[
-                    { value: 'ALL', label: 'All Currencies' },
-                    { value: 'true', label: 'Active Only' },
-                    { value: 'false', label: 'Inactive Only' },
-                  ]}
-                />
-              ),
             }}
           />
         </TabsContent>
 
         <TabsContent value="rates">
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
-            <span className="text-xs font-semibold text-slate-600">Rate Types:</span>
-            {rateTypes.length > 0 ? (
-              rateTypes.map((rt) => (
-                <span
-                  key={rt.id}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800"
-                >
-                  <span className="font-mono font-bold">{rt.code}</span>
-                  <span className="text-slate-500">{rt.name}</span>
-                </span>
-              ))
-            ) : (
-              <span className="text-xs text-slate-400">No rate types loaded</span>
-            )}
-          </div>
-
-          <VirtualizedTable
-            data={filteredRates}
-            columns={rateColumns}
+          <ExchangeRatesTab
+            rates={filteredRates}
+            rateTypes={rateTypes}
+            numberLocale={numberLocale}
             isLoading={ratesQuery.isLoading}
             error={ratesQuery.error}
             onRetry={() => void ratesQuery.refetch()}
-            emptyTitle="No exchange rates published"
-            emptyDescription="Publish SPOT, CLOSING, or AVERAGE exchange rates to enable FX triangulation."
-            onResetFilters={
-              rateSearch || rateTypeFilter !== 'ALL'
-                ? () => {
-                    setRateSearch('');
-                    setRateTypeFilter('ALL');
-                    setRatePage(1);
-                  }
-                : undefined
-            }
-            onRowClick={(row) => {
+            search={rateSearch}
+            onSearchChange={setRateSearch}
+            typeFilter={rateTypeFilter}
+            onTypeFilterChange={setRateTypeFilter}
+            page={ratePage}
+            pageMeta={ratePageMeta}
+            onPageChange={setRatePage}
+            onSelect={(row) => {
               setConfirmDeleteRate(false);
               setSelectedRate(row);
-            }}
-            pagination={{
-              page: ratePageMeta.number || ratePage,
-              size: ratePageMeta.size || 25,
-              totalElements: ratePageMeta.totalElements,
-              totalPages: ratePageMeta.totalPages || 1,
-              pageBase: 1,
-              onPageChange: setRatePage,
-            }}
-            toolbar={{
-              searchValue: rateSearch,
-              onSearchChange: setRateSearch,
-              searchPlaceholder: 'Search currency pair, rate type...',
-              onExportCsv: filteredRates.length > 0 ? handleExportRates : undefined,
-              filters: (
-                <Select
-                  aria-label="Filter rate type"
-                  className="w-44"
-                  value={rateTypeFilter}
-                  onValueChange={(value) => {
-                    setRateTypeFilter(value);
-                    setRatePage(1);
-                  }}
-                  options={[
-                    { value: 'ALL', label: 'All Rate Types' },
-                    ...(rateTypes.length > 0
-                      ? rateTypes.map((rt) => ({ value: rt.code, label: rt.code }))
-                      : [
-                          { value: 'SPOT', label: 'SPOT' },
-                          { value: 'CLOSING', label: 'CLOSING' },
-                          { value: 'AVERAGE', label: 'AVERAGE' },
-                        ]),
-                  ]}
-                />
-              ),
             }}
           />
         </TabsContent>
       </Tabs>
 
-      <SideDrawer
-        open={Boolean(selectedCurrency)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setConfirmDeleteCurrency(false);
-            setSelectedCurrency(null);
-          }
+      <CurrencyDetailDrawer
+        currency={selectedCurrency}
+        canWrite={canWrite}
+        confirmDelete={confirmDeleteCurrency}
+        isDeleting={deleteCurrencyMutation.isPending}
+        onConfirmDeleteChange={setConfirmDeleteCurrency}
+        onClose={() => {
+          setConfirmDeleteCurrency(false);
+          setSelectedCurrency(null);
         }}
-        size="md"
-        title={selectedCurrency ? `Currency · ${selectedCurrency.code}` : 'Currency'}
-        description={selectedCurrency?.name}
-        footer={
-          selectedCurrency && canWrite ? (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {!confirmDeleteCurrency ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                    onClick={() => setConfirmDeleteCurrency(true)}
-                  >
-                    Delete
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      isLoading={deleteCurrencyMutation.isPending}
-                      onClick={() => deleteCurrencyMutation.mutate(selectedCurrency)}
-                    >
-                      Confirm Delete
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setConfirmDeleteCurrency(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </>
-                )}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Pencil className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  const target = selectedCurrency;
-                  setSelectedCurrency(null);
-                  setEditingCurrency(target);
-                  setCurrDialogOpen(true);
-                }}
-              >
-                Edit Currency
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {selectedCurrency && (
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-            <div>
-              <p className="text-xs font-medium text-slate-500">ISO Code</p>
-              <p className="mt-1 font-mono font-bold text-slate-900">{selectedCurrency.code}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Numeric Code</p>
-              <p className="mt-1 font-mono text-slate-800">
-                {selectedCurrency.numericCode || '—'}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Precision</p>
-              <p className="mt-1 font-mono text-slate-800">
-                {selectedCurrency.precision} decimals
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Status</p>
-              <div className="mt-1">
-                <StatusBadge
-                  status={selectedCurrency.isActive ? 'ACTIVE' : 'INACTIVE'}
-                  label={selectedCurrency.isActive ? 'Active' : 'Inactive'}
-                  tone={selectedCurrency.isActive ? 'success' : 'neutral'}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-      </SideDrawer>
+        onDelete={(curr) => deleteCurrencyMutation.mutate(curr)}
+        onEdit={(curr) => {
+          setSelectedCurrency(null);
+          setEditingCurrency(curr);
+          setCurrDialogOpen(true);
+        }}
+      />
 
-      <SideDrawer
-        open={Boolean(selectedRate)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setConfirmDeleteRate(false);
-            setSelectedRate(null);
-          }
+      <ExchangeRateDetailDrawer
+        rate={selectedRate}
+        numberLocale={numberLocale}
+        canWrite={canWrite}
+        confirmDelete={confirmDeleteRate}
+        isDeleting={deleteRateMutation.isPending}
+        onConfirmDeleteChange={setConfirmDeleteRate}
+        onClose={() => {
+          setConfirmDeleteRate(false);
+          setSelectedRate(null);
         }}
-        size="md"
-        title={
-          selectedRate
-            ? `FX Quote · ${selectedRate.fromCurrency}/${selectedRate.toCurrency}`
-            : 'Exchange Rate'
-        }
-        description={
-          selectedRate
-            ? `${selectedRate.rateTypeCode} · Version v${selectedRate.rowVersion}`
-            : undefined
-        }
-        footer={
-          selectedRate && canWrite ? (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {!confirmDeleteRate ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                    onClick={() => setConfirmDeleteRate(true)}
-                  >
-                    Delete
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      isLoading={deleteRateMutation.isPending}
-                      onClick={() => deleteRateMutation.mutate(selectedRate)}
-                    >
-                      Confirm Delete
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setConfirmDeleteRate(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </>
-                )}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Pencil className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  const target = selectedRate;
-                  setSelectedRate(null);
-                  setEditingRate(target);
-                  setRateDialogOpen(true);
-                }}
-              >
-                Edit Quote
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {selectedRate && (
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Pair</p>
-              <p className="mt-1 font-mono font-bold text-slate-900">
-                {selectedRate.fromCurrency} → {selectedRate.toCurrency}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Rate Type</p>
-              <p className="mt-1 font-mono font-semibold text-brand-700">
-                {selectedRate.rateTypeCode}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Spot / Applied Rate</p>
-              <p className="mt-1 font-mono font-bold text-slate-900 tabular-nums">
-                {formatRate(selectedRate.rate, numberLocale)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Effective Window</p>
-              <p className="mt-1 text-xs text-slate-800">
-                {formatDate(selectedRate.validFrom, numberLocale)} →{' '}
-                {selectedRate.validTo ? formatDate(selectedRate.validTo, numberLocale) : 'Open'}
-              </p>
-            </div>
-          </div>
-        )}
-      </SideDrawer>
+        onDelete={(rate) => deleteRateMutation.mutate(rate)}
+        onEdit={(rate) => {
+          setSelectedRate(null);
+          setEditingRate(rate);
+          setRateDialogOpen(true);
+        }}
+      />
 
       <CurrencyFormDialog
         open={currDialogOpen}

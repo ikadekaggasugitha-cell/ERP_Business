@@ -21,7 +21,7 @@ import { useUiStore } from '../../store/ui-store';
 import { listBoms, listManufacturingItemLookups, listWorkOrders } from './api';
 import { BomFormDialog } from './BomFormDialog';
 import { BomsTab } from './BomsTab';
-import { formatCodeName, indexById } from './helpers';
+import { formatCodeName, indexById } from '../../lib/feature-utils';
 import type { WorkOrderRecord } from './types';
 import { WorkOrderFormDialog } from './WorkOrderDialogs';
 import { WorkOrdersTab } from './WorkOrdersTab';

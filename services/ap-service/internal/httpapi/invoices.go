@@ -15,7 +15,7 @@ import (
 )
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "ap:write")
 	if !ok {
 		return
 	}
@@ -61,7 +61,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		VendorID:          vendorID,
 		InvoiceDate:       invDate,
 		DueDate:           dueDate,
-		CurrencyCode:      deflt(req.CurrencyCode, "IDR"),
+		CurrencyCode:      httpx.DefaultString(req.CurrencyCode, "IDR"),
 		TotalAmount:       total,
 		OutstandingAmount: total,
 		GoodsReceiptRef:   grRef,
@@ -86,7 +86,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "ap:read")
 	if !ok {
 		return
 	}
@@ -126,7 +126,7 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "ap:read")
 	if !ok {
 		return
 	}
@@ -159,7 +159,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "ap:write")
 	if !ok {
 		return
 	}
@@ -201,7 +201,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("dueDate tidak boleh lebih awal dari invoiceDate"))
 		return
 	}
-	currency := strings.ToUpper(strings.TrimSpace(deflt(req.CurrencyCode, inv.CurrencyCode)))
+	currency := strings.ToUpper(strings.TrimSpace(httpx.DefaultString(req.CurrencyCode, inv.CurrencyCode)))
 	if len(currency) != 3 {
 		httpx.WriteError(w, r, httpx.BadRequest("currencyCode harus 3 huruf ISO"))
 		return
@@ -245,7 +245,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "ap:write")
 	if !ok {
 		return
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 func (s *Server) listWorkOrders(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "maintenance:read")
 	if !ok {
 		return
 	}
@@ -34,7 +34,7 @@ func (s *Server) listWorkOrders(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createWorkOrder(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -95,7 +95,7 @@ func (s *Server) createWorkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getWorkOrder(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "maintenance:read")
 	if !ok {
 		return
 	}
@@ -113,7 +113,7 @@ func (s *Server) getWorkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) assignWorkOrder(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -168,7 +168,7 @@ func (s *Server) assignWorkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) startWorkOrder(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -183,7 +183,7 @@ func (s *Server) startWorkOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -197,7 +197,7 @@ func (s *Server) startWorkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) completeWorkOrder(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -212,7 +212,7 @@ func (s *Server) completeWorkOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -226,7 +226,7 @@ func (s *Server) completeWorkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) closeWorkOrder(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -241,7 +241,7 @@ func (s *Server) closeWorkOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -255,7 +255,7 @@ func (s *Server) closeWorkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listParts(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "maintenance:read")
 	if !ok {
 		return
 	}
@@ -277,7 +277,7 @@ func (s *Server) listParts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) addPart(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -333,7 +333,7 @@ func (s *Server) addPart(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listChecklist(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "maintenance:read")
 	if !ok {
 		return
 	}
@@ -355,7 +355,7 @@ func (s *Server) listChecklist(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) addChecklist(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -390,7 +390,7 @@ func (s *Server) addChecklist(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateChecklist(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}
@@ -427,7 +427,7 @@ func (s *Server) updateChecklist(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listCosts(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "maintenance:read")
 	if !ok {
 		return
 	}
@@ -449,7 +449,7 @@ func (s *Server) listCosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) addCost(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "maintenance:write")
 	if !ok {
 		return
 	}

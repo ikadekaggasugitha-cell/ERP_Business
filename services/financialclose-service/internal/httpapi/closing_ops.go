@@ -12,7 +12,7 @@ import (
 )
 
 func (s *Server) fxRevaluation(w http.ResponseWriter, r *http.Request) {
-	scope, _, ok := requireWrite(w, r)
+	scope, _, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -42,7 +42,7 @@ func (s *Server) fxRevaluation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) autoReversals(w http.ResponseWriter, r *http.Request) {
-	scope, _, ok := requireWrite(w, r)
+	scope, _, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -94,10 +94,7 @@ func (s *Server) autoReversals(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		total.Add(total, amt)
-		ref := strings.TrimSpace(e.Reference)
-		if ref == "" {
-			ref = "REV-" + runID.String()[:8]
-		}
+		ref := httpx.DefaultString(e.Reference, "REV-"+runID.String()[:8])
 		reversals = append(reversals, map[string]any{
 			"lineNo":        i + 1,
 			"reference":     ref,
@@ -120,7 +117,7 @@ func (s *Server) autoReversals(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) verifySubledgers(w http.ResponseWriter, r *http.Request) {
-	scope, _, ok := requireWrite(w, r)
+	scope, _, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}

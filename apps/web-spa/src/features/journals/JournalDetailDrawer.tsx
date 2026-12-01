@@ -4,15 +4,17 @@ import { AlertCircle, CheckCircle2, Edit3, Printer, RotateCcw, Trash2 } from 'lu
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { Input } from '../../components/ui/Input';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { ApiClientError, apiClient } from '../../lib/api';
-import { addDecimals, Decimal, formatCurrency, formatDate, formatRate } from '../../lib/decimal';
+import { apiClient } from '../../lib/api';
+import { addDecimals, Decimal, formatDate, formatRate } from '@/lib/decimal';
+import { showApiError } from '@/lib/feature-utils';
 import { hasUserPermission } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
+import { JournalActionDialogs } from './JournalActionDialogs';
+import { JournalLinesTable } from './JournalLinesTable';
 import {
   normalizeJournalStatus,
   type AccountLookupDto,
@@ -77,6 +79,12 @@ export function JournalDetailDrawer({
     void queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
   };
 
+  const handleMutationError = (err: unknown, fallback: string) => {
+    const msg = err instanceof Error && err.message ? err.message : fallback;
+    setActionError(msg);
+    showApiError(err, fallback);
+  };
+
   const postMutation = useMutation({
     mutationFn: async (target: JournalEntryDto) => {
       return apiClient<JournalEntryDto>(`/journal-entries/${target.id}/post`, {
@@ -96,16 +104,7 @@ export function JournalDetailDrawer({
       );
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : isId
-              ? 'Gagal memposting jurnal.'
-              : 'Failed to post journal.';
-      setActionError(msg);
-      toast.error(msg);
+      handleMutationError(err, isId ? 'Gagal memposting jurnal.' : 'Failed to post journal.');
     },
   });
 
@@ -131,16 +130,7 @@ export function JournalDetailDrawer({
       );
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : isId
-              ? 'Gagal membalik jurnal.'
-              : 'Failed to reverse journal.';
-      setActionError(msg);
-      toast.error(msg);
+      handleMutationError(err, isId ? 'Gagal membalik jurnal.' : 'Failed to reverse journal.');
     },
   });
 
@@ -159,16 +149,7 @@ export function JournalDetailDrawer({
       onOpenChange(false);
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : isId
-              ? 'Gagal menghapus draf jurnal.'
-              : 'Failed to delete draft.';
-      setActionError(msg);
-      toast.error(msg);
+      handleMutationError(err, isId ? 'Gagal menghapus draf jurnal.' : 'Failed to delete draft.');
     },
   });
 
@@ -315,78 +296,23 @@ export function JournalDetailDrawer({
             </div>
           ) : null}
 
-          {confirmDeleteOpen ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-3 text-xs dark:border-rose-800/70 dark:bg-rose-950/50">
-              <p className="font-semibold text-rose-800 dark:text-rose-200">
-                {isId
-                  ? `Hapus permanen draf jurnal ${entry.journalNo}?`
-                  : `Permanently delete draft journal ${entry.journalNo}?`}
-              </p>
-              <div className="mt-2.5 flex items-center gap-2">
-                <Button
-                  variant="danger"
-                  size="xs"
-                  isLoading={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(entry)}
-                >
-                  {isId ? 'Ya, Hapus Draf' : 'Yes, Delete Draft'}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setConfirmDeleteOpen(false)}
-                >
-                  {isId ? 'Batal' : 'Cancel'}
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <JournalActionDialogs
+            entry={entry}
+            isId={isId}
+            confirmDeleteOpen={confirmDeleteOpen}
+            isDeleting={deleteMutation.isPending}
+            onConfirmDelete={() => deleteMutation.mutate(entry)}
+            onCancelDelete={() => setConfirmDeleteOpen(false)}
+            reversePromptOpen={reversePromptOpen}
+            reverseReason={reverseReason}
+            onReverseReasonChange={setReverseReason}
+            isReversing={reverseMutation.isPending}
+            onConfirmReverse={() =>
+              reverseMutation.mutate({ target: entry, reason: reverseReason.trim() })
+            }
+            onCancelReverse={() => setReversePromptOpen(false)}
+          />
 
-          {reversePromptOpen ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs dark:border-amber-800/70 dark:bg-amber-950/40">
-              <p className="font-semibold text-amber-900 dark:text-amber-200">
-                {isId
-                  ? `Konfirmasi Pembalikan Jurnal ${entry.journalNo}`
-                  : `Confirm Reversal of ${entry.journalNo}`}
-              </p>
-              <p className="mt-0.5 text-amber-800/80 dark:text-amber-300/80">
-                {isId
-                  ? 'Sistem akan membuat jurnal pembalik bernilai berlawanan dengan If-Match optimistik.'
-                  : 'Creates an offsetting reversal journal entry guarded by optimistic concurrency.'}
-              </p>
-              <div className="mt-2.5 space-y-2">
-                <Input
-                  value={reverseReason}
-                  onChange={(e) => setReverseReason(e.target.value)}
-                  placeholder={
-                    isId ? 'Alasan pembalikan (opsional)...' : 'Reversal reason (optional)...'
-                  }
-                  aria-label={isId ? 'Alasan pembalikan jurnal' : 'Journal reversal reason'}
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="danger"
-                    size="xs"
-                    isLoading={reverseMutation.isPending}
-                    onClick={() =>
-                      reverseMutation.mutate({ target: entry, reason: reverseReason.trim() })
-                    }
-                  >
-                    {isId ? 'Konfirmasi Balik Jurnal' : 'Confirm Reverse'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setReversePromptOpen(false)}
-                  >
-                    {isId ? 'Batal' : 'Cancel'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Header Metadata Grid */}
           <dl className="grid grid-cols-2 gap-3.5 rounded-xl border border-border bg-surface-alt/80 p-4 text-xs sm:grid-cols-3 dark:bg-slate-800/40">
             <div>
               <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -440,7 +366,6 @@ export function JournalDetailDrawer({
             </div>
           </dl>
 
-          {/* Memo & Source Reference Box */}
           <div className="rounded-xl border border-border bg-surface p-3.5 text-xs">
             <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {isId ? 'Memo & Referensi Dokumen Sumber' : 'Memo & Source Document Ref'}
@@ -450,149 +375,16 @@ export function JournalDetailDrawer({
             </p>
           </div>
 
-          {/* Journal Lines Table */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                {isId ? 'Baris Akun & Nilai Fungsional' : 'Account Lines & Functional Values'}
-              </h3>
-              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                {(entry.lines ?? []).length} {isId ? 'baris' : 'lines'} ·{' '}
-                {normalizedStatus === 'POSTED'
-                  ? isId
-                    ? 'Terposting ke GL'
-                    : 'Posted to GL'
-                  : normalizedStatus || entry.status}
-              </span>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-surface-muted/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
-                    <th scope="col" className="px-3 py-2.5">
-                      #
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {isId ? 'Akun GL' : 'GL Account'}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5">
-                      {isId ? 'Keterangan' : 'Description'}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right">
-                      Debit
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right">
-                      {isId ? 'Kredit' : 'Credit'}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right">
-                      {isId ? 'Fungsional' : 'Functional'}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(entry.lines ?? []).map((line) => {
-                    const account = accountsById.get(line.accountId);
-                    return (
-                      <tr
-                        key={line.id ?? `${line.lineNo}-${line.accountId}`}
-                        className="border-b border-border-subtle last:border-b-0 dark:border-slate-800/70"
-                      >
-                        <td className="px-3 py-2.5 font-mono text-slate-500">{line.lineNo}</td>
-                        <td className="px-3 py-2.5">
-                          <div className="font-mono font-bold text-brand-700 dark:text-brand-400">
-                            {account ? account.code : line.accountId.slice(0, 8)}
-                          </div>
-                          {account ? (
-                            <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                              {account.name}
-                            </div>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
-                          {line.description || '—'}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-money text-slate-800 dark:text-slate-200">
-                          {formatCurrency(line.debitAmount, entry.currencyCode, locale)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-money text-slate-800 dark:text-slate-200">
-                          {formatCurrency(line.creditAmount, entry.currencyCode, locale)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-money text-slate-600 dark:text-slate-400">
-                          {formatCurrency(line.functionalAmount, 'IDR', locale)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-border bg-brand-50/50 font-semibold dark:bg-brand-950/30">
-                    <td colSpan={3} className="px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-                      {isId ? 'TOTAL TRANSAKSI & REKONSILIASI' : 'TOTAL & RECONCILIATION'}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-money text-slate-900 dark:text-slate-100">
-                      {formatCurrency(entry.totalDebit, entry.currencyCode, locale)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-money text-slate-900 dark:text-slate-100">
-                      {formatCurrency(entry.totalCredit, entry.currencyCode, locale)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <StatusBadge
-                        status={isBalanced ? 'POSTED' : 'REJECTED'}
-                        label={
-                          isBalanced
-                            ? isId
-                              ? 'Seimbang'
-                              : 'Balanced'
-                            : isId
-                              ? 'Selisih'
-                              : 'Unbalanced'
-                        }
-                      />
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
-          {/* Tri-Currency Compliance Summary Card (ADR-014) */}
-          <div className="rounded-xl border border-border bg-surface-alt/80 dark:bg-slate-800/40 p-4 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border-subtle dark:border-slate-800">
-              <span className="font-bold text-slate-900 dark:text-slate-100">
-                {isId ? 'Kepatuhan Tri-Currency (ADR-014)' : 'Tri-Currency Compliance (ADR-014)'}
-              </span>
-              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                {entry.currencyCode} @ {formatRate(entry.exchangeRate, locale)}
-              </span>
-            </div>
-            <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {isId ? '1. MATA UANG TRANSAKSI' : '1. TRANSACTION CURRENCY'}
-                </dt>
-                <dd className="mt-1 font-money font-bold text-slate-900 dark:text-slate-100">
-                  {formatCurrency(entry.totalDebit, entry.currencyCode, locale)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {isId ? '2. FUNGSIONAL ENTITAS' : '2. FUNCTIONAL CURRENCY'}
-                </dt>
-                <dd className="mt-1 font-money font-bold text-slate-900 dark:text-slate-100">
-                  {formatCurrency(functionalTotal, ledgerInfo?.currencyCode || 'IDR', locale)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {isId ? '3. AUDIT KONKURENSI' : '3. CONCURRENCY & AUDIT'}
-                </dt>
-                <dd className="mt-1 font-mono font-bold text-slate-900 dark:text-slate-100">
-                  If-Match v{entry.rowVersion}
-                </dd>
-              </div>
-            </dl>
-          </div>
+          <JournalLinesTable
+            entry={entry}
+            normalizedStatus={normalizedStatus}
+            accountsById={accountsById}
+            ledgerInfo={ledgerInfo}
+            isBalanced={isBalanced}
+            functionalTotal={functionalTotal}
+            locale={locale}
+            isId={isId}
+          />
         </div>
       )}
     </SideDrawer>

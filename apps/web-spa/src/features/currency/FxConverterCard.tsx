@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { MoneyInput } from '../../components/ui/MoneyInput';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { todayIso } from '@/lib/feature-utils';
 import { formatCurrency, formatDate, formatRate } from '../../lib/utils';
 import { useUiStore } from '../../store/ui-store';
 import { convertCurrency } from './api';
@@ -65,7 +66,7 @@ export function FxConverterCard({ currencies, rateTypes }: FxConverterCardProps)
       toCurrency: 'IDR',
       rateTypeCode: 'SPOT',
       amount: '1000',
-      onDate: new Date().toISOString().slice(0, 10),
+      onDate: todayIso(),
       anchor: 'AUTO',
     },
   });

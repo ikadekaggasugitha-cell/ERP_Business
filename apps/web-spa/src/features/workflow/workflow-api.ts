@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface WorkflowTask {
   id: string;
@@ -85,16 +86,6 @@ export const workflowKeys = {
     ['workflow', 'definitions', orgId, docType, page] as const,
 };
 
-function buildQuery(params: Record<string, string | number | undefined>): URLSearchParams {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== '') {
-      sp.set(k, String(v));
-    }
-  }
-  return sp;
-}
-
 export function useWorkflowTasksQuery(
   orgId: string | undefined,
   statusFilter: string,
@@ -107,7 +98,7 @@ export function useWorkflowTasksQuery(
       const payload = await apiClient<ListEnvelope<WorkflowTask> | WorkflowTask[]>(
         '/workflow-tasks',
         {
-          query: buildQuery({
+          query: buildSearchParams({
             page,
             size,
             status: statusFilter && statusFilter !== 'ALL' ? statusFilter : undefined,
@@ -132,7 +123,7 @@ export function useWorkflowInstancesQuery(
       const payload = await apiClient<ListEnvelope<WorkflowInstance> | WorkflowInstance[]>(
         '/workflow-instances',
         {
-          query: buildQuery({
+          query: buildSearchParams({
             page,
             size,
             status: statusFilter && statusFilter !== 'ALL' ? statusFilter : undefined,
@@ -168,10 +159,10 @@ export function useWorkflowDefinitionsQuery(
       const payload = await apiClient<ListEnvelope<WorkflowDefinition> | WorkflowDefinition[]>(
         '/workflow-definitions',
         {
-          query: buildQuery({
+          query: buildSearchParams({
             page,
             size,
-            documentType: documentType.trim() ? documentType.trim() : undefined,
+            documentType: cleanOptional(documentType),
           }),
         },
       );

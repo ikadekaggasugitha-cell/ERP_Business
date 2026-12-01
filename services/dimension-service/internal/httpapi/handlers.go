@@ -83,47 +83,12 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /profit-center-assignments/{id}", s.deleteProfitCenterAssignment)
 }
 
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if err := httpx.RequirePermission(r, "dimension:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if scope[0] == platform.SystemOrgID && !httpx.HasRole(r.Context(), "SYSTEM_ADMIN") {
-		httpx.WriteError(w, r, httpx.Forbidden("data dimensi sistem tidak dapat dimodifikasi oleh non-SYSTEM_ADMIN"))
-		return nil, uuid.Nil, false
-	}
-	return scope, user, true
-}
-
 func guardSystemOrgMutation(w http.ResponseWriter, r *http.Request, orgID uuid.UUID) bool {
 	if orgID == platform.SystemOrgID && !httpx.HasRole(r.Context(), "SYSTEM_ADMIN") {
 		httpx.WriteError(w, r, httpx.Forbidden("data dimensi sistem tidak dapat dimodifikasi oleh non-SYSTEM_ADMIN"))
 		return false
 	}
 	return true
-}
-
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	if err := httpx.RequirePermission(r, "dimension:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
 }
 
 func pathID(w http.ResponseWriter, r *http.Request, what string) (uuid.UUID, bool) {

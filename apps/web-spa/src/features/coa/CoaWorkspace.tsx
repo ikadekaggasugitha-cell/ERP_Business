@@ -5,6 +5,7 @@ import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { apiClient, unwrapListResponse } from '../../lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
 import { hasUserPermission } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
@@ -105,7 +106,7 @@ export function CoaWorkspace() {
     queryFn: async () => {
       const res = await apiClient<ListEnvelope<CoaCurrencyLookupDto> | CoaCurrencyLookupDto[]>(
         '/currencies',
-        { query: new URLSearchParams({ isActive: 'true', page: '1', size: '100' }) }
+        { query: buildSearchParams({ isActive: true, page: 1, size: 100 }) }
       );
       return unwrapListResponse(res).items;
     },

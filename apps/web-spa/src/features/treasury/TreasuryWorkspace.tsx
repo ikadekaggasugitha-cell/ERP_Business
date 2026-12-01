@@ -15,6 +15,7 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { Decimal } from '../../lib/decimal';
+import { indexById } from '@/lib/feature-utils';
 import { formatCurrency } from '../../lib/utils';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
@@ -127,9 +128,9 @@ export function TreasuryWorkspace() {
   const coaAccounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data]);
   const currencies = useMemo(() => currenciesQuery.data ?? [], [currenciesQuery.data]);
 
-  const bankById = useMemo(() => new Map(bankAccounts.map((b) => [b.id, b])), [bankAccounts]);
-  const partyById = useMemo(() => new Map(parties.map((p) => [p.id, p])), [parties]);
-  const coaById = useMemo(() => new Map(coaAccounts.map((a) => [a.id, a])), [coaAccounts]);
+  const bankById = useMemo(() => indexById(bankAccounts), [bankAccounts]);
+  const partyById = useMemo(() => indexById(parties), [parties]);
+  const coaById = useMemo(() => indexById(coaAccounts), [coaAccounts]);
 
   const filteredBanks = useMemo(() => {
     const q = bankSearch.trim().toLowerCase();

@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"math/big"
 	"net/http"
 	"strings"
 
@@ -13,53 +12,23 @@ import (
 )
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.create"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "gl.create")
+	if !ok {
 		return
 	}
 
 	var req createReq
-	reqHash, err := httpx.DecodeJSONIdempotent(w, r, &req)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	idemKey, reqHash, release, done := httpx.BeginIdempotent(w, r, s.idem, scope, &req)
+	if done {
 		return
 	}
-
-	idemKey := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
-	sk := scopeKey(scope)
-	if s.idem.ReplayWithHash(w, sk, idemKey, reqHash) {
-		return
-	}
-	switch s.idem.ReserveWithHash(sk, idemKey, reqHash) {
-	case httpx.ReserveAcquired:
-	case httpx.ReserveCompleted:
-		if s.idem.ReplayWithHash(w, sk, idemKey, reqHash) {
-			return
-		}
-	case httpx.ReserveHashMismatch:
-		httpx.WriteError(w, r, httpx.Conflict("IDEMPOTENCY_KEY_REUSED", "Idempotency-Key reused with different request payload"))
-		return
-	default:
-		httpx.WriteError(w, r, httpx.Conflict("REQUEST_IN_PROGRESS", "Idempotency-Key sedang diproses"))
-		return
-	}
-	defer s.idem.Unreserve(sk, idemKey)
+	defer release()
 
 	if strings.TrimSpace(req.JournalNo) == "" {
 		httpx.WriteError(w, r, httpx.BadRequest("journalNo wajib diisi"))
 		return
 	}
-	pd, err := parseDate(req.PostingDate)
+	pd, err := platform.ParseDate(req.PostingDate)
 	if err != nil {
 		httpx.WriteError(w, r, httpx.BadRequest("postingDate harus YYYY-MM-DD"))
 		return
@@ -71,7 +40,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("financialOrganizationId/ledgerId/fiscalPeriodId harus UUID"))
 		return
 	}
-	exRate, err := platform.ParseOptionalNumeric(deflt(req.ExchangeRate, "1"))
+	exRate, err := platform.ParseOptionalNumeric(httpx.DefaultString(req.ExchangeRate, "1"))
 	if err != nil {
 		httpx.WriteError(w, r, httpx.BadRequest("exchangeRate bukan angka desimal valid"))
 		return
@@ -98,9 +67,9 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		LedgerID:                ledger,
 		FiscalPeriodID:          period,
 		PostingDate:             pd,
-		JournalSource:           deflt(req.JournalSource, "Manual"),
+		JournalSource:           httpx.DefaultString(req.JournalSource, "Manual"),
 		SourceDocumentRef:       srcRef,
-		CurrencyCode:            strings.ToUpper(deflt(req.CurrencyCode, "IDR")),
+		CurrencyCode:            strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR")),
 		ExchangeRate:            exRate,
 		CorrelationID:           httpx.CorrelationUUID(r),
 		CreatedBy:               user,
@@ -118,7 +87,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		FinancialOrganizationID: entry.FinancialOrganizationID.String(),
 		LedgerID:                entry.LedgerID.String(),
 		FiscalPeriodID:          entry.FiscalPeriodID.String(),
-		PostingDate:             dateStr(created.PostingDate),
+		PostingDate:             platform.FormatDate(created.PostingDate),
 		JournalSource:           entry.JournalSource,
 		CurrencyCode:            entry.CurrencyCode,
 		ExchangeRate:            formatExchangeRate(entry.ExchangeRate),
@@ -127,19 +96,12 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		Status:                  created.Status,
 		RowVersion:              created.RowVersion,
 	}
-	body, _ := marshalJSON(dto)
-	s.idem.SaveWithHash(sk, idemKey, reqHash, http.StatusCreated, body)
-	httpx.WriteIDResponse(w, http.StatusCreated, created.RowVersion, dto)
+	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusCreated, created.RowVersion, dto)
 }
 
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "gl.read")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -172,13 +134,8 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "gl.read")
+	if !ok {
 		return
 	}
 	page, size, limit, offset := httpx.PaginateParams(r)
@@ -197,21 +154,18 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		if e.ReversedEntryID != nil {
 			rev = e.ReversedEntryID.String()
 		}
-		exRateStr := formatExchangeRate(e.ExchangeRate)
-		totDrStr := platform.FormatNumeric(e.TotalDebit, 4)
-		totCrStr := platform.FormatNumeric(e.TotalCredit, 4)
 		out = append(out, entryDTO{
 			ID:                      e.ID.String(),
 			JournalNo:               e.JournalNo,
 			FinancialOrganizationID: e.FinancialOrganizationID.String(),
 			LedgerID:                e.LedgerID.String(),
 			FiscalPeriodID:          e.FiscalPeriodID.String(),
-			PostingDate:             dateStr(e.PostingDate),
+			PostingDate:             platform.FormatDate(e.PostingDate),
 			JournalSource:           e.JournalSource,
 			CurrencyCode:            e.CurrencyCode,
-			ExchangeRate:            exRateStr,
-			TotalDebit:              totDrStr,
-			TotalCredit:             totCrStr,
+			ExchangeRate:            formatExchangeRate(e.ExchangeRate),
+			TotalDebit:              platform.FormatNumeric(e.TotalDebit, 4),
+			TotalCredit:             platform.FormatNumeric(e.TotalCredit, 4),
 			SourceDocumentRef:       src,
 			ReversedEntryID:         rev,
 			Status:                  e.Status,
@@ -225,18 +179,8 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.update"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "gl.update")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -290,7 +234,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	if v := strings.TrimSpace(req.SourceDocumentRef); v != "" {
 		srcRef = &v
 	}
-	curr := strings.ToUpper(deflt(req.CurrencyCode, e.CurrencyCode))
+	curr := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, e.CurrencyCode))
 	n, err := s.repo.UpdateDraftEntry(r.Context(), scope, gldb.UpdateJournalEntryDraftParams{
 		ID:                e.ID,
 		PostingDate:       e.PostingDate,
@@ -328,18 +272,8 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.update"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "gl.update")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -373,195 +307,3 @@ func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-func (s *Server) post(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.approve"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	rowVer, err := httpx.IfMatch(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	e, _, err := s.repo.GetByID(r.Context(), scope, id)
-	if err != nil {
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	// BR-556: exact rational comparison + >=2 lines + positive total.
-	tot, err := s.repo.Totals(r.Context(), scope, gldb.JournalEntryTotalsParams{JournalEntryID: e.ID, PostingDate: e.PostingDate})
-	if err != nil {
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	dr := platform.NumericToRat(tot.TotalDebit)
-	cr := platform.NumericToRat(tot.TotalCredit)
-	fDr := platform.NumericToRat(tot.TotalFunctionalDebit)
-	fCr := platform.NumericToRat(tot.TotalFunctionalCredit)
-	if tot.LineCount < 2 || dr.Sign() <= 0 || dr.Cmp(cr) != 0 {
-		httpx.WriteError(w, r, httpx.Unprocessable("GL_JOURNAL_UNBALANCED", "total debit tidak sama dengan total kredit",
-			httpx.Detail{Field: "lines", Issue: "debit=" + dr.FloatString(4) + ", credit=" + cr.FloatString(4)}))
-		return
-	}
-	if (fDr.Sign() > 0 || fCr.Sign() > 0) && fDr.Cmp(fCr) != 0 {
-		httpx.WriteError(w, r, httpx.Unprocessable("GL_JOURNAL_UNBALANCED", "total functional debit tidak sama dengan total functional kredit",
-			httpx.Detail{Field: "lines", Issue: "functionalDebit=" + fDr.FloatString(4) + ", functionalCredit=" + fCr.FloatString(4)}))
-		return
-	}
-
-	n, err := s.repo.PostAndEmit(r.Context(), scope, e, rowVer, user)
-	if err != nil {
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	if n == 0 {
-		httpx.WriteError(w, r, httpx.Conflict("STALE_ROW_VERSION", "rowVersion basi atau status bukan Draft"))
-		return
-	}
-	httpx.WriteIDResponse(w, http.StatusOK, rowVer+1, entryDTO{
-		ID:           id.String(),
-		JournalNo:    e.JournalNo,
-		PostingDate:  dateStr(e.PostingDate),
-		CurrencyCode: e.CurrencyCode,
-		ExchangeRate: formatExchangeRate(e.ExchangeRate),
-		TotalDebit:   dr.FloatString(4),
-		TotalCredit:  cr.FloatString(4),
-		Status:       "Posted",
-		RowVersion:   rowVer + 1,
-	})
-}
-
-func (s *Server) reverse(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.approve"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	rowVer, err := httpx.IfMatch(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	orig, origLines, err := s.repo.GetByID(r.Context(), scope, id)
-	if err != nil {
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	revRow, n, err := s.repo.ReverseEntryAndEmit(r.Context(), scope, orig, rowVer, user, httpx.CorrelationUUID(r))
-	if err != nil {
-		httpx.WriteError(w, r, httpx.MapDBError(err, "reversal journal sudah pernah dibuat"))
-		return
-	}
-	if n == 0 {
-		httpx.WriteError(w, r, httpx.Conflict("STALE_ROW_VERSION", "rowVersion basi atau status bukan Posted"))
-		return
-	}
-	revDr := new(big.Rat)
-	revCr := new(big.Rat)
-	for _, l := range origLines {
-		revDr.Add(revDr, platform.NumericToRat(l.CreditAmount))
-		revCr.Add(revCr, platform.NumericToRat(l.DebitAmount))
-	}
-	revNo := "REV-" + orig.JournalNo
-	if len(revNo) > 50 {
-		revNo = revNo[:50]
-	}
-	httpx.WriteIDResponse(w, http.StatusCreated, revRow.RowVersion, entryDTO{
-		ID:                      revRow.ID.String(),
-		JournalNo:               revNo,
-		FinancialOrganizationID: orig.FinancialOrganizationID.String(),
-		LedgerID:                orig.LedgerID.String(),
-		FiscalPeriodID:          orig.FiscalPeriodID.String(),
-		PostingDate:             dateStr(revRow.PostingDate),
-		JournalSource:           "Reversal",
-		CurrencyCode:            orig.CurrencyCode,
-		ExchangeRate:            formatExchangeRate(orig.ExchangeRate),
-		TotalDebit:              revDr.FloatString(4),
-		TotalCredit:             revCr.FloatString(4),
-		SourceDocumentRef:       orig.JournalNo,
-		ReversedEntryID:         orig.ID.String(),
-		Status:                  revRow.Status,
-		RowVersion:              revRow.RowVersion,
-	})
-}
-
-func (s *Server) trialBalance(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "gl.read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	var ledgerID, periodID uuid.UUID
-	if v := strings.TrimSpace(r.URL.Query().Get("ledgerId")); v != "" {
-		if ledgerID, err = httpx.ParseUUIDParam("ledgerId", v); err != nil {
-			httpx.WriteError(w, r, err)
-			return
-		}
-	}
-	if v := strings.TrimSpace(r.URL.Query().Get("fiscalPeriodId")); v != "" {
-		if periodID, err = httpx.ParseUUIDParam("fiscalPeriodId", v); err != nil {
-			httpx.WriteError(w, r, err)
-			return
-		}
-	}
-	page, size, limit, offset := httpx.PaginateParams(r)
-	rows, total, err := s.repo.ListAccountBalances(r.Context(), scope, ledgerID, periodID, limit, offset)
-	if err != nil {
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	out := make([]balanceDTO, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, balanceDTO{
-			ID:             row.ID.String(),
-			LedgerID:       row.LedgerID.String(),
-			AccountID:      row.AccountID.String(),
-			FiscalPeriodID: row.FiscalPeriodID.String(),
-			OpeningBalance: platform.FormatNumeric(row.OpeningBalance, 4),
-			PeriodDebit:    platform.FormatNumeric(row.PeriodDebit, 4),
-			PeriodCredit:   platform.FormatNumeric(row.PeriodCredit, 4),
-			ClosingBalance: platform.FormatNumeric(row.ClosingBalance, 4),
-			RowVersion:     row.RowVersion,
-		})
-	}
-	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
-		Data: out,
-		Page: httpx.NewPageMeta(int(page), int(size), int(total)),
-	})
-}
-
-// ---- helpers ---------------------------------------------------------------

@@ -126,4 +126,3 @@ func TestMasterdataPartiesAndItemsCRUD(t *testing.T) {
 		t.Fatalf("expected 200 on list items, got %d", rr.Code)
 	}
 }
-

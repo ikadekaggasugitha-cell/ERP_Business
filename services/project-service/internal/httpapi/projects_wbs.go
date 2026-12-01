@@ -8,10 +8,11 @@ import (
 
 	"github.com/sinergiinvestasiproperti/erp/services/project-service/internal/prjdb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
 func (s *Server) listProjects(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "project:read")
 	if !ok {
 		return
 	}
@@ -33,7 +34,7 @@ func (s *Server) listProjects(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 	if !ok {
 		return
 	}
@@ -56,14 +57,14 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("code, name, projectType, and 3-letter currencyCode are required"))
 		return
 	}
-	startDate, err := parseOptDate(req.StartDate)
+	startDate, err := platform.ParseOptionalDate(req.StartDate)
 	if err != nil {
-		httpx.WriteError(w, r, err)
+		httpx.WriteError(w, r, httpx.BadRequest("date must be YYYY-MM-DD"))
 		return
 	}
-	endDate, err := parseOptDate(req.EndDate)
+	endDate, err := platform.ParseOptionalDate(req.EndDate)
 	if err != nil {
-		httpx.WriteError(w, r, err)
+		httpx.WriteError(w, r, httpx.BadRequest("date must be YYYY-MM-DD"))
 		return
 	}
 	if startDate.Valid && endDate.Valid && endDate.Time.Before(startDate.Time) {
@@ -92,7 +93,7 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getProject(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "project:read")
 	if !ok {
 		return
 	}
@@ -110,7 +111,7 @@ func (s *Server) getProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 	if !ok {
 		return
 	}
@@ -138,14 +139,14 @@ func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("name and projectType are required"))
 		return
 	}
-	startDate, err := parseOptDate(req.StartDate)
+	startDate, err := platform.ParseOptionalDate(req.StartDate)
 	if err != nil {
-		httpx.WriteError(w, r, err)
+		httpx.WriteError(w, r, httpx.BadRequest("date must be YYYY-MM-DD"))
 		return
 	}
-	endDate, err := parseOptDate(req.EndDate)
+	endDate, err := platform.ParseOptionalDate(req.EndDate)
 	if err != nil {
-		httpx.WriteError(w, r, err)
+		httpx.WriteError(w, r, httpx.BadRequest("date must be YYYY-MM-DD"))
 		return
 	}
 	if startDate.Valid && endDate.Valid && endDate.Time.Before(startDate.Time) {
@@ -165,7 +166,7 @@ func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) transitionProject(from, to string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		scope, user, ok := requireWrite(w, r)
+		scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 		if !ok {
 			return
 		}
@@ -180,7 +181,7 @@ func (s *Server) transitionProject(from, to string) http.HandlerFunc {
 			return
 		}
 		var req struct{}
-		idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+		idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 		if handled {
 			return
 		}
@@ -195,7 +196,7 @@ func (s *Server) transitionProject(from, to string) http.HandlerFunc {
 }
 
 func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 	if !ok {
 		return
 	}
@@ -217,7 +218,7 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listWBS(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "project:read")
 	if !ok {
 		return
 	}
@@ -239,7 +240,7 @@ func (s *Server) listWBS(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createWBS(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 	if !ok {
 		return
 	}
@@ -285,7 +286,7 @@ func (s *Server) createWBS(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateWBS(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 	if !ok {
 		return
 	}
@@ -336,7 +337,7 @@ func (s *Server) updateWBS(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteWBS(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
 	if !ok {
 		return
 	}

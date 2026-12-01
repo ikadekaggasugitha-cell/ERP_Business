@@ -1,5 +1,6 @@
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 import type {
   CoaAccountLookupDto,
   CreateVendorInvoiceInput,
@@ -29,12 +30,11 @@ export async function fetchVendorInvoices(params: {
   size: number;
   status?: string;
 }): Promise<PagedResult<VendorInvoiceDto>> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page));
-  query.set('size', String(params.size));
-  if (params.status && params.status !== 'ALL') {
-    query.set('status', params.status);
-  }
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    status: params.status && params.status !== 'ALL' ? params.status : undefined,
+  });
   const raw = await apiClient<ListEnvelope<VendorInvoiceDto> | VendorInvoiceDto[]>(
     '/vendor-invoices',
     { query },
@@ -54,7 +54,7 @@ export async function createVendorInvoice(
     idempotencyKey: crypto.randomUUID(),
     body: JSON.stringify({
       ...input,
-      goodsReceiptRef: input.goodsReceiptRef?.trim() || undefined,
+      goodsReceiptRef: cleanOptional(input.goodsReceiptRef),
     }),
   });
 }
@@ -69,7 +69,7 @@ export async function updateVendorInvoice(
     ifMatch: String(rowVersion),
     body: JSON.stringify({
       ...input,
-      goodsReceiptRef: input.goodsReceiptRef?.trim() || undefined,
+      goodsReceiptRef: cleanOptional(input.goodsReceiptRef),
     }),
   });
 }
@@ -93,7 +93,7 @@ export async function recordVendorInvoice(
 }
 
 export async function fetchPartiesLookup(): Promise<PartyLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<ListEnvelope<PartyLookupDto> | PartyLookupDto[]>('/parties', {
     query,
   });
@@ -101,7 +101,7 @@ export async function fetchPartiesLookup(): Promise<PartyLookupDto[]> {
 }
 
 export async function fetchCoaAccountsLookup(): Promise<CoaAccountLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<ListEnvelope<CoaAccountLookupDto> | CoaAccountLookupDto[]>(
     '/accounts',
     { query },
@@ -110,7 +110,7 @@ export async function fetchCoaAccountsLookup(): Promise<CoaAccountLookupDto[]> {
 }
 
 export async function fetchCurrenciesLookup(): Promise<CurrencyLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100', isActive: 'true' });
+  const query = buildSearchParams({ page: 1, size: 100, isActive: true });
   const raw = await apiClient<ListEnvelope<CurrencyLookupDto> | CurrencyLookupDto[]>(
     '/currencies',
     { query },

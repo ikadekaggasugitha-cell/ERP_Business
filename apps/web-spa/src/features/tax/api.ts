@@ -1,5 +1,6 @@
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 import type {
   CreateTaxCodeInput,
   CreateTaxInvoiceInput,
@@ -29,12 +30,12 @@ export async function fetchTaxInvoices(params: {
   size: number;
   efakturStatus?: string;
 }): Promise<PagedResult<TaxInvoiceDto>> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page));
-  query.set('size', String(params.size));
-  if (params.efakturStatus && params.efakturStatus !== 'ALL') {
-    query.set('efakturStatus', params.efakturStatus);
-  }
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    efakturStatus:
+      params.efakturStatus && params.efakturStatus !== 'ALL' ? params.efakturStatus : undefined,
+  });
   const raw = await apiClient<ListEnvelope<TaxInvoiceDto> | TaxInvoiceDto[]>('/tax-invoices', {
     query,
   });
@@ -83,10 +84,7 @@ export async function fetchTaxCodes(params: {
   page: number;
   size: number;
 }): Promise<PagedResult<TaxCodeDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
-  });
+  const query = buildSearchParams({ page: params.page, size: params.size });
   const raw = await apiClient<ListEnvelope<TaxCodeDto> | TaxCodeDto[]>('/tax-codes', { query });
   return unwrapListResponse<TaxCodeDto>(raw);
 }
@@ -105,7 +103,7 @@ export async function createTaxCode(input: CreateTaxCodeInput): Promise<TaxCodeD
 }
 
 export async function fetchTaxAccountsLookup(): Promise<TaxAccountLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<ListEnvelope<TaxAccountLookupDto> | TaxAccountLookupDto[]>(
     '/accounts',
     { query },

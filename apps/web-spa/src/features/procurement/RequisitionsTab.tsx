@@ -6,10 +6,11 @@ import { VirtualizedTable, type ColumnDef } from '../../components/data-table/Vi
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { formatDate } from '../../lib/decimal';
-import type { PageMeta } from '../../types';
+import { formatDate } from '@/lib/decimal';
+import { showApiError } from '@/lib/feature-utils';
+import type { PageMeta } from '@/types';
 import { approvePurchaseRequisition, submitPurchaseRequisition } from './api';
-import { PR_STATUS_TONE, showProcurementError } from './helpers';
+import { PR_STATUS_TONE } from './helpers';
 import { RequisitionDetailDrawer } from './ProcurementDrawers';
 import type { PurchaseRequisitionRecord } from './types';
 
@@ -55,7 +56,7 @@ export function RequisitionsTab({
       toast.success(`Requisition ${updated.prNo} submitted`);
       onMutated();
     },
-    onError: (err) => showProcurementError(err, 'Failed to submit requisition'),
+    onError: (err) => showApiError(err, 'Failed to submit requisition'),
   });
 
   const approvePrMutation = useMutation({
@@ -64,7 +65,7 @@ export function RequisitionsTab({
       toast.success(`Requisition ${updated.prNo} approved`);
       onMutated();
     },
-    onError: (err) => showProcurementError(err, 'Failed to approve requisition'),
+    onError: (err) => showApiError(err, 'Failed to approve requisition'),
   });
 
   const filteredRequisitions = useMemo(() => {

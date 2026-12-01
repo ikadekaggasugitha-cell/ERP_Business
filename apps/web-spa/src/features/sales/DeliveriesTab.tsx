@@ -4,7 +4,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatDate } from '../../lib/decimal';
 import { exportToCsv } from '../../lib/export';
 import type { PageMeta } from '../../types';
-import { shortId } from './helpers';
+import { shortId } from '../../lib/feature-utils';
 import { DeliveryDetailDrawer } from './SalesDrawers';
 import type { DeliveryRecord, SalesOrderRecord } from './types';
 

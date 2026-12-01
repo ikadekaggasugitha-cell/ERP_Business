@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Server) listCostCenters(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -28,7 +28,7 @@ func (s *Server) listCostCenters(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createCostCenter(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -65,7 +65,7 @@ func (s *Server) createCostCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getCostCenter(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -82,7 +82,7 @@ func (s *Server) getCostCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateCostCenter(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -126,7 +126,7 @@ func (s *Server) updateCostCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteCostCenter(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -152,7 +152,7 @@ func (s *Server) deleteCostCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listProfitCenters(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -170,7 +170,7 @@ func (s *Server) listProfitCenters(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createProfitCenter(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -206,7 +206,7 @@ func (s *Server) createProfitCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getProfitCenter(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "dimension:read")
 	if !ok {
 		return
 	}
@@ -223,7 +223,7 @@ func (s *Server) getProfitCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateProfitCenter(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}
@@ -267,7 +267,7 @@ func (s *Server) updateProfitCenter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteProfitCenter(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "dimension:write")
 	if !ok {
 		return
 	}

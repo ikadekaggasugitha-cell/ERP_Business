@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { addDecimals, Decimal, multiplyDecimals, subtractDecimals } from '../../lib/decimal';
+import {
+  addDecimals,
+  Decimal,
+  isNonNegativeDecimal,
+  isPositiveDecimal,
+  multiplyDecimals,
+  subtractDecimals,
+} from '@/lib/decimal';
+
+export { isNonNegativeDecimal };
 
 export type JournalStatusFilter = 'ALL' | 'DRAFT' | 'POSTED' | 'REVERSED';
 
@@ -97,11 +106,6 @@ export function isValidDecimalString(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;
   return /^-?\d+(\.\d+)?$/.test(trimmed);
-}
-
-export function isNonNegativeDecimal(value: string): boolean {
-  if (!isValidDecimalString(value)) return false;
-  return new Decimal(value.trim(), 4).gte('0');
 }
 
 export function computeJournalTotals(
@@ -216,10 +220,7 @@ export const journalFormSchema = z
     exchangeRate: z
       .string()
       .trim()
-      .refine(
-        (val) => isValidDecimalString(val) && new Decimal(val, 6).gt('0'),
-        'Kurs harus lebih dari 0 / Exchange rate must be > 0'
-      ),
+      .refine(isPositiveDecimal, 'Kurs harus lebih dari 0 / Exchange rate must be > 0'),
     sourceDocumentRef: z.string().trim().optional(),
     lines: z
       .array(journalLineFormSchema)

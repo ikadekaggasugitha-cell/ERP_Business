@@ -11,7 +11,8 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { hasUserPermission } from '../../lib/permissions';
+import { cleanOptional, showApiError } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import {
   useCreateLanguageMutation,
@@ -83,7 +84,7 @@ export function LocalizationWorkspace() {
       setLangCode('');
       setLangName('');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to add language');
+      showApiError(err, 'Failed to add language');
     }
   };
 
@@ -94,14 +95,14 @@ export function LocalizationWorkspace() {
         languageCode: trLang,
         resourceKey: trKey.trim(),
         resourceValue: trVal.trim(),
-        module: trModule.trim() || undefined,
+        module: cleanOptional(trModule),
       });
       toast.success('Translation key saved');
       setCreateTrOpen(false);
       setTrKey('');
       setTrVal('');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save translation');
+      showApiError(err, 'Failed to save translation');
     }
   };
 

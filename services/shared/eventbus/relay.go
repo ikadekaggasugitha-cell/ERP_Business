@@ -3,6 +3,7 @@ package eventbus
 import (
 	"context"
 	"log"
+	"sync"
 	"time"
 )
 
@@ -35,3 +36,42 @@ func RunOutboxRelay(ctx context.Context, service string, interval time.Duration,
 	}
 }
 
+// StartOutboxRelay constructs a Publisher and starts RunOutboxRelay in a goroutine
+// tracked by wg. Returns nil when brokers is empty.
+func StartOutboxRelay(ctx context.Context, wg *sync.WaitGroup, service string, brokers []string, interval time.Duration, drain func(context.Context, *Publisher) (int, error)) *Publisher {
+	if len(brokers) == 0 {
+		return nil
+	}
+	pub := NewPublisher(brokers)
+	if wg != nil {
+		wg.Add(1)
+	}
+	go func() {
+		if wg != nil {
+			defer wg.Done()
+		}
+		RunOutboxRelay(ctx, service, interval, func(c context.Context) (int, error) {
+			return drain(c, pub)
+		})
+	}()
+	return pub
+}
+
+// StartConsumer runs a consumer loop in a goroutine tracked by wg,
+// logging unexpected stops while ctx is not yet cancelled.
+func StartConsumer(ctx context.Context, wg *sync.WaitGroup, label string, run func(context.Context) error) {
+	if run == nil {
+		return
+	}
+	if wg != nil {
+		wg.Add(1)
+	}
+	go func() {
+		if wg != nil {
+			defer wg.Done()
+		}
+		if err := run(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("%s stopped: %v", label, err)
+		}
+	}()
+}

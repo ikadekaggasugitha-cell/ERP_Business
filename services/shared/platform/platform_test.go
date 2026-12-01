@@ -5,9 +5,11 @@ import (
 	"errors"
 	"math/big"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -100,5 +102,48 @@ func TestRequireTLSInProduction(t *testing.T) {
 				t.Fatalf("wantErr=%v got=%v", tc.wantErr, got)
 			}
 		})
+	}
+}
+
+func TestOptionalDateAndTimestampHelpers(t *testing.T) {
+	// ParseOptionalDate: nil and blank return invalid date without error.
+	d, err := ParseOptionalDate(nil)
+	if err != nil || d.Valid {
+		t.Fatalf("ParseOptionalDate(nil) = (%+v, %v), want invalid/nil", d, err)
+	}
+	blank := "   "
+	d, err = ParseOptionalDate(&blank)
+	if err != nil || d.Valid {
+		t.Fatalf("ParseOptionalDate(blank) = (%+v, %v), want invalid/nil", d, err)
+	}
+	validRaw := " 2026-11-29 "
+	d, err = ParseOptionalDate(&validRaw)
+	if err != nil || !d.Valid || FormatDate(d) != "2026-11-29" {
+		t.Fatalf("ParseOptionalDate(valid) = (%+v, %v)", d, err)
+	}
+	badRaw := "29-11-2026"
+	if _, err := ParseOptionalDate(&badRaw); err == nil {
+		t.Fatal("expected error for malformed date")
+	}
+
+	// FormatOptionalDate
+	if got := FormatOptionalDate(pgtype.Date{}); got != nil {
+		t.Fatalf("FormatOptionalDate(invalid) = %v, want nil", *got)
+	}
+	if got := FormatOptionalDate(d); got == nil || *got != "2026-11-29" {
+		t.Fatalf("FormatOptionalDate(valid) = %v, want 2026-11-29", got)
+	}
+
+	// FormatOptionalTimestamp
+	if got := FormatOptionalTimestamp(pgtype.Timestamptz{}); got != nil {
+		t.Fatalf("FormatOptionalTimestamp(invalid) = %v, want nil", *got)
+	}
+	wib := time.FixedZone("WIB", 7*3600)
+	ts := pgtype.Timestamptz{
+		Time:  time.Date(2026, 11, 29, 19, 30, 0, 0, wib),
+		Valid: true,
+	}
+	if got := FormatOptionalTimestamp(ts); got == nil || *got != "2026-11-29T12:30:00Z" {
+		t.Fatalf("FormatOptionalTimestamp(valid) = %v, want 2026-11-29T12:30:00Z", got)
 	}
 }

@@ -53,7 +53,7 @@ func defaultScopeForRoleCode(code string) string {
 }
 
 func (s *Server) createRole(w http.ResponseWriter, r *http.Request) {
-	scope, actor, ok := requireWrite(w, r)
+	scope, actor, ok := httpx.RequireWrite(w, r, "security:write")
 	if !ok {
 		return
 	}
@@ -120,7 +120,7 @@ func (s *Server) createRole(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRoles(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "security:read")
 	if !ok {
 		return
 	}
@@ -163,7 +163,7 @@ func (s *Server) listRoles(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getRole(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "security:read")
 	if !ok {
 		return
 	}
@@ -193,7 +193,7 @@ func (s *Server) getRole(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateRole(w http.ResponseWriter, r *http.Request) {
-	scope, actor, ok := requireWrite(w, r)
+	scope, actor, ok := httpx.RequireWrite(w, r, "security:write")
 	if !ok {
 		return
 	}
@@ -270,7 +270,7 @@ func (s *Server) updateRole(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteRole(w http.ResponseWriter, r *http.Request) {
-	scope, actor, ok := requireWrite(w, r)
+	scope, actor, ok := httpx.RequireWrite(w, r, "security:write")
 	if !ok {
 		return
 	}

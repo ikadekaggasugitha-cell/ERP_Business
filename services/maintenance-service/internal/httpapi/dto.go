@@ -1,30 +1,11 @@
 package httpapi
 
 import (
-	"time"
-
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/maintenance-service/internal/mntdb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
-
-func fmtOptTS(ts pgtype.Timestamptz) *string {
-	if !ts.Valid {
-		return nil
-	}
-	s := ts.Time.UTC().Format(time.RFC3339)
-	return &s
-}
-
-func fmtOptDate(d pgtype.Date) *string {
-	if !d.Valid {
-		return nil
-	}
-	s := platform.FormatDate(d)
-	return &s
-}
 
 type scheduleDTO struct {
 	ID             uuid.UUID `json:"id"`
@@ -45,9 +26,9 @@ func toScheduleDTO(r mntdb.MntMaintenanceSchedule) scheduleDTO {
 	return scheduleDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, AssetRef: r.AssetRef,
 		ScheduleType: r.ScheduleType, IntervalValue: r.IntervalValue, IntervalUnit: r.IntervalUnit,
-		NextDueDate: fmtOptDate(r.NextDueDate), IsActive: r.IsActive,
-		IsSystem: r.OrganizationID == platform.SystemOrgID,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		NextDueDate: platform.FormatOptionalDate(r.NextDueDate), IsActive: r.IsActive,
+		IsSystem:  r.OrganizationID == platform.SystemOrgID,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -73,9 +54,9 @@ func toWorkOrderDTO(r mntdb.MntWorkOrder) workOrderDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, WoNo: r.WoNo, AssetRef: r.AssetRef,
 		MaintenanceType: r.MaintenanceType, Status: r.Status,
 		AssigneeRef: r.AssigneeRef, VendorRef: r.VendorRef,
-		ScheduledDate: fmtOptDate(r.ScheduledDate),
-		DowntimeStart: fmtOptTS(r.DowntimeStart), DowntimeEnd: fmtOptTS(r.DowntimeEnd),
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		ScheduledDate: platform.FormatOptionalDate(r.ScheduledDate),
+		DowntimeStart: platform.FormatOptionalTimestamp(r.DowntimeStart), DowntimeEnd: platform.FormatOptionalTimestamp(r.DowntimeEnd),
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -95,8 +76,8 @@ func toPartDTO(r mntdb.MntWorkOrderPart) partDTO {
 	return partDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, WorkOrderID: r.WorkOrderID,
 		ItemRef: r.ItemRef, Quantity: platform.FormatNumeric(r.Quantity, 4),
-		UnitCost: platform.FormatNumeric(r.UnitCost, 4),
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		UnitCost:  platform.FormatNumeric(r.UnitCost, 4),
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -116,7 +97,7 @@ func toChecklistDTO(r mntdb.MntWorkOrderChecklist) checklistDTO {
 	return checklistDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, WorkOrderID: r.WorkOrderID,
 		StepNo: r.StepNo, Description: r.Description, IsDone: r.IsDone,
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
 
@@ -135,7 +116,6 @@ func toCostDTO(r mntdb.MntMaintenanceCost) costDTO {
 	return costDTO{
 		ID: r.ID, OrganizationID: r.OrganizationID, WorkOrderID: r.WorkOrderID,
 		CostType: r.CostType, Amount: platform.FormatNumeric(r.Amount, 4),
-		CreatedAt: fmtOptTS(r.CreatedAt), UpdatedAt: fmtOptTS(r.UpdatedAt), RowVersion: r.RowVersion,
+		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}
 }
-

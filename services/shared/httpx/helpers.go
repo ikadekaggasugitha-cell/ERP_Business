@@ -119,29 +119,7 @@ func WriteIDResponse(w http.ResponseWriter, status int, version int32, v any) {
 }
 
 func strconvQuoteVersion(v int32) string {
-	return `"` + itoa32(v) + `"`
-}
-
-func itoa32(v int32) string {
-	if v == 0 {
-		return "0"
-	}
-	neg := v < 0
-	if neg {
-		v = -v
-	}
-	var buf [12]byte
-	i := len(buf)
-	for v > 0 {
-		i--
-		buf[i] = byte('0' + v%10)
-		v /= 10
-	}
-	if neg {
-		i--
-		buf[i] = '-'
-	}
-	return string(buf[i:])
+	return `"` + strconv.FormatInt(int64(v), 10) + `"`
 }
 
 // ServeHTTP starts the HTTP server, waits for SIGINT/SIGTERM, drains HTTP first,
@@ -284,4 +262,114 @@ func SaveIDResponse(w http.ResponseWriter, idem *IdemStore, scope []uuid.UUID, k
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write(body)
+}
+
+// RequireRead enforces organization scope and perm, writing the standard APIError on failure.
+func RequireRead(w http.ResponseWriter, r *http.Request, perm string) ([]uuid.UUID, bool) {
+	scope, err := RequireScope(r)
+	if err != nil {
+		WriteError(w, r, err)
+		return nil, false
+	}
+	if err := RequirePermission(r, perm); err != nil {
+		WriteError(w, r, err)
+		return nil, false
+	}
+	return scope, true
+}
+
+// RequireWrite enforces tenant organization scope, acting user ID, and perm,
+// writing the standard APIError on failure.
+func RequireWrite(w http.ResponseWriter, r *http.Request, perm string) ([]uuid.UUID, uuid.UUID, bool) {
+	scope, err := RequireScope(r)
+	if err != nil {
+		WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	user, err := RequireUser(r)
+	if err != nil {
+		WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	if err := RequirePermission(r, perm); err != nil {
+		WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	return scope, user, true
+}
+
+// BeginIdempotentOptional behaves like BeginIdempotent but defaults nil or
+// blank request bodies to "{}" (with a 1 MiB body limit) and defaults dst == nil
+// to an empty map before delegating to BeginIdempotent.
+func BeginIdempotentOptional(w http.ResponseWriter, r *http.Request, idem *IdemStore, scope []uuid.UUID, dst any) (idemKey, reqHash string, release func(), done bool) {
+	if dst == nil {
+		empty := map[string]any{}
+		dst = &empty
+	}
+	if r.Body == nil {
+		r.Body = io.NopCloser(strings.NewReader("{}"))
+	} else {
+		raw, err := io.ReadAll(io.LimitReader(r.Body, maxBodyBytes+1))
+		if err != nil {
+			WriteError(w, r, BadRequest("gagal membaca body JSON"))
+			return "", "", func() {}, true
+		}
+		if len(raw) > maxBodyBytes {
+			WriteError(w, r, BadRequest("request body exceeds 1 MiB limit"))
+			return "", "", func() {}, true
+		}
+		if len(bytes.TrimSpace(raw)) == 0 {
+			r.Body = io.NopCloser(strings.NewReader("{}"))
+		} else {
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+		}
+	}
+	return BeginIdempotent(w, r, idem, scope, dst)
+}
+
+// DefaultString trims whitespace from v and returns fallback if empty.
+func DefaultString(v, fallback string) string {
+	if s := strings.TrimSpace(v); s != "" {
+		return s
+	}
+	return fallback
+}
+
+// RawJSONOrEmptyObj returns b as json.RawMessage, defaulting nil or blank input to "{}".
+func RawJSONOrEmptyObj(b []byte) json.RawMessage {
+	if len(bytes.TrimSpace(b)) == 0 {
+		return json.RawMessage(`{}`)
+	}
+	return json.RawMessage(b)
+}
+
+// HealthzHandler returns a liveness probe handler that executes ping with a 2s timeout,
+// returning 503 "db down" on error and 200 "ok" on success.
+func HealthzHandler(ping func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if ping != nil {
+			c, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+			defer cancel()
+			if err := ping(c); err != nil {
+				http.Error(w, "db down", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		_, _ = w.Write([]byte("ok"))
+	}
+}
+
+// RegisterOpsRoutes creates Metrics for service, mounts GET /healthz, GET /readyz
+// (prepending ping when non-nil), and GET /metrics on mux, and returns *Metrics.
+func RegisterOpsRoutes(mux *http.ServeMux, service string, ping func(context.Context) error, readinessChecks ...ReadinessCheck) *Metrics {
+	metrics := NewMetrics(service)
+	checks := make([]ReadinessCheck, 0, len(readinessChecks)+1)
+	if ping != nil {
+		checks = append(checks, ping)
+	}
+	checks = append(checks, readinessChecks...)
+	mux.HandleFunc("GET /healthz", HealthzHandler(ping))
+	mux.HandleFunc("GET /readyz", ReadinessHandler(service, checks...))
+	mux.HandleFunc("GET /metrics", metrics.Handler())
+	return metrics
 }

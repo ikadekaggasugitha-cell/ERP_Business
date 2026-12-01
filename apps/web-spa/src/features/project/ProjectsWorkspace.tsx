@@ -12,8 +12,9 @@ import { Select } from '../../components/ui/Select';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { addDecimals, formatCurrency, formatDate } from '../../lib/decimal';
-import { hasUserPermission } from '../../lib/permissions';
+import { addDecimals, formatCurrency, formatDate } from '@/lib/decimal';
+import { cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -42,7 +43,7 @@ export function ProjectsWorkspace() {
   const [code, setCode] = React.useState('');
   const [name, setName] = React.useState('');
   const [projectType, setProjectType] = React.useState('Construction');
-  const [startDate, setStartDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = React.useState(todayIso);
   const [endDate, setEndDate] = React.useState('');
 
   const projectsQ = useProjectsQuery(orgId, statusFilter);
@@ -91,7 +92,7 @@ export function ProjectsWorkspace() {
               e.stopPropagation();
               void approveBilling.mutateAsync({ id: r.id, rowVersion: r.rowVersion }).then(
                 (res) => toast.success(`Billing approved (${res.arInvoiceRef})`),
-                (err) => toast.error(err instanceof Error ? err.message : 'Approve failed')
+                (err) => showApiError(err, 'Approve failed')
               );
             }}
           >
@@ -109,15 +110,15 @@ export function ProjectsWorkspace() {
         name: name.trim(),
         projectType,
         currencyCode: currency,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
+        startDate: cleanOptional(startDate),
+        endDate: cleanOptional(endDate),
       });
       toast.success('Project created');
       setCreateOpen(false);
       setCode('');
       setName('');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Create failed');
+      showApiError(err, 'Create failed');
     }
   };
 
@@ -203,7 +204,7 @@ export function ProjectsWorkspace() {
                         toast.success('Project activated');
                         setSelectedProject(null);
                       },
-                      (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                      (err) => showApiError(err, 'Failed')
                     )
                   }
                 >
@@ -221,7 +222,7 @@ export function ProjectsWorkspace() {
                           toast.success('Project placed on hold');
                           setSelectedProject(null);
                         },
-                        (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                        (err) => showApiError(err, 'Failed')
                       )
                     }
                   >
@@ -236,7 +237,7 @@ export function ProjectsWorkspace() {
                           toast.success('Project closed');
                           setSelectedProject(null);
                         },
-                        (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                        (err) => showApiError(err, 'Failed')
                       )
                     }
                   >

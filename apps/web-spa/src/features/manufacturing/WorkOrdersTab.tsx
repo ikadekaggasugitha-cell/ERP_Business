@@ -10,7 +10,8 @@ import { formatNumber } from '../../lib/decimal';
 import { exportToCsv } from '../../lib/export';
 import type { PageMeta } from '../../types';
 import { releaseWorkOrder } from './api';
-import { shortId, showManufacturingError, WO_STATUS_TONE } from './helpers';
+import { shortId, showApiError } from '../../lib/feature-utils';
+import { WO_STATUS_TONE } from './helpers';
 import { WorkOrderDetailDrawer } from './ManufacturingDrawers';
 import type { BomRecord, WorkOrderRecord } from './types';
 import { CompleteWorkOrderDialog, DeleteWorkOrderDialog } from './WorkOrderDialogs';
@@ -64,7 +65,7 @@ export function WorkOrdersTab({
       setSelectedWo(null);
       onMutated();
     },
-    onError: (err) => showManufacturingError(err, 'Failed to release work order'),
+    onError: (err) => showApiError(err, 'Failed to release work order'),
   });
 
   const filteredWorkOrders = useMemo(() => {

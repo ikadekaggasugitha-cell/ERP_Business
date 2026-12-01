@@ -57,4 +57,3 @@ type woDTO struct {
 	Status        string `json:"status"`
 	RowVersion    int32  `json:"rowVersion"`
 }
-

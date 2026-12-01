@@ -265,4 +265,3 @@ func TestManufacturingBOMWorkOrderReleaseCompleteAndRBAC(t *testing.T) {
 		t.Fatalf("delete WO expected 204, got %d", rec.Code)
 	}
 }
-

@@ -14,18 +14,8 @@ import (
 )
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "ar:write")
+	if !ok {
 		return
 	}
 	var req createReq
@@ -77,7 +67,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		soRef = &ref
 	}
 
-	currency := strings.ToUpper(deflt(req.CurrencyCode, "IDR"))
+	currency := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
 	if len(currency) != 3 {
 		httpx.WriteError(w, r, httpx.BadRequest("currencyCode harus 3 huruf ISO"))
 		return
@@ -135,13 +125,8 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "ar:read")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -180,13 +165,8 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "ar:read")
+	if !ok {
 		return
 	}
 	page, size, limit, offset := httpx.PaginateParams(r)
@@ -300,18 +280,8 @@ func (s *Server) markPaid(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "ar:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -352,18 +322,8 @@ func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ar:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "ar:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -436,7 +396,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		RowVersion:    rowVer,
 		CustomerID:    customerID,
 		DueDate:       dueDate,
-		CurrencyCode:  strings.ToUpper(deflt(req.CurrencyCode, existing.CurrencyCode)),
+		CurrencyCode:  strings.ToUpper(httpx.DefaultString(req.CurrencyCode, existing.CurrencyCode)),
 		TotalAmount:   totalNum,
 		SalesOrderRef: soRef,
 		UpdatedBy:     &user,

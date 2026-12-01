@@ -41,13 +41,8 @@ type salesQuotationDTO struct {
 }
 
 func (h *Handler) handleListQuotations(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "sales:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "sales:read")
+	if !ok {
 		return
 	}
 	page, size, _, _ := httpx.PaginateParams(r)
@@ -74,17 +69,8 @@ func (h *Handler) handleListQuotations(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if _, err := httpx.RequireUser(r); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "sales:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, _, ok := httpx.RequireWrite(w, r, "sales:write")
+	if !ok {
 		return
 	}
 	var req salesQuotationReq
@@ -122,10 +108,7 @@ func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) 
 		}
 		validUntil = platform.FormatDate(d)
 	}
-	ccy := strings.ToUpper(strings.TrimSpace(req.CurrencyCode))
-	if ccy == "" {
-		ccy = "IDR"
-	}
+	ccy := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
 	if len(ccy) != 3 {
 		httpx.WriteError(w, r, httpx.BadRequest("currencyCode harus 3 karakter ISO-4217"))
 		return
@@ -179,18 +162,8 @@ func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) handleConvertQuotationToOrder(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "sales:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
+	if !ok {
 		return
 	}
 	qID, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -226,10 +199,7 @@ func (h *Handler) handleConvertQuotationToOrder(w http.ResponseWriter, r *http.R
 	}
 
 	custID, _ := uuid.Parse(q.CustomerID)
-	soNo := strings.TrimSpace(req.SoNo)
-	if soNo == "" {
-		soNo = "SO-" + q.QuotationNo
-	}
+	soNo := httpx.DefaultString(req.SoNo, "SO-"+q.QuotationNo)
 	orderDate := pgtype.Date{Time: time.Now().UTC(), Valid: true}
 	if strings.TrimSpace(req.OrderDate) != "" {
 		if orderDate, err = platform.ParseDate(req.OrderDate); err != nil {
@@ -285,17 +255,8 @@ func (h *Handler) handleConvertQuotationToOrder(w http.ResponseWriter, r *http.R
 }
 
 func (h *Handler) handleReturnSO(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if _, err := httpx.RequireUser(r); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "sales:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, _, ok := httpx.RequireWrite(w, r, "sales:write")
+	if !ok {
 		return
 	}
 	soID, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -377,10 +338,7 @@ func (h *Handler) handleReturnSO(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	retNo := strings.TrimSpace(req.ReturnNo)
-	if retNo == "" {
-		retNo = "SR-" + detail.Header.SoNo
-	}
+	retNo := httpx.DefaultString(req.ReturnNo, "SR-"+detail.Header.SoNo)
 	totCreditNum, _ := platform.RatToNumeric(creditTotal, 4)
 	httpx.SaveIDResponse(w, h.idem, scope, idemKey, reqHash, http.StatusCreated, detail.Header.RowVersion, map[string]any{
 		"salesOrderId":     detail.Header.ID.String(),

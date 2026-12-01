@@ -1,20 +1,9 @@
 package httpapi
 
 import (
-	"time"
-
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/sinergiinvestasiproperti/erp/services/financialclose-service/internal/fcldb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
-
-func fmtTS(ts pgtype.Timestamptz) any {
-	if !ts.Valid {
-		return nil
-	}
-	return ts.Time.UTC().Format(time.RFC3339)
-}
 
 func templateDTO(t fcldb.FclClosingChecklistTemplate) map[string]any {
 	return map[string]any{
@@ -36,7 +25,7 @@ func runDTO(r fcldb.FclClosingRun) map[string]any {
 		"fiscalPeriodRef":          r.FiscalPeriodRef,
 		"runType":                  r.RunType,
 		"status":                   r.Status,
-		"closedAt":                 fmtTS(r.ClosedAt),
+		"closedAt":                 platform.FormatOptionalTimestamp(r.ClosedAt),
 		"closedBy":                 r.ClosedBy,
 		"rowVersion":               r.RowVersion,
 	}
@@ -51,7 +40,7 @@ func taskDTO(t fcldb.FclClosingTask) map[string]any {
 		"isMandatory":    t.IsMandatory,
 		"assigneeRef":    t.AssigneeRef,
 		"status":         t.Status,
-		"completedAt":    fmtTS(t.CompletedAt),
+		"completedAt":    platform.FormatOptionalTimestamp(t.CompletedAt),
 		"rowVersion":     t.RowVersion,
 	}
 }
@@ -77,7 +66,7 @@ func reopeningDTO(rp fcldb.FclPeriodReopening) map[string]any {
 		"requestedBy":              rp.RequestedBy,
 		"approvedBy":               rp.ApprovedBy,
 		"reason":                   rp.Reason,
-		"reopenedAt":               fmtTS(rp.ReopenedAt),
+		"reopenedAt":               platform.FormatOptionalTimestamp(rp.ReopenedAt),
 		"rowVersion":               rp.RowVersion,
 	}
 }

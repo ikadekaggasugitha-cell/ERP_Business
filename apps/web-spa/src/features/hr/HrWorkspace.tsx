@@ -1,29 +1,28 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, Building2, Plus, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import { toast } from 'sonner';
-import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
-import { AppDialog } from '../../components/ui/AppDialog';
-import { Button } from '../../components/ui/Button';
-import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
-import { Input } from '../../components/ui/Input';
-import { KpiCard } from '../../components/ui/KpiCard';
-import { Select } from '../../components/ui/Select';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { extractApiFieldErrors } from '../../lib/api';
-import { formatDate } from '../../lib/decimal';
-import { exportToCsv } from '../../lib/export';
-import { hasUserPermission } from '../../lib/permissions';
-import { useAuthStore } from '../../store/auth-store';
+import { VirtualizedTable, type ColumnDef } from '@/components/data-table/VirtualizedTable';
+import { Button } from '@/components/ui/Button';
+import { DomainErrorBoundary } from '@/components/ui/DomainErrorBoundary';
+import { Input } from '@/components/ui/Input';
+import { KpiCard } from '@/components/ui/KpiCard';
+import { Select } from '@/components/ui/Select';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { extractApiFieldErrors } from '@/lib/api';
+import { formatDate } from '@/lib/decimal';
+import { exportToCsv } from '@/lib/export';
+import { hasUserPermission } from '@/lib/permissions';
+import { useAuthStore } from '@/store/auth-store';
 import { EmployeeDetailDrawer } from './EmployeeDetailDrawer';
 import { EmployeeFormDialog } from './EmployeeFormDialog';
+import { HrPositionsTab, TerminateEmployeeDialog } from './HrPositionsTab';
 import { PositionFormDialog } from './PositionFormDialog';
 import {
   useEmployeesQuery,
   usePositionsQuery,
   useTerminateEmployeeMutation,
   type HrEmployee,
-  type HrPosition,
 } from './hr-api';
 import { useHrText } from './hr-i18n';
 
@@ -54,9 +53,7 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [nationalIdLookup, setNationalIdLookup] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-
   const [posPage, setPosPage] = useState(1);
-  const [posSearch, setPosSearch] = useState('');
 
   const [employeeDialogOpen, setEmployeeDialogOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<HrEmployee | null>(null);
@@ -89,20 +86,6 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
         (e.email ?? '').toLowerCase().includes(q),
     );
   }, [employees, searchTerm]);
-
-  const filteredPositions = useMemo(() => {
-    const q = posSearch.trim().toLowerCase();
-    if (!q) return positions;
-    return positions.filter(
-      (p) => p.code.toLowerCase().includes(q) || p.title.toLowerCase().includes(q),
-    );
-  }, [positions, posSearch]);
-
-  const positionById = useMemo(() => {
-    const map = new Map<string, HrPosition>();
-    for (const p of positions) map.set(p.id, p);
-    return map;
-  }, [positions]);
 
   const activeCountOnPage = useMemo(
     () => employees.filter((e) => e.status.toUpperCase() === 'ACTIVE').length,
@@ -188,46 +171,6 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
       },
     ],
     [canWrite, txt],
-  );
-
-  const positionColumns = useMemo<ColumnDef<HrPosition>[]>(
-    () => [
-      {
-        accessorKey: 'code',
-        header: txt.colPositionCode,
-        cell: (row) => (
-          <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-            {row.code}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'title',
-        header: txt.colPositionTitle,
-      },
-      {
-        accessorKey: 'parentPositionId',
-        header: txt.colParentPosition,
-        cell: (row) => {
-          const parent = row.parentPositionId ? positionById.get(row.parentPositionId) : undefined;
-          return (
-            <span className="text-xs text-[var(--text-secondary)]">
-              {parent ? `${parent.code} — ${parent.title}` : row.parentPositionId ?? '—'}
-            </span>
-          );
-        },
-      },
-      {
-        accessorKey: 'organizationRefId',
-        header: txt.colOrgRef,
-        cell: (row) => (
-          <span className="font-mono text-xs text-[var(--text-muted)]">
-            {row.organizationRefId}
-          </span>
-        ),
-      },
-    ],
-    [positionById, txt],
   );
 
   return (
@@ -380,42 +323,15 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
         </TabsContent>
 
         <TabsContent value="positions" className="mt-4">
-          <VirtualizedTable
-            data={filteredPositions}
-            columns={positionColumns}
-            getRowId={(row) => row.id}
+          <HrPositionsTab
+            positions={positions}
+            pageMeta={positionMeta}
+            page={posPage}
+            onPageChange={setPosPage}
             isLoading={positionsQuery.isLoading}
             error={positionsQuery.error}
             onRetry={() => void positionsQuery.refetch()}
-            emptyTitle={txt.emptyPositionsTitle}
-            emptyDescription={txt.emptyPositionsDesc}
-            onResetFilters={() => {
-              setPosSearch('');
-              setPosPage(1);
-            }}
-            pagination={{
-              page: posPage,
-              size: 100,
-              totalElements: positionMeta?.totalElements ?? filteredPositions.length,
-              totalPages: Math.max(1, positionMeta?.totalPages ?? 1),
-              pageBase: 1,
-              onPageChange: setPosPage,
-            }}
-            toolbar={{
-              searchValue: posSearch,
-              onSearchChange: setPosSearch,
-              searchPlaceholder: 'Search positions...',
-              onExportCsv: () =>
-                exportToCsv(
-                  filteredPositions,
-                  [
-                    { header: txt.colPositionCode, accessor: (r) => r.code },
-                    { header: txt.colPositionTitle, accessor: (r) => r.title },
-                    { header: txt.colOrgRef, accessor: (r) => r.organizationRefId },
-                  ],
-                  'hr-positions.csv',
-                ),
-            }}
+            txt={txt}
           />
         </TabsContent>
       </Tabs>
@@ -453,44 +369,13 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
         onRequestTerminate={(emp) => setTerminateTarget(emp)}
       />
 
-      <AppDialog
-        open={Boolean(terminateTarget)}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setTerminateTarget(null);
-        }}
-        title={txt.terminateTitle}
-        description={txt.terminateDescription}
-        size="sm"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setTerminateTarget(null)}
-              disabled={terminateMutation.isPending}
-            >
-              {txt.cancel}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleConfirmTerminate}
-              disabled={terminateMutation.isPending}
-            >
-              {txt.terminateConfirm}
-            </Button>
-          </div>
-        }
-      >
-        {terminateTarget && (
-          <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 text-sm">
-            <div className="font-semibold text-[var(--text-primary)]">
-              {terminateTarget.fullName}
-            </div>
-            <div className="font-mono text-xs text-[var(--text-secondary)]">
-              {terminateTarget.employeeNo} · v{terminateTarget.rowVersion}
-            </div>
-          </div>
-        )}
-      </AppDialog>
+      <TerminateEmployeeDialog
+        target={terminateTarget}
+        isPending={terminateMutation.isPending}
+        onClose={() => setTerminateTarget(null)}
+        onConfirm={() => void handleConfirmTerminate()}
+        txt={txt}
+      />
     </div>
   );
 }

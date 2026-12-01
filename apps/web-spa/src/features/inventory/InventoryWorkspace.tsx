@@ -15,10 +15,11 @@ import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { Decimal, formatCurrency, formatNumber, multiplyDecimals } from '../../lib/decimal';
-import { hasUserPermission } from '../../lib/permissions';
-import { useAuthStore } from '../../store/auth-store';
-import { useUiStore } from '../../store/ui-store';
+import { Decimal, formatCurrency, formatNumber, multiplyDecimals } from '@/lib/decimal';
+import { formatCodeName, indexById } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
+import { useAuthStore } from '@/store/auth-store';
+import { useUiStore } from '@/store/ui-store';
 import {
   listInventoryItemLookups,
   listReservations,
@@ -26,13 +27,13 @@ import {
   listStockMovements,
   listWarehouses,
 } from './api';
-import { formatCodeName, indexById } from './helpers';
-import { CreateReservationDialog, CreateWarehouseDialog } from './InventoryDialogs';
+import { CreateReservationDialog } from './ReservationDialogs';
 import { ReservationsTab } from './ReservationsTab';
 import { StockBalancesTab } from './StockBalancesTab';
 import { StockMovementDialog } from './StockMovementDialog';
 import { StockMovementsTab } from './StockMovementsTab';
 import type { WarehouseRecord } from './types';
+import { CreateWarehouseDialog } from './WarehouseDialog';
 
 function InventoryContent() {
   const { user, activeOrg } = useAuthStore();

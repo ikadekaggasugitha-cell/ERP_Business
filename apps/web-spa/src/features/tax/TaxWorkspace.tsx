@@ -1,55 +1,29 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CheckCircle2,
-  FileCheck2,
-  Percent,
-  Plus,
-  Receipt,
-  Send,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
-import { Button } from '../../components/ui/Button';
-import { KpiCard } from '../../components/ui/KpiCard';
-import { Select } from '../../components/ui/Select';
-import { SideDrawer } from '../../components/ui/SideDrawer';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { Decimal } from '../../lib/decimal';
-import { exportToCsv } from '../../lib/export';
+import { CheckCircle2, FileCheck2, Percent, Plus, Receipt } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatCurrency } from '../../lib/utils';
-import { useAuthStore } from '../../store/auth-store';
-import { useUiStore } from '../../store/ui-store';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/Button';
+import { KpiCard } from '@/components/ui/KpiCard';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { Decimal, formatCurrency } from '@/lib/decimal';
+import { exportToCsv } from '@/lib/export';
+import { indexById } from '@/lib/feature-utils';
+import { useAuthStore } from '@/store/auth-store';
+import { useUiStore } from '@/store/ui-store';
 import {
   fetchTaxAccountsLookup,
   fetchTaxCodes,
-  fetchTaxInvoiceDetail,
   fetchTaxInvoices,
   taxQueryKeys,
 } from './api';
-import {
-  CreateTaxCodeDialog,
-  CreateTaxInvoiceDialog,
-  ReportEfakturDialog,
-} from './TaxForms';
-import type { TaxCodeDto, TaxInvoiceDto } from './types';
-
-function efakturTone(
-  status?: string,
-): 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand' {
-  switch ((status ?? '').toUpperCase()) {
-    case 'REPORTED':
-      return 'brand';
-    case 'APPROVED':
-      return 'success';
-    case 'REJECTED':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
-}
+import { ReportEfakturDialog } from './EfakturReportDialog';
+import { CreateTaxCodeDialog } from './TaxCodeFormDialog';
+import { TaxCodesTab } from './TaxCodesTab';
+import { TaxInvoiceDetailDrawer } from './TaxInvoiceDetailDrawer';
+import { CreateTaxInvoiceDialog } from './TaxInvoiceFormDialog';
+import { TaxInvoicesTab } from './TaxInvoicesTab';
+import type { TaxInvoiceDto } from './types';
 
 export function TaxWorkspace() {
   const { t } = useTranslation();
@@ -95,12 +69,6 @@ export function TaxWorkspace() {
     retry: false,
   });
 
-  const detailQuery = useQuery({
-    queryKey: taxQueryKeys.invoiceDetail(selectedInvoiceId ?? ''),
-    queryFn: () => fetchTaxInvoiceDetail(selectedInvoiceId!),
-    enabled: Boolean(selectedInvoiceId),
-  });
-
   const invoices = useMemo(() => invoicesQuery.data?.items ?? [], [invoicesQuery.data]);
   const invoicePageMeta = invoicesQuery.data?.page ?? {
     number: invoicePage,
@@ -118,14 +86,8 @@ export function TaxWorkspace() {
   };
 
   const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data]);
-  const taxCodeById = useMemo(
-    () => new Map(taxCodes.map((code) => [code.id, code])),
-    [taxCodes],
-  );
-  const accountById = useMemo(
-    () => new Map(accounts.map((acc) => [acc.id, acc])),
-    [accounts],
-  );
+  const taxCodeById = useMemo(() => indexById(taxCodes), [taxCodes]);
+  const accountById = useMemo(() => indexById(accounts), [accounts]);
 
   const filteredInvoices = useMemo(() => {
     const q = invoiceSearch.trim().toLowerCase();
@@ -172,138 +134,10 @@ export function TaxWorkspace() {
     };
   }, [invoices, numberLocale]);
 
-  const activeDetail = useMemo(() => {
-    const fallback = invoices.find((item) => item.id === selectedInvoiceId) ?? null;
-    if (detailQuery.data && detailQuery.data.id) {
-      return detailQuery.data;
-    }
-    return fallback;
-  }, [detailQuery.data, invoices, selectedInvoiceId]);
-
-  const invoiceColumns: ColumnDef<TaxInvoiceDto>[] = [
-    {
-      header: 'Source Document',
-      accessorKey: 'sourceDocumentRef',
-      width: '185px',
-      cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900">
-          {row.sourceDocumentRef}
-        </span>
-      ),
-    },
-    {
-      header: 'e-Faktur No (NSFP)',
-      width: '185px',
-      cell: (row) =>
-        row.efakturNo ? (
-          <span className="font-mono text-xs text-slate-800">{row.efakturNo}</span>
-        ) : (
-          <span className="text-xs italic text-slate-400">Unassigned</span>
-        ),
-    },
-    {
-      header: 'Tax Code',
-      width: '165px',
-      cell: (row) => {
-        const code = taxCodeById.get(row.taxCodeId);
-        return code ? (
-          <div>
-            <p className="text-xs font-semibold text-slate-900">{code.code}</p>
-            <p className="text-[11px] text-slate-500">
-              {code.taxType} · {code.rate}%
-            </p>
-          </div>
-        ) : (
-          <span className="font-mono text-xs text-slate-500">{row.taxCodeId.slice(0, 13)}…</span>
-        );
-      },
-    },
-    {
-      header: 'DPP / Base',
-      align: 'right',
-      width: '160px',
-      cell: (row) => (
-        <span className="font-mono text-xs text-slate-700 tabular-nums">
-          {formatCurrency(row.baseAmount, 'IDR', numberLocale)}
-        </span>
-      ),
-    },
-    {
-      header: 'Tax Amount',
-      align: 'right',
-      width: '155px',
-      cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-          {formatCurrency(row.taxAmount, 'IDR', numberLocale)}
-        </span>
-      ),
-    },
-    {
-      header: 'DJP Status',
-      width: '130px',
-      cell: (row) => (
-        <StatusBadge
-          status={row.efakturStatus}
-          label={row.efakturStatus}
-          tone={efakturTone(row.efakturStatus)}
-        />
-      ),
-    },
-  ];
-
-  const codeColumns: ColumnDef<TaxCodeDto>[] = [
-    {
-      header: 'Code',
-      accessorKey: 'code',
-      width: '160px',
-      cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900">{row.code}</span>
-      ),
-    },
-    {
-      header: 'Tax Type',
-      accessorKey: 'taxType',
-      width: '180px',
-      cell: (row) => (
-        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-          {row.taxType}
-        </span>
-      ),
-    },
-    {
-      header: 'Rate (%)',
-      align: 'right',
-      width: '130px',
-      cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-          {row.rate}%
-        </span>
-      ),
-    },
-    {
-      header: 'GL Tax Account',
-      width: '260px',
-      cell: (row) => {
-        if (!row.glAccountId) {
-          return <span className="text-xs text-slate-400">—</span>;
-        }
-        const acc = accountById.get(row.glAccountId);
-        return acc ? (
-          <span className="text-xs text-slate-700">
-            <span className="font-mono font-semibold">{acc.code}</span> {acc.name}
-          </span>
-        ) : (
-          <span className="font-mono text-xs text-slate-600">{row.glAccountId}</span>
-        );
-      },
-    },
-    {
-      header: 'Version',
-      align: 'right',
-      width: '100px',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
-    },
-  ];
+  const fallbackInvoice = useMemo(
+    () => invoices.find((item) => item.id === selectedInvoiceId) ?? null,
+    [invoices, selectedInvoiceId],
+  );
 
   const handleExportInvoices = () => {
     exportToCsv(
@@ -412,170 +246,58 @@ export function TaxWorkspace() {
         </TabsList>
 
         <TabsContent value="invoices">
-          <VirtualizedTable
+          <TaxInvoicesTab
             data={filteredInvoices}
-            columns={invoiceColumns}
+            taxCodeById={taxCodeById}
             isLoading={invoicesQuery.isLoading}
             error={invoicesQuery.error}
             onRetry={() => void invoicesQuery.refetch()}
-            emptyTitle="No tax invoices recorded"
-            emptyDescription="Create an e-Faktur entry linked to an AP or AR document to compute DPP & tax."
-            onResetFilters={
-              invoiceSearch || statusFilter !== 'ALL'
-                ? () => {
-                    setInvoiceSearch('');
-                    setStatusFilter('ALL');
-                    setInvoicePage(1);
-                  }
-                : undefined
-            }
-            onRowClick={(row) => setSelectedInvoiceId(row.id)}
-            pagination={{
-              page: invoicePageMeta.number || invoicePage,
-              size: invoicePageMeta.size || 25,
-              totalElements: invoicePageMeta.totalElements,
-              totalPages: invoicePageMeta.totalPages || 1,
-              pageBase: 1,
-              onPageChange: setInvoicePage,
+            numberLocale={numberLocale}
+            page={invoicePage}
+            pageMeta={invoicePageMeta}
+            onPageChange={setInvoicePage}
+            searchValue={invoiceSearch}
+            onSearchChange={setInvoiceSearch}
+            statusFilter={statusFilter}
+            onStatusFilterChange={(value) => {
+              setStatusFilter(value);
+              setInvoicePage(1);
             }}
-            toolbar={{
-              searchValue: invoiceSearch,
-              onSearchChange: setInvoiceSearch,
-              searchPlaceholder: 'Search source ref, e-Faktur NSFP, tax code...',
-              onExportCsv: filteredInvoices.length > 0 ? handleExportInvoices : undefined,
-              filters: (
-                <Select
-                  aria-label="Filter e-Faktur status"
-                  className="w-40"
-                  value={statusFilter}
-                  onValueChange={(value) => {
-                    setStatusFilter(value);
-                    setInvoicePage(1);
-                  }}
-                  options={[
-                    { value: 'ALL', label: 'All Statuses' },
-                    { value: 'Draft', label: 'Draft' },
-                    { value: 'Reported', label: 'Reported' },
-                  ]}
-                />
-              ),
+            onResetFilters={() => {
+              setInvoiceSearch('');
+              setStatusFilter('ALL');
+              setInvoicePage(1);
             }}
+            onSelectInvoice={(row) => setSelectedInvoiceId(row.id)}
+            onExportCsv={handleExportInvoices}
           />
         </TabsContent>
 
         <TabsContent value="codes">
-          <VirtualizedTable
+          <TaxCodesTab
             data={filteredCodes}
-            columns={codeColumns}
+            accountById={accountById}
             isLoading={codesQuery.isLoading}
             error={codesQuery.error}
             onRetry={() => void codesQuery.refetch()}
-            emptyTitle="No tax codes configured"
-            emptyDescription="Add PPN (11%) or PPh withholding tax codes to apply across invoices."
-            onResetFilters={codeSearch ? () => setCodeSearch('') : undefined}
-            pagination={{
-              page: codePageMeta.number || codePage,
-              size: codePageMeta.size || 50,
-              totalElements: codePageMeta.totalElements,
-              totalPages: codePageMeta.totalPages || 1,
-              pageBase: 1,
-              onPageChange: setCodePage,
-            }}
-            toolbar={{
-              searchValue: codeSearch,
-              onSearchChange: setCodeSearch,
-              searchPlaceholder: 'Search tax code, type, rate...',
-            }}
+            page={codePage}
+            pageMeta={codePageMeta}
+            onPageChange={setCodePage}
+            searchValue={codeSearch}
+            onSearchChange={setCodeSearch}
           />
         </TabsContent>
       </Tabs>
 
-      <SideDrawer
-        open={Boolean(selectedInvoiceId)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedInvoiceId(null);
-        }}
-        size="md"
-        title={
-          activeDetail
-            ? `Tax Invoice · ${activeDetail.sourceDocumentRef}`
-            : 'Tax Invoice Detail'
-        }
-        description={
-          activeDetail
-            ? `Version v${activeDetail.rowVersion} · Status ${activeDetail.efakturStatus}`
-            : undefined
-        }
-        footer={
-          activeDetail &&
-          canWrite &&
-          activeDetail.efakturStatus.toUpperCase() !== 'REPORTED' ? (
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                leftIcon={<Send className="h-4 w-4" />}
-                onClick={() => setReportingInvoice(activeDetail)}
-              >
-                Report to DJP
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {activeDetail ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-              <div>
-                <p className="text-xs font-medium text-slate-500">e-Faktur Status</p>
-                <div className="mt-1">
-                  <StatusBadge
-                    status={activeDetail.efakturStatus}
-                    label={activeDetail.efakturStatus}
-                    tone={efakturTone(activeDetail.efakturStatus)}
-                  />
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">e-Faktur NSFP</p>
-                <p className="mt-1 font-mono text-xs font-semibold text-slate-900">
-                  {activeDetail.efakturNo || 'Not assigned yet'}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">Tax Code</p>
-                <p className="mt-1 font-medium text-slate-900">
-                  {taxCodeById.get(activeDetail.taxCodeId)?.code ?? activeDetail.taxCodeId}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {taxCodeById.get(activeDetail.taxCodeId)
-                    ? `${taxCodeById.get(activeDetail.taxCodeId)?.taxType} · ${
-                        taxCodeById.get(activeDetail.taxCodeId)?.rate
-                      }%`
-                    : ''}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">Source Reference</p>
-                <p className="mt-1 font-mono text-xs font-semibold text-slate-900">
-                  {activeDetail.sourceDocumentRef}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">Base Amount (DPP)</p>
-                <p className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatCurrency(activeDetail.baseAmount, 'IDR', numberLocale)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">Tax Amount</p>
-                <p className="mt-1 font-mono font-semibold text-brand-700 tabular-nums">
-                  {formatCurrency(activeDetail.taxAmount, 'IDR', numberLocale)}
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </SideDrawer>
+      <TaxInvoiceDetailDrawer
+        selectedInvoiceId={selectedInvoiceId}
+        fallbackInvoice={fallbackInvoice}
+        taxCodeById={taxCodeById}
+        canWrite={canWrite}
+        numberLocale={numberLocale}
+        onClose={() => setSelectedInvoiceId(null)}
+        onReport={setReportingInvoice}
+      />
 
       <CreateTaxInvoiceDialog
         open={createInvoiceOpen}

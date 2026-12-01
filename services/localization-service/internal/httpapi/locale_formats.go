@@ -13,7 +13,7 @@ func formatsValid(req localeFormatReq) bool {
 }
 
 func (s *Server) listLocaleFormats(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}
@@ -66,7 +66,7 @@ func (s *Server) createLocaleFormat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getLocaleFormat(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "localization:read")
 	if !ok {
 		return
 	}

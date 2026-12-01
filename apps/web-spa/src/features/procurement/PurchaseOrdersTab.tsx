@@ -7,10 +7,11 @@ import { Button } from '../../components/ui/Button';
 import { Select, type SelectOption } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatCurrency, formatDate } from '../../lib/decimal';
-import { exportToCsv } from '../../lib/export';
-import type { PageMeta } from '../../types';
+import { exportToCsv } from '@/lib/export';
+import { showApiError } from '@/lib/feature-utils';
+import type { PageMeta } from '@/types';
 import { approvePurchaseOrder } from './api';
-import { PO_STATUS_TONE, showProcurementError } from './helpers';
+import { PO_STATUS_TONE } from './helpers';
 import { DeletePurchaseOrderDialog, ReceiveGoodsDialog } from './ProcurementDialogs';
 import { PurchaseOrderDetailDrawer } from './ProcurementDrawers';
 import type { PurchaseOrderRecord } from './types';
@@ -69,7 +70,7 @@ export function PurchaseOrdersTab({
       toast.success(`Purchase order ${updated.poNo} approved`);
       onMutated();
     },
-    onError: (err) => showProcurementError(err, 'Failed to approve purchase order'),
+    onError: (err) => showApiError(err, 'Failed to approve purchase order'),
   });
 
   const filteredOrders = useMemo(() => {

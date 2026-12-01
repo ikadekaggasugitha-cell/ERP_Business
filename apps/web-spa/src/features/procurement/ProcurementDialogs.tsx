@@ -11,15 +11,15 @@ import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 import { MoneyInput } from '../../components/ui/MoneyInput';
 import { Select, type SelectOption } from '../../components/ui/Select';
-import { applyApiErrorsToForm } from '../../lib/api';
-import { formatNumber } from '../../lib/decimal';
+import { applyApiErrorsToForm } from '@/lib/api';
+import { formatNumber } from '@/lib/decimal';
+import { cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
 import {
   createPurchaseRequisition,
   deletePurchaseOrder,
   getPurchaseOrder,
   receivePurchaseOrder,
 } from './api';
-import { showProcurementError } from './helpers';
 import {
   purchaseRequisitionFormSchema,
   receivePurchaseOrderSchema,
@@ -54,7 +54,7 @@ export function ReceiveGoodsDialog({
     defaultValues: {
       grNo: '',
       warehouseId: '',
-      receiptDate: new Date().toISOString().slice(0, 10),
+      receiptDate: todayIso(),
     },
   });
 
@@ -66,7 +66,7 @@ export function ReceiveGoodsDialog({
     receiveForm.reset({
       grNo: `GR-${poNo}`,
       warehouseId: defaultWarehouseId,
-      receiptDate: new Date().toISOString().slice(0, 10),
+      receiptDate: todayIso(),
     });
   }, [poId, poNo, defaultWarehouseId, receiveForm]);
 
@@ -85,7 +85,7 @@ export function ReceiveGoodsDialog({
       vals: ReceivePurchaseOrderFormValues;
     }) =>
       receivePurchaseOrder(po.id, po.rowVersion, {
-        grNo: vals.grNo?.trim() || undefined,
+        grNo: cleanOptional(vals.grNo),
         warehouseId: vals.warehouseId,
         receiptDate: vals.receiptDate,
       }),
@@ -95,7 +95,7 @@ export function ReceiveGoodsDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, receiveForm.setError) === 0) {
-        showProcurementError(err, 'Failed to receive purchase order');
+        showApiError(err, 'Failed to receive purchase order');
       }
     },
   });
@@ -245,13 +245,13 @@ export function RequisitionFormDialog({
     mutationFn: (vals: PurchaseRequisitionFormValues) =>
       createPurchaseRequisition({
         prNo: vals.prNo,
-        neededDate: vals.neededDate?.trim() || undefined,
-        workflowRef: vals.workflowRef?.trim() || undefined,
+        neededDate: cleanOptional(vals.neededDate),
+        workflowRef: cleanOptional(vals.workflowRef),
         lines: vals.lines.map((l, idx) => ({
           lineNo: idx + 1,
           itemId: l.itemId,
           requestQty: l.requestQty,
-          neededDate: l.neededDate?.trim() || undefined,
+          neededDate: cleanOptional(l.neededDate),
         })),
       }),
     onSuccess: (created) => {
@@ -261,7 +261,7 @@ export function RequisitionFormDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, prForm.setError) === 0) {
-        showProcurementError(err, 'Failed to create purchase requisition');
+        showApiError(err, 'Failed to create purchase requisition');
       }
     },
   });
@@ -419,7 +419,7 @@ export function DeletePurchaseOrderDialog({
       toast.success('Draft purchase order deleted');
       onDeleted();
     },
-    onError: (err) => showProcurementError(err, 'Failed to delete purchase order'),
+    onError: (err) => showApiError(err, 'Failed to delete purchase order'),
   });
 
   return (

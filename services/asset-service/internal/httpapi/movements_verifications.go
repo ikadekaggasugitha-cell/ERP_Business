@@ -12,7 +12,7 @@ import (
 )
 
 func (s *Server) listMovements(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "asset:read")
 	if !ok {
 		return
 	}
@@ -39,7 +39,7 @@ func (s *Server) listMovements(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createMovement(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}
@@ -84,7 +84,7 @@ func (s *Server) createMovement(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) approveMovement(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}
@@ -99,7 +99,7 @@ func (s *Server) approveMovement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -113,7 +113,7 @@ func (s *Server) approveMovement(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) completeMovement(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}
@@ -128,7 +128,7 @@ func (s *Server) completeMovement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct{}
-	idemKey, idemHash, release, handled := beginIdemOptional(w, r, s.idem, scope, &req)
+	idemKey, idemHash, release, handled := httpx.BeginIdempotentOptional(w, r, s.idem, scope, &req)
 	if handled {
 		return
 	}
@@ -142,7 +142,7 @@ func (s *Server) completeMovement(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listVerifications(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "asset:read")
 	if !ok {
 		return
 	}
@@ -169,7 +169,7 @@ func (s *Server) listVerifications(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createVerification(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "asset:write")
 	if !ok {
 		return
 	}

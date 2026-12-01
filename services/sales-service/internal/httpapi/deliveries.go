@@ -13,7 +13,7 @@ import (
 )
 
 func (h *Handler) handleCreateDelivery(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
 	if !ok {
 		return
 	}
@@ -69,7 +69,7 @@ func (h *Handler) handleCreateDelivery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleGetDelivery(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "sales:read")
 	if !ok {
 		return
 	}
@@ -87,7 +87,7 @@ func (h *Handler) handleGetDelivery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleListDeliveries(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "sales:read")
 	if !ok {
 		return
 	}

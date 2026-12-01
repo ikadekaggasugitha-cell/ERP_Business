@@ -3,7 +3,6 @@ package httpapi
 import (
 	"math/big"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -179,7 +178,7 @@ func toEntryDTO(e gldb.GlJournalEntry, lines []lineDTO) entryDTO {
 		FinancialOrganizationID: e.FinancialOrganizationID.String(),
 		LedgerID:                e.LedgerID.String(),
 		FiscalPeriodID:          e.FiscalPeriodID.String(),
-		PostingDate:             dateStr(e.PostingDate),
+		PostingDate:             platform.FormatDate(e.PostingDate),
 		JournalSource:           e.JournalSource,
 		CurrencyCode:            e.CurrencyCode,
 		ExchangeRate:            formatExchangeRate(e.ExchangeRate),
@@ -226,38 +225,4 @@ func sumLineParams(lines []gldb.CreateJournalLineParams) (string, string) {
 		cr.Add(cr, platform.NumericToRat(l.CreditAmount))
 	}
 	return dr.FloatString(4), cr.FloatString(4)
-}
-
-func scopeKey(s []uuid.UUID) string {
-	parts := make([]string, len(s))
-	for i, u := range s {
-		parts[i] = u.String()
-	}
-	return strings.Join(parts, ",")
-}
-
-func parseDate(s string) (pgtype.Date, error) {
-	t, err := time.Parse("2006-01-02", strings.TrimSpace(s))
-	if err != nil {
-		return pgtype.Date{}, err
-	}
-	return pgtype.Date{Time: t, Valid: true}, nil
-}
-
-func dateStr(d pgtype.Date) string {
-	if !d.Valid {
-		return ""
-	}
-	return d.Time.Format("2006-01-02")
-}
-
-func deflt(v, d string) string {
-	if strings.TrimSpace(v) == "" {
-		return d
-	}
-	return strings.TrimSpace(v)
-}
-
-func marshalJSON(v any) ([]byte, error) {
-	return jsonMarshal(v)
 }

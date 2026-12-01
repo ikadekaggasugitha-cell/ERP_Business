@@ -11,8 +11,9 @@ import { KpiCard } from '../../components/ui/KpiCard';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { addDecimals, formatCurrency } from '../../lib/decimal';
-import { hasUserPermission } from '../../lib/permissions';
+import { addDecimals, formatCurrency } from '@/lib/decimal';
+import { cleanOptional, showApiError } from '@/lib/feature-utils';
+import { hasUserPermission } from '@/lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -97,7 +98,7 @@ export function CrmWorkspace() {
               onClick={() =>
                 void transitionLead.mutateAsync({ id: r.id, action: 'qualify', rowVersion: r.rowVersion }).then(
                   () => toast.success(`Lead ${r.code} qualified`),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                  (err) => showApiError(err, 'Failed')
                 )
               }
             >
@@ -113,7 +114,7 @@ export function CrmWorkspace() {
               onClick={() =>
                 void transitionLead.mutateAsync({ id: r.id, action: 'convert', rowVersion: r.rowVersion }).then(
                   () => toast.success(`Lead ${r.code} converted to Opportunity`),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                  (err) => showApiError(err, 'Failed')
                 )
               }
             >
@@ -153,7 +154,7 @@ export function CrmWorkspace() {
               onClick={() =>
                 void closeOpp.mutateAsync({ id: r.id, action: 'win', rowVersion: r.rowVersion, currencyCode: currency }).then(
                   () => toast.success(`Opportunity ${r.code} marked Won`),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                  (err) => showApiError(err, 'Failed')
                 )
               }
             >
@@ -165,7 +166,7 @@ export function CrmWorkspace() {
               onClick={() =>
                 void closeOpp.mutateAsync({ id: r.id, action: 'lose', rowVersion: r.rowVersion }).then(
                   () => toast.info(`Opportunity ${r.code} marked Lost`),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                  (err) => showApiError(err, 'Failed')
                 )
               }
             >
@@ -199,7 +200,7 @@ export function CrmWorkspace() {
               onClick={() =>
                 void transitionCase.mutateAsync({ id: r.id, action: 'resolve', rowVersion: r.rowVersion }).then(
                   () => toast.success(`Case ${r.caseNo} resolved`),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                  (err) => showApiError(err, 'Failed')
                 )
               }
             >
@@ -215,7 +216,7 @@ export function CrmWorkspace() {
               onClick={() =>
                 void transitionCase.mutateAsync({ id: r.id, action: 'close', rowVersion: r.rowVersion }).then(
                   () => toast.success(`Case ${r.caseNo} closed`),
-                  (err) => toast.error(err instanceof Error ? err.message : 'Failed')
+                  (err) => showApiError(err, 'Failed')
                 )
               }
             >
@@ -234,15 +235,15 @@ export function CrmWorkspace() {
       await createLead.mutateAsync({
         code: code.trim(),
         name: name.trim(),
-        source: source.trim() || undefined,
-        estimatedValue: estValue.trim() || undefined,
+        source: cleanOptional(source),
+        estimatedValue: cleanOptional(estValue),
       });
       toast.success('Lead created');
       setCreateLeadOpen(false);
       setCode('');
       setName('');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create lead');
+      showApiError(err, 'Failed to create lead');
     }
   };
 

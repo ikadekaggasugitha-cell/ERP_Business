@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface AuditEventSummary {
   id: string;
@@ -57,16 +58,6 @@ export const auditKeys = {
     ['audit', 'detail', orgId, id] as const,
 };
 
-function buildAuditQuery(params: Record<string, string | number | undefined>): URLSearchParams {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== '') {
-      sp.set(k, String(v));
-    }
-  }
-  return sp;
-}
-
 export function useAuditEventsQuery(
   orgId: string | undefined,
   params: AuditQueryParams,
@@ -77,15 +68,15 @@ export function useAuditEventsQuery(
       const payload = await apiClient<ListEnvelope<AuditEventSummary> | AuditEventSummary[]>(
         '/audit-events',
         {
-          query: buildAuditQuery({
+          query: buildSearchParams({
             page: params.page,
             size: params.size,
-            entityType: params.entityType.trim() || undefined,
-            action: params.action.trim() || undefined,
-            from: params.from?.trim() || undefined,
-            to: params.to?.trim() || undefined,
-            entityId: params.entityId?.trim() || undefined,
-            correlationId: params.correlationId?.trim() || undefined,
+            entityType: cleanOptional(params.entityType),
+            action: cleanOptional(params.action),
+            from: cleanOptional(params.from),
+            to: cleanOptional(params.to),
+            entityId: cleanOptional(params.entityId),
+            correlationId: cleanOptional(params.correlationId),
           }),
         },
       );

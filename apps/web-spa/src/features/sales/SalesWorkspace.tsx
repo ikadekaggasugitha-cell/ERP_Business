@@ -26,7 +26,7 @@ import {
   listSalesWarehouseLookups,
 } from './api';
 import { DeliveriesTab } from './DeliveriesTab';
-import { formatCodeName, indexById, showSalesError } from './helpers';
+import { formatCodeName, indexById, showApiError } from '../../lib/feature-utils';
 import { SalesOrderFormDialog } from './SalesOrderFormDialog';
 import { SalesOrdersTab } from './SalesOrdersTab';
 import type { SalesOrderDetailRecord, SalesOrderRecord } from './types';
@@ -114,7 +114,7 @@ function SalesContent() {
       setEditingSo(detail);
       setSoDialogOpen(true);
     } catch (err) {
-      showSalesError(err, 'Failed to load sales order lines');
+      showApiError(err, 'Failed to load sales order lines');
     } finally {
       setLoadingEditSoId(null);
     }

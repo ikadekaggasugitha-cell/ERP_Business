@@ -1,22 +1,8 @@
 import { z } from 'zod';
-import { Decimal } from '../../lib/decimal';
+import { Decimal, isNonZeroDecimal, isPositiveDecimal } from '@/lib/decimal';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DECIMAL_STRING_REGEX = /^\d+(\.\d+)?$/;
-const SIGNED_DECIMAL_REGEX = /^-?\d+(\.\d+)?$/;
-
-function isPositiveDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!DECIMAL_STRING_REGEX.test(trimmed)) return false;
-  return new Decimal(trimmed).isPositive();
-}
-
-function isNonZeroDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!SIGNED_DECIMAL_REGEX.test(trimmed)) return false;
-  return !new Decimal(trimmed).isZero();
-}
 
 export const bankAccountFormSchema = z.object({
   code: z

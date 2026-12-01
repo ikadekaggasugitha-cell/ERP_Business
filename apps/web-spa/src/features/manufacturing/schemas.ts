@@ -1,16 +1,5 @@
 import { z } from 'zod';
-import { Decimal } from '../../lib/decimal';
-
-const decimalRegex = /^\d+(\.\d{1,6})?$/;
-
-function isPositiveDecimal(val: string): boolean {
-  if (!decimalRegex.test(val.trim())) return false;
-  try {
-    return new Decimal(val.trim()).isPositive();
-  } catch {
-    return false;
-  }
-}
+import { isPositiveDecimal } from '../../lib/decimal';
 
 export const bomLineSchema = z.object({
   componentItemId: z.string().trim().min(1, 'Component item is required'),

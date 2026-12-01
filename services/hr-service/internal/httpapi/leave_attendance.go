@@ -13,13 +13,8 @@ import (
 )
 
 func (h *Handler) handleListLeaveRequests(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "hr:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "hr:read")
+	if !ok {
 		return
 	}
 	empFilter := strings.TrimSpace(r.URL.Query().Get("employeeId"))
@@ -48,18 +43,8 @@ func (h *Handler) handleListLeaveRequests(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) handleCreateLeaveRequest(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "hr:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "hr:write")
+	if !ok {
 		return
 	}
 	var req struct {
@@ -124,18 +109,8 @@ func (h *Handler) handleCreateLeaveRequest(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *Handler) handleApproveLeaveRequest(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "hr:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "hr:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -166,13 +141,8 @@ func (h *Handler) handleApproveLeaveRequest(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *Handler) handleListAttendanceLogs(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "hr:read"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "hr:read")
+	if !ok {
 		return
 	}
 	empFilter := strings.TrimSpace(r.URL.Query().Get("employeeId"))
@@ -201,18 +171,8 @@ func (h *Handler) handleListAttendanceLogs(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *Handler) handleCreateAttendanceLog(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "hr:write"); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "hr:write")
+	if !ok {
 		return
 	}
 	var req struct {

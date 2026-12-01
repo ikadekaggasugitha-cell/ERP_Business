@@ -1,5 +1,6 @@
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 import type {
   CreateReservationPayload,
   CreateStockMovementPayload,
@@ -23,15 +24,13 @@ export async function listStockBalances(params: ListStockParams = {}): Promise<{
   items: StockBalanceRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page ?? 1));
-  query.set('size', String(params.size ?? 50));
-  if (params.warehouseId && params.warehouseId !== 'ALL') {
-    query.set('warehouseId', params.warehouseId);
-  }
-  if (params.itemId && params.itemId !== 'ALL') {
-    query.set('itemId', params.itemId);
-  }
+  const query = buildSearchParams({
+    page: params.page ?? 1,
+    size: params.size ?? 50,
+    warehouseId:
+      params.warehouseId && params.warehouseId !== 'ALL' ? params.warehouseId : undefined,
+    itemId: params.itemId && params.itemId !== 'ALL' ? params.itemId : undefined,
+  });
   const raw = await apiClient<ListEnvelope<StockBalanceRecord> | StockBalanceRecord[]>(
     '/stock-balances',
     { query }
@@ -43,10 +42,7 @@ export async function listWarehouses(page = 1, size = 100): Promise<{
   items: WarehouseRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
+  const query = buildSearchParams({ page, size });
   const raw = await apiClient<ListEnvelope<WarehouseRecord> | WarehouseRecord[]>('/warehouses', {
     query,
   });
@@ -64,15 +60,13 @@ export async function listStockMovements(params: ListStockParams = {}): Promise<
   items: StockMovementRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams();
-  query.set('page', String(params.page ?? 1));
-  query.set('size', String(params.size ?? 50));
-  if (params.warehouseId && params.warehouseId !== 'ALL') {
-    query.set('warehouseId', params.warehouseId);
-  }
-  if (params.itemId && params.itemId !== 'ALL') {
-    query.set('itemId', params.itemId);
-  }
+  const query = buildSearchParams({
+    page: params.page ?? 1,
+    size: params.size ?? 50,
+    warehouseId:
+      params.warehouseId && params.warehouseId !== 'ALL' ? params.warehouseId : undefined,
+    itemId: params.itemId && params.itemId !== 'ALL' ? params.itemId : undefined,
+  });
   const raw = await apiClient<ListEnvelope<StockMovementRecord> | StockMovementRecord[]>(
     '/stock-movements',
     { query }
@@ -94,10 +88,7 @@ export async function listReservations(page = 1, size = 50): Promise<{
   items: ReservationRecord[];
   page: PageMeta;
 }> {
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
+  const query = buildSearchParams({ page, size });
   const raw = await apiClient<ListEnvelope<ReservationRecord> | ReservationRecord[]>(
     '/reservations',
     { query }
@@ -144,7 +135,7 @@ export async function releaseReservation(
  */
 export async function listInventoryItemLookups(): Promise<ItemLookupRecord[]> {
   try {
-    const query = new URLSearchParams({ page: '1', size: '200' });
+    const query = buildSearchParams({ page: 1, size: 200 });
     const raw = await apiClient<ListEnvelope<ItemLookupRecord> | ItemLookupRecord[]>('/items', {
       query,
     });

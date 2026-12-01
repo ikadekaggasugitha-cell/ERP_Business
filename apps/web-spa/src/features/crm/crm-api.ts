@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface LeadDto {
   id: string;
@@ -48,9 +49,13 @@ export function useLeadsQuery(orgId?: string, status?: string) {
   return useQuery<{ items: LeadDto[]; page: PageMeta }>({
     queryKey: ['crm-leads', orgId, status ?? 'ALL'],
     queryFn: async () => {
-      const sp = new URLSearchParams({ page: '1', size: '50' });
-      if (status && status !== 'ALL') sp.set('status', status);
-      const raw = await apiClient<ListEnvelope<LeadDto> | LeadDto[]>('/leads', { query: sp });
+      const raw = await apiClient<ListEnvelope<LeadDto> | LeadDto[]>('/leads', {
+        query: buildSearchParams({
+          page: 1,
+          size: 50,
+          status: status && status !== 'ALL' ? status : undefined,
+        }),
+      });
       return unwrapListResponse<LeadDto>(raw);
     },
     enabled: Boolean(orgId),

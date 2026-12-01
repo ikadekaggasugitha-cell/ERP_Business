@@ -13,7 +13,7 @@ import { MoneyInput } from '../../components/ui/MoneyInput';
 import { applyApiErrorsToForm } from '../../lib/api';
 import { formatCurrency, multiplyDecimals } from '../../lib/decimal';
 import { createSalesOrder, updateSalesOrder } from './api';
-import { showSalesError } from './helpers';
+import { showApiError } from '../../lib/feature-utils';
 import {
   computeSalesOrderTotalDecimal,
   salesOrderFormSchema,
@@ -122,7 +122,7 @@ export function SalesOrderFormDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, soForm.setError) === 0) {
-        showSalesError(err, 'Failed to save sales order');
+        showApiError(err, 'Failed to save sales order');
       }
     },
   });

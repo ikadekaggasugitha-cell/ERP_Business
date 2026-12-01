@@ -31,7 +31,7 @@ type currencyResp struct {
 }
 
 func (s *Server) listCurrencies(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "currency:read")
 	if !ok {
 		return
 	}
@@ -69,7 +69,7 @@ func (s *Server) listCurrencies(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createCurrency(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "currency:write")
 	if !ok {
 		return
 	}
@@ -130,7 +130,7 @@ func (s *Server) createCurrency(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getCurrency(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "currency:read")
 	if !ok {
 		return
 	}
@@ -158,7 +158,7 @@ func (s *Server) getCurrency(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateCurrency(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "currency:write")
 	if !ok {
 		return
 	}
@@ -212,7 +212,7 @@ func (s *Server) updateCurrency(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteCurrency(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "currency:write")
 	if !ok {
 		return
 	}

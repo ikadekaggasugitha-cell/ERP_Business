@@ -15,18 +15,8 @@ import (
 )
 
 func (s *Server) createPR(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "procurement:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "procurement:write")
+	if !ok {
 		return
 	}
 	var req prCreateReq
@@ -42,17 +32,21 @@ func (s *Server) createPR(w http.ResponseWriter, r *http.Request) {
 	}
 	reqID := user
 	if strings.TrimSpace(req.RequesterID) != "" {
-		if reqID, err = httpx.ParseUUIDParam("requesterId", req.RequesterID); err != nil {
+		parsed, err := httpx.ParseUUIDParam("requesterId", req.RequesterID)
+		if err != nil {
 			httpx.WriteError(w, r, err)
 			return
 		}
+		reqID = parsed
 	}
 	var neededDate pgtype.Date
 	if strings.TrimSpace(req.NeededDate) != "" {
-		if neededDate, err = platform.ParseDate(req.NeededDate); err != nil {
+		parsed, err := platform.ParseDate(req.NeededDate)
+		if err != nil {
 			httpx.WriteError(w, r, httpx.BadRequest("neededDate harus YYYY-MM-DD"))
 			return
 		}
+		neededDate = parsed
 	}
 	var wfRef *string
 	if w := strings.TrimSpace(req.WorkflowRef); w != "" {
@@ -117,13 +111,8 @@ func (s *Server) createPR(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listPRs(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "procurement:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "procurement:read")
+	if !ok {
 		return
 	}
 	page, size, limit, offset := httpx.PaginateParams(r)
@@ -162,13 +151,8 @@ func (s *Server) listPRs(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getPR(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "procurement:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "procurement:read")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -284,4 +268,3 @@ func (s *Server) transitionPR(w http.ResponseWriter, r *http.Request, fromStatus
 		RowVersion: row.RowVersion,
 	})
 }
-

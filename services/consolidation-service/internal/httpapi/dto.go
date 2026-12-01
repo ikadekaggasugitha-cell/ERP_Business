@@ -1,19 +1,10 @@
 package httpapi
 
 import (
-	"bytes"
-	"encoding/json"
-
 	"github.com/sinergiinvestasiproperti/erp/services/consolidation-service/internal/consdb"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
-
-func rawJSONOrEmptyObj(b []byte) json.RawMessage {
-	if len(bytes.TrimSpace(b)) == 0 {
-		return json.RawMessage(`{}`)
-	}
-	return json.RawMessage(b)
-}
 
 func groupDTO(g consdb.ConsConsolidationGroup) map[string]any {
 	return map[string]any{
@@ -46,7 +37,7 @@ func ruleDTO(r consdb.ConsEliminationRule) map[string]any {
 		"organizationId":       r.OrganizationID,
 		"consolidationGroupId": r.ConsolidationGroupID,
 		"ruleType":             r.RuleType,
-		"config":               rawJSONOrEmptyObj(r.Config),
+		"config":               httpx.RawJSONOrEmptyObj(r.Config),
 		"isActive":             r.IsActive,
 		"isSystem":             r.OrganizationID == platform.SystemOrgID,
 		"rowVersion":           r.RowVersion,

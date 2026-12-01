@@ -124,7 +124,9 @@
         barcode,
         source,
         timestamp: Date.now(),
-      }).catch(() => {});
+      }).catch((err) => {
+        console.warn('[ERP Hardware Bridge] Could not forward scanned barcode:', err);
+      });
     }
   }
 

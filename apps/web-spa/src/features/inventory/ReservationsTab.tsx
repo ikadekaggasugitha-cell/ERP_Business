@@ -10,7 +10,7 @@ import {
   IssueReservationDialog,
   ReleaseReservationDialog,
   ReservationDetailDrawer,
-} from './InventoryDialogs';
+} from './ReservationDialogs';
 import type { ReservationRecord } from './types';
 
 export interface ReservationsTabProps {

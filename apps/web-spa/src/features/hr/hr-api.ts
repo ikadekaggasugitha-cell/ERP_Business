@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface HrListResult<T> {
   items: T[];
@@ -139,19 +140,8 @@ export const hrKeys = {
     ['hr', 'positions', orgId, page, size] as const,
 };
 
-function cleanOptional(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
-}
-
 export function buildHrQuery(params: Record<string, string | number | undefined>): URLSearchParams {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== '') {
-      sp.set(k, String(v));
-    }
-  }
-  return sp;
+  return buildSearchParams(params);
 }
 
 export function useEmployeesQuery(orgId: string | undefined, params: EmployeeListParams) {

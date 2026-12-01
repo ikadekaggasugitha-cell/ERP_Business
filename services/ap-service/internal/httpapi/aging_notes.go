@@ -14,7 +14,7 @@ import (
 
 // aging computes AP aging buckets (current, 1-30, 31-60, 61-90, 90+, totalOutstanding) via *big.Rat.
 func (s *Server) aging(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "ap:read")
 	if !ok {
 		return
 	}
@@ -81,18 +81,8 @@ func (s *Server) aging(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) debitNote(w http.ResponseWriter, r *http.Request) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err := httpx.RequirePermission(r, "ap:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "ap:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))

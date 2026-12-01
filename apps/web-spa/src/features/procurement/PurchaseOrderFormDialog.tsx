@@ -11,10 +11,10 @@ import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 import { MoneyInput } from '../../components/ui/MoneyInput';
 import { Select, type SelectOption } from '../../components/ui/Select';
-import { applyApiErrorsToForm } from '../../lib/api';
-import { formatCurrency, multiplyDecimals } from '../../lib/decimal';
+import { applyApiErrorsToForm } from '@/lib/api';
+import { formatCurrency, multiplyDecimals } from '@/lib/decimal';
+import { cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
 import { createPurchaseOrder, updatePurchaseOrder } from './api';
-import { showProcurementError } from './helpers';
 import {
   computeOrderTotalDecimal,
   purchaseOrderFormSchema,
@@ -51,7 +51,7 @@ export function PurchaseOrderFormDialog({
       poNo: '',
       vendorId: '',
       purchaseRequisitionId: '',
-      orderDate: new Date().toISOString().slice(0, 10),
+      orderDate: todayIso(),
       currencyCode: defaultCurrency,
       lines: [{ itemId: '', orderQty: '1.00', unitPrice: '0.00' }],
     },
@@ -85,7 +85,7 @@ export function PurchaseOrderFormDialog({
         poNo: `PO-${new Date().getFullYear()}-${String(Math.floor(100 + Math.random() * 900))}`,
         vendorId: '',
         purchaseRequisitionId: '',
-        orderDate: new Date().toISOString().slice(0, 10),
+        orderDate: todayIso(),
         currencyCode: defaultCurrency,
         lines: [{ itemId: '', orderQty: '1.00', unitPrice: '0.00' }],
       });
@@ -105,7 +105,7 @@ export function PurchaseOrderFormDialog({
       const payload = {
         poNo: vals.poNo,
         vendorId: vals.vendorId,
-        purchaseRequisitionId: vals.purchaseRequisitionId?.trim() || undefined,
+        purchaseRequisitionId: cleanOptional(vals.purchaseRequisitionId),
         orderDate: vals.orderDate,
         currencyCode: vals.currencyCode,
         totalAmount,
@@ -129,7 +129,7 @@ export function PurchaseOrderFormDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, poForm.setError) === 0) {
-        showProcurementError(err, 'Failed to save purchase order');
+        showApiError(err, 'Failed to save purchase order');
       }
     },
   });

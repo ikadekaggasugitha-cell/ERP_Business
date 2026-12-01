@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useMemo, useState } from 'react';
 import {
   Building2,
   CheckCircle2,
@@ -14,41 +12,31 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
-import { AppDialog } from '../../components/ui/AppDialog';
 import { Button } from '../../components/ui/Button';
-import { Combobox } from '../../components/ui/Combobox';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { FormField } from '../../components/ui/FormField';
-import { Input } from '../../components/ui/Input';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { applyApiErrorsToForm, extractApiFieldErrors } from '../../lib/api';
+import { extractApiFieldErrors } from '../../lib/api';
 import { formatDate } from '../../lib/decimal';
+import { indexById } from '../../lib/feature-utils';
 import { hasUserPermission } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
   buildOrgHierarchyTree,
-  createOrgTypeSchema,
-  orgFormSchema,
   useActivateOrgMutation,
-  useCreateOrgMutation,
-  useCreateOrgTypeMutation,
-  useDeleteOrgMutation,
   useOrganizationTypesQuery,
   useOrganizationsQuery,
   useOrgHierarchyQuery,
-  useUpdateOrgMutation,
-  type CreateOrgTypeValues,
-  type OrgFormValues,
   type OrgRecord,
   type OrgTreeNode,
   type OrgType,
 } from './admin-api';
+import { OrganizationDialogs } from './OrganizationDialogs';
 
 export function OrganizationsWorkspace() {
   const user = useAuthStore((s) => s.user);
@@ -84,34 +72,18 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
   const typesQuery = useOrganizationTypesQuery(orgId);
   const orgsQuery = useOrganizationsQuery(orgId, resourceMode, statusFilter, 1, 100);
   const hierarchyQuery = useOrgHierarchyQuery(orgId, resourceMode, selectedRootId);
-
-  const createTypeMutation = useCreateOrgTypeMutation();
-  const createOrgMutation = useCreateOrgMutation(resourceMode);
-  const updateOrgMutation = useUpdateOrgMutation(resourceMode);
   const activateOrgMutation = useActivateOrgMutation(resourceMode);
-  const deleteOrgMutation = useDeleteOrgMutation(resourceMode);
 
   const orgTypes = useMemo(() => typesQuery.data?.items ?? [], [typesQuery.data]);
   const orgList = useMemo(() => orgsQuery.data?.items ?? [], [orgsQuery.data]);
-  const hierarchyNodes = useMemo(
-    () => hierarchyQuery.data?.items ?? [],
-    [hierarchyQuery.data],
+  const hierarchyNodes = useMemo(() => hierarchyQuery.data?.items ?? [], [hierarchyQuery.data]);
+
+  const displayedNodes = useMemo(
+    () => (selectedRootId && hierarchyNodes.length > 0 ? hierarchyNodes : orgList),
+    [selectedRootId, hierarchyNodes, orgList],
   );
-
-  const displayedNodes = useMemo(() => {
-    if (selectedRootId && hierarchyNodes.length > 0) {
-      return hierarchyNodes;
-    }
-    return orgList;
-  }, [selectedRootId, hierarchyNodes, orgList]);
-
   const treeRoots = useMemo(() => buildOrgHierarchyTree(displayedNodes), [displayedNodes]);
-
-  const orgTypeMap = useMemo(() => {
-    const map = new Map<string, OrgType>();
-    for (const t of orgTypes) map.set(t.id, t);
-    return map;
-  }, [orgTypes]);
+  const orgTypeMap = useMemo(() => indexById(orgTypes), [orgTypes]);
 
   const activeCount = useMemo(
     () => orgList.filter((o) => o.status.toUpperCase() === 'ACTIVE').length,
@@ -122,66 +94,12 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
     [orgList],
   );
 
-  const orgForm = useForm<OrgFormValues>({
-    resolver: zodResolver(orgFormSchema),
-    defaultValues: {
-      code: '',
-      name: '',
-      organizationTypeId: '',
-      parentId: '',
-      effectiveFrom: new Date().toISOString().slice(0, 10),
-      effectiveTo: '',
-    },
-  });
-
-  const typeForm = useForm<CreateOrgTypeValues>({
-    resolver: zodResolver(createOrgTypeSchema),
-    defaultValues: {
-      code: '',
-      name: '',
-      levelHint: 1,
-    },
-  });
-
-  useEffect(() => {
-    if (!orgDialogOpen) return;
-    if (editingOrg) {
-      orgForm.reset({
-        code: editingOrg.code,
-        name: editingOrg.name,
-        organizationTypeId: editingOrg.organizationTypeId,
-        parentId: editingOrg.parentId ?? '',
-        effectiveFrom: editingOrg.effectiveFrom,
-        effectiveTo: editingOrg.effectiveTo ?? '',
-      });
-    } else {
-      orgForm.reset({
-        code: '',
-        name: '',
-        organizationTypeId: orgTypes[0]?.id ?? '',
-        parentId: '',
-        effectiveFrom: new Date().toISOString().slice(0, 10),
-        effectiveTo: '',
-      });
-    }
-  }, [editingOrg, orgDialogOpen, orgForm, orgTypes]);
-
-  useEffect(() => {
-    if (!typeDialogOpen) return;
-    typeForm.reset({ code: '', name: '', levelHint: 1 });
-  }, [typeDialogOpen, typeForm]);
-
-  const toggleCollapse = (id: string) => {
+  const toggleCollapse = (id: string) =>
     setCollapsedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   const expandAll = () => setCollapsedIds({});
-
   const collapseAll = () => {
     const next: Record<string, boolean> = {};
-    for (const node of displayedNodes) {
-      next[node.id] = true;
-    }
+    for (const node of displayedNodes) next[node.id] = true;
     setCollapsedIds(next);
   };
 
@@ -194,50 +112,6 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    try {
-      await deleteOrgMutation.mutateAsync({
-        id: deleteTarget.id,
-        rowVersion: deleteTarget.rowVersion,
-      });
-      toast.success(isId ? 'Organisasi dihapus.' : 'Organization deleted.');
-      setDeleteTarget(null);
-      if (selectedRootId === deleteTarget.id) setSelectedRootId(null);
-    } catch (err) {
-      toast.error(extractApiFieldErrors(err).message);
-    }
-  };
-
-  const handleSaveOrg = async (values: OrgFormValues) => {
-    try {
-      if (editingOrg) {
-        await updateOrgMutation.mutateAsync({
-          id: editingOrg.id,
-          rowVersion: editingOrg.rowVersion,
-          values,
-        });
-        toast.success(isId ? 'Organisasi diperbarui.' : 'Organization updated.');
-      } else {
-        await createOrgMutation.mutateAsync(values);
-        toast.success(isId ? 'Organisasi dibuat.' : 'Organization created.');
-      }
-      setOrgDialogOpen(false);
-    } catch (err) {
-      toast.error(applyApiErrorsToForm(err, orgForm.setError));
-    }
-  };
-
-  const handleSaveType = async (values: CreateOrgTypeValues) => {
-    try {
-      await createTypeMutation.mutateAsync(values);
-      toast.success(isId ? 'Tipe organisasi dibuat.' : 'Organization type created.');
-      setTypeDialogOpen(false);
-    } catch (err) {
-      toast.error(applyApiErrorsToForm(err, typeForm.setError));
-    }
-  };
-
   const typeColumns = useMemo<ColumnDef<OrgType>[]>(
     () => [
       {
@@ -245,10 +119,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
         header: 'Code',
         cell: (row) => <span className="font-mono text-xs font-semibold">{row.code}</span>,
       },
-      {
-        accessorKey: 'name',
-        header: 'Type Name',
-      },
+      { accessorKey: 'name', header: 'Type Name' },
       {
         accessorKey: 'levelHint',
         header: 'Level Hint',
@@ -346,11 +217,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => setDeleteTarget(node)}
-                >
+                <Button size="sm" variant="danger" onClick={() => setDeleteTarget(node)}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </>
@@ -359,7 +226,9 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
         </div>
 
         {hasChildren && !isCollapsed && (
-          <div className="space-y-1.5">{children.map((child) => renderTreeNode(child, depth + 1))}</div>
+          <div className="space-y-1.5">
+            {children.map((child) => renderTreeNode(child, depth + 1))}
+          </div>
         )}
       </div>
     );
@@ -520,212 +389,22 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
         </TabsContent>
       </Tabs>
 
-      {/* Organization Create / Edit Dialog */}
-      <AppDialog
-        open={orgDialogOpen}
-        onOpenChange={setOrgDialogOpen}
-        title={editingOrg ? `Edit ${editingOrg.code}` : 'New Organization / Unit'}
-        size="lg"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setOrgDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="org-unit-form"
-              disabled={createOrgMutation.isPending || updateOrgMutation.isPending}
-            >
-              {editingOrg ? 'Save Changes' : 'Create'}
-            </Button>
-          </div>
-        }
-      >
-        <form id="org-unit-form" onSubmit={orgForm.handleSubmit(handleSaveOrg)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField
-            label="Code"
-            htmlFor="org-code"
-            error={orgForm.formState.errors.code?.message}
-            required
-          >
-            <Input id="org-code" disabled={Boolean(editingOrg)} {...orgForm.register('code')} />
-          </FormField>
-
-          <FormField
-            label="Name"
-            htmlFor="org-name"
-            error={orgForm.formState.errors.name?.message}
-            required
-          >
-            <Input id="org-name" {...orgForm.register('name')} />
-          </FormField>
-
-          <FormField
-            label="Organization Type"
-            error={orgForm.formState.errors.organizationTypeId?.message}
-            required
-          >
-            <Controller
-              control={orgForm.control}
-              name="organizationTypeId"
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={orgTypes.map((t) => ({
-                    value: t.id,
-                    label: `${t.code} — ${t.name}`,
-                  }))}
-                  placeholder="Choose type..."
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField
-            label="Parent Unit (Optional)"
-            error={orgForm.formState.errors.parentId?.message}
-          >
-            <Controller
-              control={orgForm.control}
-              name="parentId"
-              render={({ field }) => (
-                <Combobox
-                  value={field.value ?? ''}
-                  onValueChange={field.onChange}
-                  allowClear
-                  disabled={Boolean(editingOrg)}
-                  options={orgList
-                    .filter((o) => o.id !== editingOrg?.id)
-                    .map((o) => ({ value: o.id, label: `${o.code} — ${o.name}` }))}
-                  placeholder="Top-level root (none)"
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField
-            label="Effective From"
-            htmlFor="org-eff-from"
-            error={orgForm.formState.errors.effectiveFrom?.message}
-          >
-            <Input id="org-eff-from" type="date" {...orgForm.register('effectiveFrom')} />
-          </FormField>
-
-          <FormField
-            label="Effective To (Optional)"
-            htmlFor="org-eff-to"
-            error={orgForm.formState.errors.effectiveTo?.message}
-          >
-            <Input id="org-eff-to" type="date" {...orgForm.register('effectiveTo')} />
-          </FormField>
-
-          {!editingOrg && (
-            <>
-              <div className="sm:col-span-2 border-t border-[var(--border-subtle)] pt-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  {isId ? 'Metadata Lokasi Fisik (Site / Place — Opsional)' : 'Physical Site / Place Metadata (Optional)'}
-                </p>
-              </div>
-              <FormField label={isId ? 'Alamat' : 'Address'} htmlFor="org-address">
-                <Input id="org-address" placeholder="Jl. Sudirman No. 1" {...orgForm.register('address')} />
-              </FormField>
-              <FormField label={isId ? 'Kota' : 'City'} htmlFor="org-city">
-                <Input id="org-city" placeholder="Jakarta Selatan" {...orgForm.register('city')} />
-              </FormField>
-              <FormField label={isId ? 'Provinsi' : 'Province'} htmlFor="org-province">
-                <Input id="org-province" placeholder="DKI Jakarta" {...orgForm.register('province')} />
-              </FormField>
-              <FormField label="PIC / Penanggung Jawab" htmlFor="org-pic-name">
-                <Input id="org-pic-name" placeholder="Nama PIC lokasi" {...orgForm.register('picName')} />
-              </FormField>
-              <FormField label={isId ? 'Telepon PIC' : 'PIC Phone'} htmlFor="org-pic-phone">
-                <Input id="org-pic-phone" placeholder="+62 812..." {...orgForm.register('picPhone')} />
-              </FormField>
-
-              <div className="sm:col-span-2 flex flex-col gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-muted)]/40 p-3 text-xs">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="h-4 w-4 rounded" {...orgForm.register('autoProvisionWarehouse')} />
-                  <span>
-                    {isId
-                      ? 'Otomatis buat Gudang (Warehouse) di Inventory untuk Site/Place/Cabang ini'
-                      : 'Auto-provision Inventory Warehouse for this Site/Place/Branch'}
-                  </span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" className="h-4 w-4 rounded" {...orgForm.register('autoProvisionCostCenter')} />
-                  <span>
-                    {isId
-                      ? 'Otomatis buat Cost Center di Dimension untuk Divisi/Proyek ini'
-                      : 'Auto-provision Dimension Cost Center for this Division/Project'}
-                  </span>
-                </label>
-              </div>
-            </>
-          )}
-        </form>
-      </AppDialog>
-
-      {/* Organization Type Create Dialog */}
-      <AppDialog
-        open={typeDialogOpen}
-        onOpenChange={setTypeDialogOpen}
-        title="New Organization Type"
-        size="md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setTypeDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="org-type-form" disabled={createTypeMutation.isPending}>
-              Create Type
-            </Button>
-          </div>
-        }
-      >
-        <form id="org-type-form" onSubmit={typeForm.handleSubmit(handleSaveType)} className="space-y-4">
-          <FormField label="Type Code" htmlFor="org-type-code" error={typeForm.formState.errors.code?.message} required>
-            <Input id="org-type-code" placeholder="BRANCH" {...typeForm.register('code')} />
-          </FormField>
-          <FormField label="Type Name" htmlFor="org-type-name" error={typeForm.formState.errors.name?.message} required>
-            <Input id="org-type-name" placeholder="Regional Branch" {...typeForm.register('name')} />
-          </FormField>
-          <FormField label="Hierarchy Level Hint" htmlFor="org-type-level">
-            <Input id="org-type-level" type="number" min={0} max={99} {...typeForm.register('levelHint', { valueAsNumber: true })} />
-          </FormField>
-        </form>
-      </AppDialog>
-
-      {/* Delete Confirmation */}
-      <AppDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDeleteTarget(null);
+      <OrganizationDialogs
+        isId={isId}
+        resourceMode={resourceMode}
+        orgTypes={orgTypes}
+        orgList={orgList}
+        orgDialogOpen={orgDialogOpen}
+        onOrgDialogOpenChange={setOrgDialogOpen}
+        editingOrg={editingOrg}
+        typeDialogOpen={typeDialogOpen}
+        onTypeDialogOpenChange={setTypeDialogOpen}
+        deleteTarget={deleteTarget}
+        onDeleteTargetChange={setDeleteTarget}
+        onDeletedOrg={(id) => {
+          if (selectedRootId === id) setSelectedRootId(null);
         }}
-        title="Delete Organization Unit"
-        description="Units with child descendants cannot be deleted (HTTP 409 HAS_CHILDREN)."
-        size="sm"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleConfirmDelete}
-              disabled={deleteOrgMutation.isPending}
-            >
-              Delete
-            </Button>
-          </div>
-        }
-      >
-        {deleteTarget && (
-          <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 text-sm font-mono">
-            {deleteTarget.code} — {deleteTarget.name}
-          </div>
-        )}
-      </AppDialog>
+      />
     </div>
   );
 }

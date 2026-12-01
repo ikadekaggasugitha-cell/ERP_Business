@@ -1,13 +1,5 @@
 import { z } from 'zod';
-import { Decimal } from '../../lib/decimal';
-
-const DECIMAL_STRING_REGEX = /^\d+(\.\d+)?$/;
-
-function isPositiveDecimal(value: string): boolean {
-  const trimmed = value.trim();
-  if (!DECIMAL_STRING_REGEX.test(trimmed)) return false;
-  return new Decimal(trimmed).isPositive();
-}
+import { isPositiveDecimal } from '@/lib/decimal';
 
 export const currencyFormSchema = z.object({
   code: z

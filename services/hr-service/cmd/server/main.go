@@ -30,18 +30,10 @@ func main() {
 
 	repo := repository.NewEmployeeRepository(db, piiKey)
 	brokers := httpx.SplitCSV(httpx.Getenv("KAFKA_BROKERS", "localhost:9092"))
-	var pub *eventbus.Publisher
 	var wg sync.WaitGroup
-	if len(brokers) > 0 {
-		pub = eventbus.NewPublisher(brokers)
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			eventbus.RunOutboxRelay(ctx, "hr-service", 300*time.Millisecond, func(c context.Context) (int, error) {
-				return repo.DrainAndPublish(c, 50, pub)
-			})
-		}()
-	}
+	pub := eventbus.StartOutboxRelay(ctx, &wg, "hr-service", brokers, 300*time.Millisecond, func(c context.Context, p *eventbus.Publisher) (int, error) {
+		return repo.DrainAndPublish(c, 50, p)
+	})
 
 	metrics := httpx.NewMetrics("hr-service")
 	router := httpapi.NewRouter(

@@ -1,4 +1,5 @@
 import { apiClient, unwrapListResponse } from '../../lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
 import type { ListEnvelope, PageMeta } from '../../types';
 import type {
   ConvertCurrencyInput,
@@ -41,13 +42,11 @@ export async function fetchCurrencies(params: {
   size: number;
   isActive?: string;
 }): Promise<PagedResult<CurrencyDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    isActive: params.isActive && params.isActive !== 'ALL' ? params.isActive : undefined,
   });
-  if (params.isActive && params.isActive !== 'ALL') {
-    query.set('isActive', params.isActive);
-  }
   const raw = await apiClient<ListEnvelope<CurrencyDto> | CurrencyDto[]>('/currencies', { query });
   return unwrapListResponse<CurrencyDto>(raw);
 }
@@ -58,7 +57,7 @@ export async function createCurrency(input: CreateCurrencyInput): Promise<Curren
     idempotencyKey: crypto.randomUUID(),
     body: JSON.stringify({
       code: input.code.trim().toUpperCase(),
-      numericCode: input.numericCode?.trim() || undefined,
+      numericCode: cleanOptional(input.numericCode),
       name: input.name.trim(),
       precision: input.precision,
       isActive: input.isActive,
@@ -75,8 +74,8 @@ export async function updateCurrency(
     method: 'PUT',
     ifMatch: String(rowVersion),
     body: JSON.stringify({
-      code: input.code?.trim().toUpperCase() || undefined,
-      numericCode: input.numericCode?.trim() || undefined,
+      code: cleanOptional(input.code)?.toUpperCase(),
+      numericCode: cleanOptional(input.numericCode),
       name: input.name.trim(),
       precision: input.precision,
       isActive: input.isActive,
@@ -95,10 +94,7 @@ export async function fetchExchangeRateTypes(params: {
   page: number;
   size: number;
 }): Promise<PagedResult<ExchangeRateTypeDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
-  });
+  const query = buildSearchParams({ page: params.page, size: params.size });
   const raw = await apiClient<ListEnvelope<ExchangeRateTypeDto> | ExchangeRateTypeDto[]>(
     '/exchange-rate-types',
     { query },
@@ -127,22 +123,14 @@ export async function fetchExchangeRates(params: {
   type?: string;
   onDate?: string;
 }): Promise<PagedResult<ExchangeRateDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    from: params.from && params.from !== 'ALL' ? params.from : undefined,
+    to: params.to && params.to !== 'ALL' ? params.to : undefined,
+    type: params.type && params.type !== 'ALL' ? params.type : undefined,
+    onDate: cleanOptional(params.onDate),
   });
-  if (params.from && params.from !== 'ALL') {
-    query.set('from', params.from);
-  }
-  if (params.to && params.to !== 'ALL') {
-    query.set('to', params.to);
-  }
-  if (params.type && params.type !== 'ALL') {
-    query.set('type', params.type);
-  }
-  if (params.onDate?.trim()) {
-    query.set('onDate', params.onDate.trim());
-  }
   const raw = await apiClient<ListEnvelope<ExchangeRateDto> | ExchangeRateDto[]>(
     '/exchange-rates',
     { query },
@@ -162,7 +150,7 @@ export async function createExchangeRate(
       rateTypeId: input.rateTypeId.trim(),
       rate: input.rate.trim(),
       validFrom: input.validFrom,
-      validTo: input.validTo?.trim() || undefined,
+      validTo: cleanOptional(input.validTo),
     }),
   });
 }
@@ -177,7 +165,7 @@ export async function updateExchangeRate(
     ifMatch: String(rowVersion),
     body: JSON.stringify({
       rate: input.rate.trim(),
-      validTo: input.validTo?.trim() || undefined,
+      validTo: cleanOptional(input.validTo),
     }),
   });
 }
@@ -197,11 +185,11 @@ export async function convertCurrency(
     body: JSON.stringify({
       fromCurrency: input.fromCurrency.trim().toUpperCase(),
       toCurrency: input.toCurrency.trim().toUpperCase(),
-      rateTypeCode: input.rateTypeCode?.trim().toUpperCase() || undefined,
-      rateTypeId: input.rateTypeId?.trim() || undefined,
+      rateTypeCode: cleanOptional(input.rateTypeCode)?.toUpperCase(),
+      rateTypeId: cleanOptional(input.rateTypeId),
       amount: input.amount.trim(),
-      onDate: input.onDate?.trim() || undefined,
-      anchor: input.anchor?.trim().toUpperCase() || undefined,
+      onDate: cleanOptional(input.onDate),
+      anchor: cleanOptional(input.anchor)?.toUpperCase(),
     }),
   });
 }

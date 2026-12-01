@@ -188,19 +188,19 @@ func (s *Server) workOrderVariance(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"workOrderId":       wo.ID.String(),
-		"woNo":              wo.WoNo,
-		"status":            wo.Status,
-		"productItemId":     wo.ProductItemID.String(),
-		"plannedQty":        fmtRat(planned, 4),
-		"producedQty":       fmtRat(produced, 4),
-		"scrapQty":          fmtRat(scrap, 4),
-		"yieldPct":          fmtRat(yieldPct, 2),
-		"scrapPct":          fmtRat(scrapPct, 2),
-		"standardUnitCost":  fmtRat(stdUnitCost, 4),
-		"plannedCost":       fmtRat(plannedCost, 4),
-		"producedCost":      fmtRat(producedCost, 4),
-		"costVariance":      fmtRat(scrapCostVariance, 4),
+		"workOrderId":      wo.ID.String(),
+		"woNo":             wo.WoNo,
+		"status":           wo.Status,
+		"productItemId":    wo.ProductItemID.String(),
+		"plannedQty":       fmtRat(planned, 4),
+		"producedQty":      fmtRat(produced, 4),
+		"scrapQty":         fmtRat(scrap, 4),
+		"yieldPct":         fmtRat(yieldPct, 2),
+		"scrapPct":         fmtRat(scrapPct, 2),
+		"standardUnitCost": fmtRat(stdUnitCost, 4),
+		"plannedCost":      fmtRat(plannedCost, 4),
+		"producedCost":     fmtRat(producedCost, 4),
+		"costVariance":     fmtRat(scrapCostVariance, 4),
 	})
 }
 

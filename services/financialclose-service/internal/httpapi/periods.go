@@ -11,7 +11,7 @@ import (
 )
 
 func (s *Server) listPeriodStatuses(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "financialclose:read")
 	if !ok {
 		return
 	}
@@ -29,7 +29,7 @@ func (s *Server) listPeriodStatuses(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) upsertPeriodStatus(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -63,7 +63,7 @@ func (s *Server) upsertPeriodStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listReopenings(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "financialclose:read")
 	if !ok {
 		return
 	}
@@ -81,7 +81,7 @@ func (s *Server) listReopenings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) requestReopening(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -111,7 +111,7 @@ func (s *Server) requestReopening(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) approveReopening(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -125,7 +125,7 @@ func (s *Server) approveReopening(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	idemKey, reqHash, release, done := beginIdemOptional(w, r, s.idem, scope, nil)
+	idemKey, reqHash, release, done := httpx.BeginIdempotentOptional(w, r, s.idem, scope, nil)
 	if done {
 		return
 	}

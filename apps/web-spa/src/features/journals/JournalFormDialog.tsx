@@ -2,20 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { AlertCircle, CheckCircle2, Plus, Scale, Trash2 } from 'lucide-react';
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { AlertCircle, CheckCircle2, Scale } from 'lucide-react';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AppDialog } from '../../components/ui/AppDialog';
 import { Button } from '../../components/ui/Button';
-import { Combobox, type ComboboxOption } from '../../components/ui/Combobox';
-import { FormField } from '../../components/ui/FormField';
-import { Input } from '../../components/ui/Input';
-import { MoneyInput } from '../../components/ui/MoneyInput';
-import { Select, type SelectOption } from '../../components/ui/Select';
-import { ApiClientError, apiClient, applyApiErrorsToForm, unwrapListResponse } from '../../lib/api';
-import { formatCurrency } from '../../lib/decimal';
+import type { ComboboxOption } from '../../components/ui/Combobox';
+import type { SelectOption } from '../../components/ui/Select';
+import { apiClient, applyApiErrorsToForm, unwrapListResponse } from '../../lib/api';
+import { formatCurrency } from '@/lib/decimal';
+import { buildSearchParams, cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
 import { useUiStore } from '../../store/ui-store';
 import type { ListEnvelope } from '../../types';
+import { JournalHeaderFields } from './JournalHeaderFields';
+import { JournalLinesEditor } from './JournalLinesEditor';
 import {
   computeFunctionalAmount,
   computeJournalTotals,
@@ -34,10 +34,6 @@ export interface JournalFormDialogProps {
   onOpenChange: (open: boolean) => void;
   editingEntry?: JournalEntryDto | null;
   onSaved?: (entry: JournalEntryDto) => void;
-}
-
-function getTodayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function createEmptyLines(): JournalFormValues['lines'] {
@@ -88,7 +84,7 @@ export function JournalFormDialog({
     queryFn: async () => {
       const res = await apiClient<ListEnvelope<CurrencyLookupDto> | CurrencyLookupDto[]>(
         '/currencies',
-        { query: new URLSearchParams({ isActive: 'true', page: '1', size: '100' }) }
+        { query: buildSearchParams({ isActive: true, page: 1, size: 100 }) }
       );
       return unwrapListResponse(res).items;
     },
@@ -167,7 +163,7 @@ export function JournalFormDialog({
       financialOrganizationId: '',
       ledgerId: '',
       fiscalPeriodId: '',
-      postingDate: getTodayIsoDate(),
+      postingDate: todayIso(),
       journalSource: 'Manual',
       currencyCode: 'IDR',
       exchangeRate: '1.0000',
@@ -227,7 +223,7 @@ export function JournalFormDialog({
         financialOrganizationId: firstLedger?.financialOrganizationId ?? '',
         ledgerId: firstLedger?.id ?? '',
         fiscalPeriodId: preferredPeriod?.id ?? '',
-        postingDate: getTodayIsoDate(),
+        postingDate: todayIso(),
         journalSource: 'Manual',
         currencyCode: firstLedger?.currencyCode ?? currencies[0]?.code ?? 'IDR',
         exchangeRate: '1.0000',
@@ -280,7 +276,7 @@ export function JournalFormDialog({
           line.creditAmount,
           values.exchangeRate
         ),
-        description: line.description?.trim() || undefined,
+        description: cleanOptional(line.description),
       }));
 
       if (editingEntry) {
@@ -290,7 +286,7 @@ export function JournalFormDialog({
           body: JSON.stringify({
             currencyCode: values.currencyCode,
             exchangeRate: values.exchangeRate,
-            sourceDocumentRef: values.sourceDocumentRef?.trim() || undefined,
+            sourceDocumentRef: cleanOptional(values.sourceDocumentRef),
             lines: formattedLines,
           }),
         });
@@ -308,7 +304,7 @@ export function JournalFormDialog({
           journalSource: values.journalSource || 'Manual',
           currencyCode: values.currencyCode,
           exchangeRate: values.exchangeRate,
-          sourceDocumentRef: values.sourceDocumentRef?.trim() || undefined,
+          sourceDocumentRef: cleanOptional(values.sourceDocumentRef),
           lines: formattedLines,
         }),
       });
@@ -332,20 +328,14 @@ export function JournalFormDialog({
     },
     onError: (err) => {
       const applied = applyApiErrorsToForm(err, setError);
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : isId
-              ? 'Gagal menyimpan entri jurnal.'
-              : 'Failed to save journal entry.';
+      const fallback = isId ? 'Gagal menyimpan entri jurnal.' : 'Failed to save journal entry.';
+      const msg = err instanceof Error && err.message ? err.message : fallback;
       setSubmitError(
         applied > 0
           ? `${msg} (${isId ? 'Periksa kolom yang ditandai' : 'Check highlighted fields'})`
           : msg
       );
-      toast.error(msg);
+      showApiError(err, fallback);
     },
   });
 
@@ -484,318 +474,36 @@ export function JournalFormDialog({
           </div>
         ) : null}
 
-        {/* Header Fields */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <FormField
-            label={isId ? 'Nomor Jurnal' : 'Journal No'}
-            htmlFor="journal-no"
-            required
-            error={formState.errors.journalNo?.message}
-          >
-            <Input
-              id="journal-no"
-              disabled={isEditing}
-              error={Boolean(formState.errors.journalNo)}
-              {...register('journalNo')}
-            />
-          </FormField>
+        <JournalHeaderFields
+          control={control}
+          register={register}
+          errors={formState.errors}
+          isEditing={isEditing}
+          isId={isId}
+          ledgerOptions={ledgerOptions}
+          periodOptions={periodOptions}
+          currencyOptions={currencyOptions}
+          onLedgerSelect={handleLedgerSelect}
+        />
 
-          <FormField
-            label={isId ? 'Buku Besar (Ledger)' : 'Ledger'}
-            htmlFor="journal-ledger"
-            required
-            error={formState.errors.ledgerId?.message || formState.errors.financialOrganizationId?.message}
-          >
-            <Controller
-              control={control}
-              name="ledgerId"
-              render={({ field }) => (
-                <Combobox
-                  id="journal-ledger"
-                  value={field.value}
-                  onValueChange={handleLedgerSelect}
-                  options={ledgerOptions}
-                  disabled={isEditing}
-                  error={Boolean(formState.errors.ledgerId)}
-                  placeholder={isId ? 'Pilih Ledger...' : 'Select Ledger...'}
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField
-            label={isId ? 'Periode Fiskal' : 'Fiscal Period'}
-            htmlFor="journal-period"
-            required
-            error={formState.errors.fiscalPeriodId?.message}
-          >
-            <Controller
-              control={control}
-              name="fiscalPeriodId"
-              render={({ field }) => (
-                <Combobox
-                  id="journal-period"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={periodOptions}
-                  disabled={isEditing}
-                  error={Boolean(formState.errors.fiscalPeriodId)}
-                  placeholder={isId ? 'Pilih Periode...' : 'Select Period...'}
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField
-            label={isId ? 'Tanggal Posting' : 'Posting Date'}
-            htmlFor="journal-posting-date"
-            required
-            error={formState.errors.postingDate?.message}
-          >
-            <Input
-              id="journal-posting-date"
-              type="date"
-              disabled={isEditing}
-              error={Boolean(formState.errors.postingDate)}
-              {...register('postingDate')}
-            />
-          </FormField>
-
-          <FormField
-            label={isId ? 'Mata Uang' : 'Currency'}
-            htmlFor="journal-currency"
-            required
-            error={formState.errors.currencyCode?.message}
-          >
-            <Controller
-              control={control}
-              name="currencyCode"
-              render={({ field }) => (
-                <Select
-                  id="journal-currency"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={currencyOptions}
-                  error={Boolean(formState.errors.currencyCode)}
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField
-            label={isId ? 'Kurs Valas' : 'Exchange Rate'}
-            htmlFor="journal-exchange-rate"
-            required
-            error={formState.errors.exchangeRate?.message}
-          >
-            <Input
-              id="journal-exchange-rate"
-              numeric
-              error={Boolean(formState.errors.exchangeRate)}
-              {...register('exchangeRate')}
-            />
-          </FormField>
-        </div>
-
-        <FormField
-          label={isId ? 'Referensi Dokumen Sumber / Keterangan' : 'Source Document Ref / Memo'}
-          htmlFor="journal-source-ref"
-          error={formState.errors.sourceDocumentRef?.message}
-        >
-          <Input
-            id="journal-source-ref"
-            placeholder={isId ? 'contoh: INV-2026-001 atau Penyesuaian Akrual' : 'e.g. INV-2026-001 or Monthly Accrual'}
-            {...register('sourceDocumentRef')}
-          />
-        </FormField>
-
-        {/* Dynamic Journal Lines Grid */}
-        <section className="space-y-3 rounded-xl border border-border bg-surface-alt/70 p-3.5 dark:bg-slate-800/40">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                {isId ? 'Baris Entri Jurnal' : 'Journal Entry Lines'}
-              </h3>
-              <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
-                {fields.length} {isId ? 'Baris' : 'Lines'}
-              </span>
-              {accountsQuery.isSuccess && postableAccounts.length === 0 ? (
-                <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                  {isId
-                    ? 'Tidak ada akun dengan allowPosting=true ditemukan di Bagan Akun.'
-                    : 'No postable accounts (allowPosting=true) found in Chart of Accounts.'}
-                </p>
-              ) : null}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
-              onClick={() =>
-                append({ accountId: '', debitAmount: '0.00', creditAmount: '0.00', description: '' })
-              }
-            >
-              {isId ? 'Tambah Baris' : 'Add Line'}
-            </Button>
-          </div>
-
-          {linesRootError ? (
-            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-              {linesRootError}
-            </p>
-          ) : null}
-
-          <div className="space-y-2">
-            {fields.map((fieldItem, index) => {
-              const lineErrors = formState.errors.lines?.[index];
-              const lineVal = watchedLines?.[index];
-              const lineFunctional = computeFunctionalAmount(
-                lineVal?.debitAmount || '0',
-                lineVal?.creditAmount || '0',
-                watchedExchangeRate
-              );
-              return (
-                <div
-                  key={fieldItem.id}
-                  className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-3 shadow-2xs sm:grid-cols-12 sm:items-start"
-                >
-                  <div className="sm:col-span-4">
-                    <FormField
-                      label={index === 0 ? (isId ? 'Akun GL' : 'GL Account') : undefined}
-                      htmlFor={`journal-line-account-${index}`}
-                      error={lineErrors?.accountId?.message}
-                    >
-                      <Controller
-                        control={control}
-                        name={`lines.${index}.accountId`}
-                        render={({ field }) => (
-                          <Combobox
-                            id={`journal-line-account-${index}`}
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            options={accountOptions}
-                            error={Boolean(lineErrors?.accountId)}
-                            placeholder={isId ? `Akun Baris #${index + 1}` : `Account #${index + 1}`}
-                          />
-                        )}
-                      />
-                    </FormField>
-                  </div>
-
-                  <div className="sm:col-span-3">
-                    <FormField
-                      label={index === 0 ? (isId ? 'Debit' : 'Debit') : undefined}
-                      error={lineErrors?.debitAmount?.message}
-                    >
-                      <Controller
-                        control={control}
-                        name={`lines.${index}.debitAmount`}
-                        render={({ field }) => (
-                          <MoneyInput
-                            aria-label={`${isId ? 'Debit Baris' : 'Line Debit'} ${index + 1}`}
-                            currency={watchedCurrency}
-                            precision={activeCurrencyPrecision}
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            error={Boolean(lineErrors?.debitAmount)}
-                          />
-                        )}
-                      />
-                    </FormField>
-                  </div>
-
-                  <div className="sm:col-span-3">
-                    <FormField
-                      label={index === 0 ? (isId ? 'Kredit' : 'Credit') : undefined}
-                      error={lineErrors?.creditAmount?.message}
-                    >
-                      <Controller
-                        control={control}
-                        name={`lines.${index}.creditAmount`}
-                        render={({ field }) => (
-                          <MoneyInput
-                            aria-label={`${isId ? 'Kredit Baris' : 'Line Credit'} ${index + 1}`}
-                            currency={watchedCurrency}
-                            precision={activeCurrencyPrecision}
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            error={Boolean(lineErrors?.creditAmount)}
-                          />
-                        )}
-                      />
-                    </FormField>
-                  </div>
-
-                  <div className="flex items-end gap-1.5 sm:col-span-2">
-                    <div className="flex-1 min-w-0">
-                      <FormField label={index === 0 ? (isId ? 'Catatan' : 'Memo') : undefined}>
-                        <Input
-                          aria-label={`${isId ? 'Catatan Baris' : 'Line Memo'} ${index + 1}`}
-                          placeholder={isId ? 'Opsional' : 'Optional'}
-                          {...register(`lines.${index}.description`)}
-                        />
-                      </FormField>
-                      <p className="mt-1 text-right font-mono text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                        ≈ {formatCurrency(lineFunctional, 'IDR', locale)}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={fields.length <= 2}
-                      aria-label={`${isId ? 'Hapus baris' : 'Remove line'} ${index + 1}`}
-                      onClick={() => remove(index)}
-                      className="text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Full-width Fixed-Point Validation Banner */}
-        <div
-          role="status"
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
-            totals.canSubmit
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200'
-              : totals.isPositive
-                ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-200'
-                : 'border-border bg-surface-alt text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {totals.canSubmit ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle
-                className={`h-4 w-4 shrink-0 ${totals.isPositive ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`}
-                aria-hidden="true"
-              />
-            )}
-            <span className="font-medium">
-              {totals.canSubmit
-                ? isId
-                  ? 'Validasi keseimbangan lolos: Total Debit = Total Kredit (selisih 0,00).'
-                  : 'Balance check passed: Total Debit = Total Credit (difference 0.00).'
-                : totals.isPositive
-                  ? isId
-                    ? `Entri belum seimbang (Selisih ${formatCurrency(totals.difference, watchedCurrency, locale)}).`
-                    : `Entry out of balance (Diff ${formatCurrency(totals.difference, watchedCurrency, locale)}).`
-                  : isId
-                    ? 'Lengkapi nominal debit dan kredit yang seimbang pada minimal 2 baris.'
-                    : 'Enter balanced debit and credit amounts across at least 2 lines.'}
-            </span>
-          </div>
-          <span className="font-mono text-[11px] font-semibold">
-            {totals.canSubmit ? 'Fixed-Point Verified' : 'ADR-014 Decimal'}
-          </span>
-        </div>
+        <JournalLinesEditor
+          control={control}
+          register={register}
+          errors={formState.errors}
+          fields={fields}
+          append={append}
+          remove={remove}
+          watchedLines={watchedLines}
+          watchedCurrency={watchedCurrency}
+          watchedExchangeRate={watchedExchangeRate}
+          activeCurrencyPrecision={activeCurrencyPrecision}
+          accountOptions={accountOptions}
+          showNoPostableAccountsWarning={accountsQuery.isSuccess && postableAccounts.length === 0}
+          linesRootError={linesRootError}
+          totals={totals}
+          locale={locale}
+          isId={isId}
+        />
       </form>
     </AppDialog>
   );

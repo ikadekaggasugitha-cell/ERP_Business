@@ -31,42 +31,20 @@ func main() {
 	repo := repository.NewBudgetRepository(db)
 
 	var wg sync.WaitGroup
-	var pub *eventbus.Publisher
+	pub := eventbus.StartOutboxRelay(ctx, &wg, "budget-service", brokers, 300*time.Millisecond, func(c context.Context, p *eventbus.Publisher) (int, error) {
+		return repo.DrainAndPublish(c, 50, p)
+	})
 	var cons *consumer.Consumer
 	if len(brokers) > 0 {
-		pub = eventbus.NewPublisher(brokers)
 		cons = consumer.New(repo, brokers)
-		wg.Add(2)
-		go func() {
-			defer wg.Done()
-			eventbus.RunOutboxRelay(ctx, "budget-service", 300*time.Millisecond, func(c context.Context) (int, error) {
-				return repo.DrainAndPublish(c, 50, pub)
-			})
-		}()
-		go func() {
-			defer wg.Done()
-			if err := cons.Run(ctx); err != nil {
-				log.Printf("[budget-consumer] stopped: %v", err)
-			}
-		}()
+		eventbus.StartConsumer(ctx, &wg, "[budget-consumer]", cons.Run)
 	}
 
-	metrics := httpx.NewMetrics("budget-service")
 	mux := http.NewServeMux()
 	httpapi.NewServer(repo).Register(mux)
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		c, cc := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cc()
-		if err := db.Ping(c); err != nil {
-			http.Error(w, "db down", http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = w.Write([]byte("ok"))
-	})
-	mux.HandleFunc("GET /readyz", httpx.ReadinessHandler("budget-service", db.Ping, func(c context.Context) error {
+	metrics := httpx.RegisterOpsRoutes(mux, "budget-service", db.Ping, func(c context.Context) error {
 		return eventbus.CheckBrokers(c, brokers)
-	}))
-	mux.HandleFunc("GET /metrics", metrics.Handler())
+	})
 
 	httpx.ServeHTTP(ctx, cancel, "budget-service", addr, metrics.Wrap(httpx.Middleware(mux)), &wg, func() {
 		if cons != nil {

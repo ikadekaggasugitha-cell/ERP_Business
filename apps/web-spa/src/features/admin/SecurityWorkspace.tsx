@@ -1,41 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useMemo, useState } from 'react';
 import { KeyRound, Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
-import { AppDialog } from '../../components/ui/AppDialog';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Switch } from '../../components/ui/Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { applyApiErrorsToForm, extractApiFieldErrors } from '../../lib/api';
+import { extractApiFieldErrors } from '../../lib/api';
 import { hasUserPermission } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
-  permissionFormSchema,
-  roleFormSchema,
-  useCreatePermissionMutation,
-  useCreateRoleMutation,
   useDeleteRoleMutation,
   useGrantRolePermissionMutation,
   usePermissionsQuery,
   useRevokeRolePermissionMutation,
   useRolePermissionsQuery,
   useRolesQuery,
-  useUpdateRoleMutation,
-  type PermissionFormValues,
-  type RoleFormValues,
   type SecurityPermission,
   type SecurityRole,
 } from './admin-api';
+import { SecurityDialogs } from './SecurityDialogs';
 
 export function SecurityWorkspace() {
   const user = useAuthStore((s) => s.user);
@@ -68,10 +58,7 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
   const rolesQuery = useRolesQuery(orgId, 1, 100);
   const permissionsQuery = usePermissionsQuery(orgId, moduleFilter);
   const roles = useMemo(() => rolesQuery.data?.items ?? [], [rolesQuery.data]);
-  const permissions = useMemo(
-    () => permissionsQuery.data?.items ?? [],
-    [permissionsQuery.data],
-  );
+  const permissions = useMemo(() => permissionsQuery.data?.items ?? [], [permissionsQuery.data]);
 
   const effectiveRoleId = useMemo(() => {
     if (selectedRoleId && roles.some((r) => r.id === selectedRoleId)) {
@@ -89,39 +76,9 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
   const grantedPerms = useMemo(() => rolePermsQuery.data ?? [], [rolePermsQuery.data]);
   const grantedSet = useMemo(() => new Set(grantedPerms.map((p) => p.id)), [grantedPerms]);
 
-  const createRole = useCreateRoleMutation();
-  const updateRole = useUpdateRoleMutation();
   const deleteRole = useDeleteRoleMutation();
-  const createPerm = useCreatePermissionMutation();
   const grantPerm = useGrantRolePermissionMutation(effectiveRoleId ?? '');
   const revokePerm = useRevokeRolePermissionMutation(effectiveRoleId ?? '');
-
-  const roleForm = useForm<RoleFormValues>({
-    resolver: zodResolver(roleFormSchema),
-    defaultValues: { code: '', name: '' },
-  });
-
-  const permForm = useForm<PermissionFormValues>({
-    resolver: zodResolver(permissionFormSchema),
-    defaultValues: { code: '', module: '', action: '' },
-  });
-
-  useEffect(() => {
-    if (!roleDialogOpen) return;
-    if (editingRole) {
-      roleForm.reset({
-        code: editingRole.code,
-        name: editingRole.name,
-      });
-    } else {
-      roleForm.reset({ code: '', name: '' });
-    }
-  }, [editingRole, roleDialogOpen, roleForm]);
-
-  useEffect(() => {
-    if (!permDialogOpen) return;
-    permForm.reset({ code: '', module: '', action: '' });
-  }, [permDialogOpen, permForm]);
 
   const permissionsByModule = useMemo(() => {
     const groups = new Map<string, SecurityPermission[]>();
@@ -149,42 +106,12 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
     }
   };
 
-  const handleSaveRole = async (values: RoleFormValues) => {
-    try {
-      if (editingRole) {
-        await updateRole.mutateAsync({
-          id: editingRole.id,
-          rowVersion: editingRole.rowVersion,
-          values,
-        });
-        toast.success('Role updated.');
-      } else {
-        const created = await createRole.mutateAsync(values);
-        setSelectedRoleId(created.id);
-        toast.success('Role created.');
-      }
-      setRoleDialogOpen(false);
-    } catch (err) {
-      toast.error(applyApiErrorsToForm(err, roleForm.setError));
-    }
-  };
-
   const handleDeleteRole = async (role: SecurityRole) => {
     try {
       await deleteRole.mutateAsync({ id: role.id, rowVersion: role.rowVersion });
       toast.success('Role deleted.');
     } catch (err) {
       toast.error(extractApiFieldErrors(err).message);
-    }
-  };
-
-  const handleSavePerm = async (values: PermissionFormValues) => {
-    try {
-      await createPerm.mutateAsync(values);
-      toast.success('Permission created.');
-      setPermDialogOpen(false);
-    } catch (err) {
-      toast.error(applyApiErrorsToForm(err, permForm.setError));
     }
   };
 
@@ -286,7 +213,6 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
             />
           ) : (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Role Selector Sidebar */}
               <div className="space-y-2 lg:col-span-4">
                 {roles.map((role) => {
                   const selected = role.id === effectiveRoleId;
@@ -351,7 +277,6 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
                 })}
               </div>
 
-              {/* Permission Toggle Matrix */}
               <div className="space-y-4 lg:col-span-8">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -456,102 +381,14 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
         </TabsContent>
       </Tabs>
 
-      {/* Role Create / Edit Dialog */}
-      <AppDialog
-        open={roleDialogOpen}
-        onOpenChange={setRoleDialogOpen}
-        title={editingRole ? `Edit Role: ${editingRole.code}` : 'New Security Role'}
-        size="md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setRoleDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="security-role-form"
-              disabled={createRole.isPending || updateRole.isPending}
-            >
-              {editingRole ? 'Save Role' : 'Create Role'}
-            </Button>
-          </div>
-        }
-      >
-        <form id="security-role-form" onSubmit={roleForm.handleSubmit(handleSaveRole)} className="space-y-4">
-          <FormField
-            label="Role Code"
-            htmlFor="sec-role-code"
-            error={roleForm.formState.errors.code?.message}
-            required
-          >
-            <Input
-              id="sec-role-code"
-              disabled={Boolean(editingRole)}
-              placeholder="PAYROLL_MANAGER"
-              {...roleForm.register('code')}
-            />
-          </FormField>
-          <FormField
-            label="Role Name"
-            htmlFor="sec-role-name"
-            error={roleForm.formState.errors.name?.message}
-            required
-          >
-            <Input
-              id="sec-role-name"
-              placeholder="Payroll Manager"
-              {...roleForm.register('name')}
-            />
-          </FormField>
-        </form>
-      </AppDialog>
-
-      {/* Permission Create Dialog */}
-      <AppDialog
-        open={permDialogOpen}
-        onOpenChange={setPermDialogOpen}
-        title="New Permission Definition"
-        size="md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setPermDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="security-perm-form" disabled={createPerm.isPending}>
-              Create Permission
-            </Button>
-          </div>
-        }
-      >
-        <form id="security-perm-form" onSubmit={permForm.handleSubmit(handleSavePerm)} className="space-y-4">
-          <FormField
-            label="Permission Code"
-            htmlFor="sec-perm-code"
-            error={permForm.formState.errors.code?.message}
-            required
-          >
-            <Input id="sec-perm-code" placeholder="payroll:write" {...permForm.register('code')} />
-          </FormField>
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              label="Module"
-              htmlFor="sec-perm-module"
-              error={permForm.formState.errors.module?.message}
-              required
-            >
-              <Input id="sec-perm-module" placeholder="payroll" {...permForm.register('module')} />
-            </FormField>
-            <FormField
-              label="Action"
-              htmlFor="sec-perm-action"
-              error={permForm.formState.errors.action?.message}
-              required
-            >
-              <Input id="sec-perm-action" placeholder="write" {...permForm.register('action')} />
-            </FormField>
-          </div>
-        </form>
-      </AppDialog>
+      <SecurityDialogs
+        roleDialogOpen={roleDialogOpen}
+        onRoleDialogOpenChange={setRoleDialogOpen}
+        editingRole={editingRole}
+        onRoleCreated={setSelectedRoleId}
+        permDialogOpen={permDialogOpen}
+        onPermDialogOpenChange={setPermDialogOpen}
+      />
     </div>
   );
 }

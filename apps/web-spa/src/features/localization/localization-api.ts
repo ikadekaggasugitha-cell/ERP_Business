@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClient, unwrapListResponse } from '../../lib/api';
-import type { ListEnvelope, PageMeta } from '../../types';
+import { apiClient, unwrapListResponse } from '@/lib/api';
+import { buildSearchParams } from '@/lib/feature-utils';
+import type { ListEnvelope, PageMeta } from '@/types';
 
 export interface LanguageDto {
   id: string;
@@ -48,9 +49,13 @@ export function useTranslationsQuery(orgId?: string, languageCode?: string) {
   return useQuery<{ items: TranslationDto[]; page: PageMeta }>({
     queryKey: ['localization-translations', orgId, languageCode ?? 'ALL'],
     queryFn: async () => {
-      const sp = new URLSearchParams({ page: '1', size: '100' });
-      if (languageCode && languageCode !== 'ALL') sp.set('languageCode', languageCode);
-      const raw = await apiClient<ListEnvelope<TranslationDto> | TranslationDto[]>('/translations', { query: sp });
+      const raw = await apiClient<ListEnvelope<TranslationDto> | TranslationDto[]>('/translations', {
+        query: buildSearchParams({
+          page: 1,
+          size: 100,
+          languageCode: languageCode && languageCode !== 'ALL' ? languageCode : undefined,
+        }),
+      });
       return unwrapListResponse<TranslationDto>(raw);
     },
     enabled: Boolean(orgId),

@@ -10,9 +10,9 @@ import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 import { MoneyInput } from '../../components/ui/MoneyInput';
 import { Select, type SelectOption } from '../../components/ui/Select';
-import { applyApiErrorsToForm } from '../../lib/api';
+import { applyApiErrorsToForm } from '@/lib/api';
+import { cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
 import { createStockMovement } from './api';
-import { showInventoryError } from './helpers';
 import { stockMovementFormSchema, type StockMovementFormValues } from './schemas';
 
 export interface StockMovementDialogProps {
@@ -38,7 +38,7 @@ export function StockMovementDialog({
     resolver: zodResolver(stockMovementFormSchema),
     defaultValues: {
       mode: 'Receipt',
-      movementDate: new Date().toISOString().slice(0, 10),
+      movementDate: todayIso(),
       warehouseId: '',
       destinationWarehouseId: '',
       itemId: '',
@@ -52,7 +52,7 @@ export function StockMovementDialog({
     if (!open) return;
     movementForm.reset({
       mode: 'Receipt',
-      movementDate: new Date().toISOString().slice(0, 10),
+      movementDate: todayIso(),
       warehouseId: defaultWarehouseId,
       destinationWarehouseId: '',
       itemId: '',
@@ -66,9 +66,9 @@ export function StockMovementDialog({
 
   const createMovementMutation = useMutation({
     mutationFn: async (vals: StockMovementFormValues) => {
-      const movementDate = vals.movementDate?.trim() || undefined;
-      const sourceDocumentRef = vals.sourceDocumentRef?.trim() || undefined;
-      const unitCost = vals.unitCost?.trim() || undefined;
+      const movementDate = cleanOptional(vals.movementDate);
+      const sourceDocumentRef = cleanOptional(vals.sourceDocumentRef);
+      const unitCost = cleanOptional(vals.unitCost);
 
       if (vals.mode === 'Transfer') {
         const transferRef = sourceDocumentRef || `TRF-${Date.now()}`;
@@ -116,7 +116,7 @@ export function StockMovementDialog({
     },
     onError: (err) => {
       if (applyApiErrorsToForm(err, movementForm.setError) === 0) {
-        showInventoryError(err, 'Failed to record stock movement');
+        showApiError(err, 'Failed to record stock movement');
       }
     },
   });

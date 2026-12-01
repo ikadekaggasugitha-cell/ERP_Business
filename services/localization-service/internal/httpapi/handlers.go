@@ -101,19 +101,6 @@ func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUI
 	return scope, user, true
 }
 
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	if err := httpx.RequirePermission(r, "localization:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
-}
-
 func pathID(w http.ResponseWriter, r *http.Request, what string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {

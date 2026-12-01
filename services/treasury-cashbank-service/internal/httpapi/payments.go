@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
 	"math/big"
 	"net/http"
@@ -37,18 +36,8 @@ type paymentReq struct {
 }
 
 func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "treasury:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	actor, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, actor, ok := httpx.RequireWrite(w, r, "treasury:write")
+	if !ok {
 		return
 	}
 	var req paymentReq
@@ -98,13 +87,8 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listPayments(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "treasury:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "treasury:read")
+	if !ok {
 		return
 	}
 	page, size, limit, offset := httpx.PaginateParams(r)
@@ -154,13 +138,8 @@ func (s *Server) listPayments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getPayment(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "treasury:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, ok := httpx.RequireRead(w, r, "treasury:read")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -204,18 +183,8 @@ func (s *Server) getPayment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateDraftPayment(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "treasury:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	actor, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, actor, ok := httpx.RequireWrite(w, r, "treasury:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -293,18 +262,8 @@ func (s *Server) updateDraftPayment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteDraftPayment(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "treasury:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	actor, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, actor, ok := httpx.RequireWrite(w, r, "treasury:write")
+	if !ok {
 		return
 	}
 	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -346,141 +305,6 @@ func (s *Server) deleteDraftPayment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func requireTreasuryApprove(r *http.Request) error {
-	if err := httpx.RequirePermission(r, "treasury.approve"); err != nil {
-		if httpx.RequirePermission(r, "treasury:approve") == nil {
-			return nil
-		}
-		return err
-	}
-	return nil
-}
-
-func (s *Server) settlePayment(w http.ResponseWriter, r *http.Request) {
-	if err := requireTreasuryApprove(r); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	actor, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	ver, err := httpx.IfMatch(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	p, allocs, err := s.repo.GetWithAllocations(r.Context(), scope, id)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			httpx.WriteError(w, r, httpx.NotFound("pembayaran tidak ditemukan"))
-			return
-		}
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	if p.CreatedBy != uuid.Nil && p.CreatedBy == actor && !httpx.HasRole(r.Context(), "SYSTEM_ADMIN") {
-		httpx.WriteError(w, r, httpx.Forbidden("maker-checker separation of duties: creator cannot settle own payment"))
-		return
-	}
-	if p.Status != "Draft" || p.RowVersion != ver {
-		httpx.WriteError(w, r, httpx.Conflict("VERSION_CONFLICT", "pembayaran bukan Draft atau row_version sudah berubah"))
-		return
-	}
-	invType := "AP"
-	if strings.EqualFold(p.PaymentType, "Incoming") {
-		invType = "AR"
-	}
-	amtStr := platform.FormatNumeric(p.Amount, 4)
-	allocPayloads := make([]map[string]any, 0, len(allocs))
-	for _, a := range allocs {
-		allocPayloads = append(allocPayloads, map[string]any{
-			"id":                a.ID,
-			"invoiceId":         a.TargetDocumentRef,
-			"targetDocumentRef": a.TargetDocumentRef,
-			"invoiceType":       invType,
-			"allocatedAmount":   platform.FormatNumeric(a.AllocatedAmount, 4),
-		})
-	}
-	if len(allocPayloads) == 0 && p.ExternalRef != nil && strings.TrimSpace(*p.ExternalRef) != "" {
-		ref := strings.TrimSpace(*p.ExternalRef)
-		allocPayloads = append(allocPayloads, map[string]any{
-			"invoiceId":         ref,
-			"targetDocumentRef": ref,
-			"invoiceType":       invType,
-			"allocatedAmount":   amtStr,
-		})
-	}
-	payloadMap := map[string]any{
-		"paymentId":     p.ID,
-		"paymentNo":     p.PaymentNo,
-		"paymentType":   p.PaymentType,
-		"bankAccountId": p.BankAccountID,
-		"partyId":       p.PartyID,
-		"amount":        amtStr,
-		"paymentDate":   platform.FormatDate(p.PaymentDate),
-		"externalRef":   p.ExternalRef,
-		"allocations":   allocPayloads,
-	}
-	if bank, berr := s.repo.GetBankAccount(r.Context(), scope, p.BankAccountID); berr == nil {
-		if bank.CurrencyCode != "" {
-			payloadMap["currencyCode"] = bank.CurrencyCode
-		}
-		if bank.GlAccountID != uuid.Nil {
-			payloadMap["glAccountId"] = bank.GlAccountID
-		}
-	}
-	payload, _ := json.Marshal(payloadMap)
-	corr := httpx.CorrelationUUID(r)
-	evTreasury := treasurydb.InsertOutboxParams{
-		AggregateType:  "payment",
-		AggregateID:    p.ID,
-		EventType:      "treasury.payment.settled",
-		Payload:        payload,
-		OrganizationID: p.OrganizationID,
-		CorrelationID:  corr,
-	}
-	evCashbank := treasurydb.InsertOutboxParams{
-		AggregateType:  "payment",
-		AggregateID:    p.ID,
-		EventType:      "cashbank.payment.settled",
-		Payload:        payload,
-		OrganizationID: p.OrganizationID,
-		CorrelationID:  corr,
-	}
-	newVer, err := s.repo.SettleAndEmit(r.Context(), scope, treasurydb.SettlePaymentParams{
-		ID:         id,
-		RowVersion: ver,
-		UpdatedBy:  &actor,
-	}, evTreasury, evCashbank)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			httpx.WriteError(w, r, httpx.Conflict("VERSION_CONFLICT", "pembayaran berubah secara bersamaan"))
-			return
-		}
-		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
-		return
-	}
-	httpx.WriteIDResponse(w, http.StatusOK, newVer, map[string]any{
-		"id":         p.ID,
-		"paymentNo":  p.PaymentNo,
-		"status":     "Settled",
-		"rowVersion": newVer,
-	})
-}
-
-
 func validatePaymentFields(req paymentReq, requireNo bool) (pgtype.Numeric, *big.Rat, pgtype.Date, []treasurydb.CreatePaymentAllocationParams, error) {
 	if requireNo && strings.TrimSpace(req.PaymentNo) == "" {
 		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("paymentNo wajib diisi")
@@ -510,10 +334,7 @@ func validatePaymentFields(req paymentReq, requireNo bool) (pgtype.Numeric, *big
 	allocParams := make([]treasurydb.CreatePaymentAllocationParams, 0, len(req.Allocations))
 	allocTotal := new(big.Rat)
 	for _, a := range req.Allocations {
-		targetRef := strings.TrimSpace(a.TargetDocumentRef)
-		if targetRef == "" {
-			targetRef = strings.TrimSpace(a.InvoiceID)
-		}
+		targetRef := httpx.DefaultString(a.TargetDocumentRef, strings.TrimSpace(a.InvoiceID))
 		if targetRef == "" {
 			return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("targetDocumentRef alokasi wajib diisi")
 		}
@@ -536,4 +357,3 @@ func validatePaymentFields(req paymentReq, requireNo bool) (pgtype.Numeric, *big
 	}
 	return amt, payRat, payDate, allocParams, nil
 }
-

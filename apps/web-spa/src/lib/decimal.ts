@@ -298,6 +298,100 @@ export class Decimal {
   }
 }
 
+const UNSIGNED_DECIMAL_REGEX = /^\d+(\.\d+)?$/;
+const SIGNED_DECIMAL_REGEX = /^-?\d+(\.\d+)?$/;
+
+export interface QtyUnitPriceLine {
+  quantity?: string;
+  qty?: string;
+  orderQty?: string;
+  unitPrice?: string;
+}
+
+/**
+ * Returns true when `val` is a finite unsigned decimal string strictly greater than 0.
+ */
+export function isPositiveDecimal(val: string): boolean {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!UNSIGNED_DECIMAL_REGEX.test(trimmed)) return false;
+  return new Decimal(trimmed).isPositive();
+}
+
+/**
+ * Returns true when `val` is a finite unsigned decimal string greater than or equal to 0.
+ */
+export function isNonNegativeDecimal(val: string): boolean {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!UNSIGNED_DECIMAL_REGEX.test(trimmed)) return false;
+  const parsed = new Decimal(trimmed);
+  return parsed.isPositive() || parsed.isZero();
+}
+
+/**
+ * Returns true when `val` is a finite signed decimal string not equal to 0.
+ */
+export function isNonZeroDecimal(val: string): boolean {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!SIGNED_DECIMAL_REGEX.test(trimmed)) return false;
+  return !new Decimal(trimmed).isZero();
+}
+
+/**
+ * Exact fixed-point sum of `line.amount` across lines, treating invalid/empty entries as zero.
+ */
+export function sumLineAmounts(
+  lines: ReadonlyArray<{ amount?: string }>,
+  scale = 2
+): string {
+  const safeScale = Math.max(0, Math.trunc(scale));
+  let workScale = Math.max(safeScale, 8);
+  let acc = '0';
+
+  for (const line of lines) {
+    const trimmed = (line.amount ?? '').trim();
+    if (!isNonNegativeDecimal(trimmed)) continue;
+    const fracLen = trimmed.split('.')[1]?.length ?? 0;
+    if (fracLen > workScale) {
+      workScale = fracLen;
+    }
+    acc = addDecimals(acc, trimmed, workScale);
+  }
+
+  return addDecimals(acc, '0', safeScale);
+}
+
+/**
+ * Exact fixed-point sum of `qty * unitPrice` across lines without IEEE-754 floating-point drift.
+ */
+export function sumQtyUnitPriceLines(
+  lines: ReadonlyArray<QtyUnitPriceLine>,
+  scale = 2
+): string {
+  const safeScale = Math.max(0, Math.trunc(scale));
+  let workScale = Math.max(safeScale, 8);
+  let acc = '0';
+
+  for (const line of lines) {
+    const rawQty = (line.quantity ?? line.qty ?? line.orderQty ?? '').trim();
+    const rawPrice = (line.unitPrice ?? '').trim();
+    if (!isNonNegativeDecimal(rawQty) || !isNonNegativeDecimal(rawPrice)) {
+      continue;
+    }
+    const lineScale =
+      (rawQty.split('.')[1]?.length ?? 0) + (rawPrice.split('.')[1]?.length ?? 0);
+    if (lineScale > workScale) {
+      workScale = lineScale;
+    }
+    const lineTotal = multiplyDecimals(rawQty, rawPrice, workScale);
+    acc = addDecimals(acc, lineTotal, workScale);
+  }
+
+  return addDecimals(acc, '0', safeScale);
+}
+
 function getSeparators(locale?: SupportedLocale): { thousands: string; decimal: string } {
   const resolved = resolveIntlLocale(locale);
   return resolved === 'en-US'

@@ -115,3 +115,31 @@ func FormatDate(d pgtype.Date) string {
 	}
 	return d.Time.Format("2006-01-02")
 }
+
+// ParseOptionalDate parses an optional YYYY-MM-DD calendar date pointer,
+// returning an empty (invalid) pgtype.Date if raw is nil or blank.
+func ParseOptionalDate(raw *string) (pgtype.Date, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return pgtype.Date{}, nil
+	}
+	return ParseDate(*raw)
+}
+
+// FormatOptionalDate formats a pgtype.Date as a YYYY-MM-DD pointer, or nil if invalid.
+func FormatOptionalDate(d pgtype.Date) *string {
+	if !d.Valid {
+		return nil
+	}
+	s := FormatDate(d)
+	return &s
+}
+
+// FormatOptionalTimestamp formats a pgtype.Timestamptz as an RFC3339 UTC pointer,
+// or nil if invalid.
+func FormatOptionalTimestamp(ts pgtype.Timestamptz) *string {
+	if !ts.Valid {
+		return nil
+	}
+	s := ts.Time.UTC().Format(time.RFC3339)
+	return &s
+}

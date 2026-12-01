@@ -4,9 +4,9 @@ import { Combobox, type ComboboxOption } from '../../components/ui/Combobox';
 import { Select, type SelectOption } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Decimal, formatCurrency, formatNumber } from '../../lib/decimal';
-import { exportToCsv } from '../../lib/export';
-import type { PageMeta } from '../../types';
-import { shortId } from './helpers';
+import { exportToCsv } from '@/lib/export';
+import { shortId } from '@/lib/feature-utils';
+import type { PageMeta } from '@/types';
 import type { ItemLookupRecord, StockBalanceRecord } from './types';
 
 export interface StockBalancesTabProps {

@@ -14,7 +14,7 @@ import (
 )
 
 func (s *Server) listGroups(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "consolidation:read")
 	if !ok {
 		return
 	}
@@ -32,7 +32,7 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getGroup(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "consolidation:read")
 	if !ok {
 		return
 	}
@@ -146,7 +146,7 @@ func (s *Server) deleteGroup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listMembers(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "consolidation:read")
 	if !ok {
 		return
 	}
@@ -241,7 +241,7 @@ func (s *Server) deleteMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRules(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "consolidation:read")
 	if !ok {
 		return
 	}

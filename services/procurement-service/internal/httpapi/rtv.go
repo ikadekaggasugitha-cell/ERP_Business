@@ -15,17 +15,8 @@ import (
 )
 
 func (s *Server) returnToVendor(w http.ResponseWriter, r *http.Request) {
-	if err := httpx.RequirePermission(r, "procurement:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if _, err := httpx.RequireUser(r); err != nil {
-		httpx.WriteError(w, r, err)
+	scope, _, ok := httpx.RequireWrite(w, r, "procurement:write")
+	if !ok {
 		return
 	}
 	grID, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
@@ -120,10 +111,7 @@ func (s *Server) returnToVendor(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	rtvNo := strings.TrimSpace(req.RtvNo)
-	if rtvNo == "" {
-		rtvNo = "RTV-" + gr.Header.GrNo
-	}
+	rtvNo := httpx.DefaultString(req.RtvNo, "RTV-"+gr.Header.GrNo)
 	totNum, _ := platform.RatToNumeric(totRetQty, 4)
 	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusCreated, gr.Header.RowVersion, map[string]any{
 		"goodsReceiptId": gr.Header.ID.String(),

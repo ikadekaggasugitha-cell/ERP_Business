@@ -1,9 +1,7 @@
 package httpapi
 
 import (
-	"bytes"
 	"context"
-	"io"
 	"math/big"
 	"net/http"
 	"strings"
@@ -93,54 +91,6 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /activity-tasks/{id}/complete", s.completeActivityTask)
 }
 
-func beginIdemOptional(w http.ResponseWriter, r *http.Request, idem *httpx.IdemStore, scope []uuid.UUID, dst any) (string, string, func(), bool) {
-	if r.Body == nil {
-		r.Body = io.NopCloser(strings.NewReader("{}"))
-	} else {
-		raw, err := io.ReadAll(r.Body)
-		if err != nil {
-			httpx.WriteError(w, r, httpx.BadRequest("failed to read request body"))
-			return "", "", func() {}, true
-		}
-		if len(bytes.TrimSpace(raw)) == 0 {
-			raw = []byte("{}")
-		}
-		r.Body = io.NopCloser(bytes.NewReader(raw))
-	}
-	return httpx.BeginIdempotent(w, r, idem, scope, dst)
-}
-
-func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	if err := httpx.RequirePermission(r, "crm:read"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, false
-	}
-	return scope, true
-}
-
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if err := httpx.RequirePermission(r, "crm:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	return scope, user, true
-}
-
 func parseOptUUID(raw *string, field string) (*uuid.UUID, error) {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return nil, nil
@@ -179,10 +129,7 @@ func parseOptProb(raw *string) (pgtype.Numeric, error) {
 }
 
 func parseOptDate(raw *string) (pgtype.Date, error) {
-	if raw == nil || strings.TrimSpace(*raw) == "" {
-		return pgtype.Date{}, nil
-	}
-	d, err := platform.ParseDate(*raw)
+	d, err := platform.ParseOptionalDate(raw)
 	if err != nil {
 		return pgtype.Date{}, httpx.BadRequest("date must be YYYY-MM-DD")
 	}

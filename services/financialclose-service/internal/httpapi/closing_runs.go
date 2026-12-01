@@ -11,7 +11,7 @@ import (
 )
 
 func (s *Server) listTemplates(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "financialclose:read")
 	if !ok {
 		return
 	}
@@ -29,7 +29,7 @@ func (s *Server) listTemplates(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createTemplate(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -75,7 +75,7 @@ func (s *Server) createTemplate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRuns(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "financialclose:read")
 	if !ok {
 		return
 	}
@@ -97,7 +97,7 @@ func (s *Server) listRuns(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createRun(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -116,10 +116,7 @@ func (s *Server) createRun(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("financialOrganizationRef and fiscalPeriodRef are required"))
 		return
 	}
-	rt := strings.TrimSpace(req.RunType)
-	if rt == "" {
-		rt = "PeriodEnd"
-	}
+	rt := httpx.DefaultString(req.RunType, "PeriodEnd")
 	if rt != "PeriodEnd" && rt != "YearEnd" {
 		httpx.WriteError(w, r, httpx.Unprocessable("INVALID_RUN_TYPE", "runType must be PeriodEnd or YearEnd"))
 		return
@@ -138,7 +135,7 @@ func (s *Server) createRun(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
-	scope, ok := requireRead(w, r)
+	scope, ok := httpx.RequireRead(w, r, "financialclose:read")
 	if !ok {
 		return
 	}
@@ -160,7 +157,7 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) completeTask(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -174,7 +171,7 @@ func (s *Server) completeTask(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	idemKey, reqHash, release, done := beginIdemOptional(w, r, s.idem, scope, nil)
+	idemKey, reqHash, release, done := httpx.BeginIdempotentOptional(w, r, s.idem, scope, nil)
 	if done {
 		return
 	}
@@ -188,7 +185,7 @@ func (s *Server) completeTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) transitionRun(w http.ResponseWriter, r *http.Request, target string) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
 	if !ok {
 		return
 	}
@@ -202,7 +199,7 @@ func (s *Server) transitionRun(w http.ResponseWriter, r *http.Request, target st
 		httpx.WriteError(w, r, err)
 		return
 	}
-	idemKey, reqHash, release, done := beginIdemOptional(w, r, s.idem, scope, nil)
+	idemKey, reqHash, release, done := httpx.BeginIdempotentOptional(w, r, s.idem, scope, nil)
 	if done {
 		return
 	}

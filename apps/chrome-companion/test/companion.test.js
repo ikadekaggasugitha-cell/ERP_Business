@@ -430,6 +430,128 @@ describe('Live Tax Invoice Wiring & OIDC PKCE Controls', () => {
   });
 });
 
+describe('Service Worker Message Dispatch & State Persistence', () => {
+  test('SAVE_SETTINGS, GET_SETTINGS, and CLEAR_TOKEN manage session token and normalize gateway URL', async () => {
+    const prevChrome = global.chrome;
+    try {
+      const env = createMockChrome({}, {});
+      global.chrome = env.chrome;
+
+      const saved = await serviceWorker.handleMessage({
+        action: 'SAVE_SETTINGS',
+        payload: {
+          apiUrl: 'https://api.erp.test/api/v1///',
+          orgId: '22222222-2222-2222-2222-222222222222',
+          token: 'secret-jwt-123',
+          oidcClientId: 'erp-companion',
+        },
+      });
+      assert.strictEqual(saved.success, true);
+      assert.strictEqual(saved.apiUrl, 'https://api.erp.test/api/v1');
+      assert.strictEqual(saved.hasToken, true);
+      assert.strictEqual(env.sessionStore.token, 'secret-jwt-123');
+      assert.strictEqual(env.localStore.token, undefined);
+
+      const loaded = await serviceWorker.handleMessage({ action: 'GET_SETTINGS' });
+      assert.strictEqual(loaded.apiUrl, 'https://api.erp.test/api/v1');
+      assert.strictEqual(loaded.orgId, '22222222-2222-2222-2222-222222222222');
+      assert.strictEqual(loaded.oidcClientId, 'erp-companion');
+      assert.strictEqual(loaded.hasToken, true);
+
+      const cleared = await serviceWorker.handleMessage({ action: 'CLEAR_TOKEN' });
+      assert.strictEqual(cleared.success, true);
+      assert.strictEqual(cleared.hasToken, false);
+      assert.strictEqual(env.sessionStore.token, undefined);
+    } finally {
+      global.chrome = prevChrome;
+    }
+  });
+
+  test('APPROVE_DOCUMENT and REJECT_DOCUMENT send If-Match and remove completed document from session queue', async () => {
+    const prevChrome = global.chrome;
+    const prevFetch = global.fetch;
+    try {
+      const env = createMockChrome(
+        { apiUrl: 'https://api.erp.test/api/v1' },
+        {
+          token: 'live-jwt-token',
+          pendingDocs: [
+            { id: 'task-1', rowVersion: 3 },
+            { id: 'task-2', rowVersion: 5 },
+          ],
+        }
+      );
+      global.chrome = env.chrome;
+
+      const calls = [];
+      global.fetch = async (url, init) => {
+        calls.push({ url, init });
+        return { ok: true, status: 200, async json() { return { ok: true }; } };
+      };
+
+      const approved = await serviceWorker.handleMessage({
+        action: 'APPROVE_DOCUMENT',
+        documentId: 'task-1',
+        notes: 'LGTM',
+      });
+      assert.strictEqual(approved.success, true);
+      assert.strictEqual(approved.count, 1);
+      assert.strictEqual(calls[0].url, 'https://api.erp.test/api/v1/workflow-tasks/task-1/approve');
+      assert.strictEqual(calls[0].init.headers['If-Match'], '3');
+
+      const rejected = await serviceWorker.handleMessage({
+        action: 'REJECT_DOCUMENT',
+        documentId: 'task-2',
+        notes: 'Needs revision',
+      });
+      assert.strictEqual(rejected.success, true);
+      assert.strictEqual(rejected.count, 0);
+      assert.strictEqual(calls[1].url, 'https://api.erp.test/api/v1/workflow-tasks/task-2/reject');
+      assert.strictEqual(calls[1].init.headers['If-Match'], '5');
+      assert.deepStrictEqual(JSON.parse(calls[1].init.body), { comment: 'Needs revision' });
+    } finally {
+      global.chrome = prevChrome;
+      global.fetch = prevFetch;
+    }
+  });
+
+  test('HARDWARE_BARCODE_SCANNED persists scan and GET_LAST_BARCODE_SCAN retrieves it', async () => {
+    const prevChrome = global.chrome;
+    try {
+      const env = createMockChrome({}, {});
+      global.chrome = env.chrome;
+
+      const empty = await serviceWorker.handleMessage({ action: 'HARDWARE_BARCODE_SCANNED', barcode: '   ' });
+      assert.strictEqual(empty.success, false);
+
+      const scanned = await serviceWorker.handleMessage({
+        action: 'HARDWARE_BARCODE_SCANNED',
+        barcode: 'SKU-2026-0099',
+        source: 'SERIAL',
+        timestamp: 1700000000000,
+      });
+      assert.strictEqual(scanned.success, true);
+      assert.strictEqual(scanned.scan.barcode, 'SKU-2026-0099');
+
+      const fetched = await serviceWorker.handleMessage({ action: 'GET_LAST_BARCODE_SCAN' });
+      assert.strictEqual(fetched.success, true);
+      assert.deepStrictEqual(fetched.scan, scanned.scan);
+    } finally {
+      global.chrome = prevChrome;
+    }
+  });
+
+  test('handleMessage safely rejects unknown and Object.prototype action names', async () => {
+    const resUnknown = await serviceWorker.handleMessage({ action: 'NO_SUCH_ACTION' });
+    assert.strictEqual(resUnknown.success, false);
+    assert.strictEqual(resUnknown.error, 'Unknown action');
+
+    const resProto = await serviceWorker.handleMessage({ action: 'constructor' });
+    assert.strictEqual(resProto.success, false);
+    assert.strictEqual(resProto.error, 'Unknown action');
+  });
+});
+
 describe('Production Packager (scripts/package-prod.mjs)', () => {
   const scriptPath = path.resolve(__dirname, '../scripts/package-prod.mjs');
 

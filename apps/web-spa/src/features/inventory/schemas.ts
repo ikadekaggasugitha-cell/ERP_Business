@@ -1,36 +1,9 @@
 import { z } from 'zod';
-import { Decimal } from '../../lib/decimal';
-
-const decimalRegex = /^-?\d+(\.\d{1,6})?$/;
-
-function isPositiveDecimal(val: string): boolean {
-  if (!decimalRegex.test(val.trim())) return false;
-  try {
-    return new Decimal(val.trim()).isPositive();
-  } catch {
-    return false;
-  }
-}
-
-function isNonZeroDecimal(val: string): boolean {
-  if (!decimalRegex.test(val.trim())) return false;
-  try {
-    return !new Decimal(val.trim()).isZero();
-  } catch {
-    return false;
-  }
-}
-
-function isNonNegativeOptionalDecimal(val?: string): boolean {
-  const trimmed = (val ?? '').trim();
-  if (!trimmed) return true;
-  if (!decimalRegex.test(trimmed)) return false;
-  try {
-    return !new Decimal(trimmed).isNegative();
-  } catch {
-    return false;
-  }
-}
+import {
+  isNonNegativeDecimal,
+  isNonZeroDecimal,
+  isPositiveDecimal,
+} from '@/lib/decimal';
 
 export const warehouseFormSchema = z.object({
   code: z.string().trim().min(1, 'Warehouse code is required').max(64),
@@ -67,7 +40,8 @@ export const stockMovementFormSchema = z
       });
     }
 
-    if (!isNonNegativeOptionalDecimal(val.unitCost)) {
+    const trimmedUnitCost = (val.unitCost ?? '').trim();
+    if (trimmedUnitCost && !isNonNegativeDecimal(trimmedUnitCost)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['unitCost'],

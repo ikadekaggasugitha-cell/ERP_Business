@@ -1,4 +1,5 @@
 import { apiClient, unwrapListResponse } from '../../lib/api';
+import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
 import type { ListEnvelope, PageMeta } from '../../types';
 import type {
   BankAccountDto,
@@ -51,13 +52,12 @@ export async function fetchBankAccounts(params: {
   size: number;
   currencyCode?: string;
 }): Promise<PagedResult<BankAccountDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    currencyCode:
+      params.currencyCode && params.currencyCode !== 'ALL' ? params.currencyCode : undefined,
   });
-  if (params.currencyCode && params.currencyCode !== 'ALL') {
-    query.set('currencyCode', params.currencyCode);
-  }
   const raw = await apiClient<ListEnvelope<BankAccountDto> | BankAccountDto[]>('/bank-accounts', {
     query,
   });
@@ -87,16 +87,13 @@ export async function fetchPayments(params: {
   status?: string;
   bankAccountId?: string;
 }): Promise<PagedResult<PaymentDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    status: params.status && params.status !== 'ALL' ? params.status : undefined,
+    bankAccountId:
+      params.bankAccountId && params.bankAccountId !== 'ALL' ? params.bankAccountId : undefined,
   });
-  if (params.status && params.status !== 'ALL') {
-    query.set('status', params.status);
-  }
-  if (params.bankAccountId && params.bankAccountId !== 'ALL') {
-    query.set('bankAccountId', params.bankAccountId);
-  }
   const raw = await apiClient<ListEnvelope<PaymentDto> | PaymentDto[]>('/payments', { query });
   return unwrapListResponse<PaymentDto>(raw);
 }
@@ -156,16 +153,14 @@ export async function fetchBankStatementLines(params: {
   bankAccountId?: string;
   isReconciled?: string;
 }): Promise<PagedResult<BankStatementLineDto>> {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    size: String(params.size),
+  const query = buildSearchParams({
+    page: params.page,
+    size: params.size,
+    bankAccountId:
+      params.bankAccountId && params.bankAccountId !== 'ALL' ? params.bankAccountId : undefined,
+    isReconciled:
+      params.isReconciled && params.isReconciled !== 'ALL' ? params.isReconciled : undefined,
   });
-  if (params.bankAccountId && params.bankAccountId !== 'ALL') {
-    query.set('bankAccountId', params.bankAccountId);
-  }
-  if (params.isReconciled && params.isReconciled !== 'ALL') {
-    query.set('isReconciled', params.isReconciled);
-  }
   const raw = await apiClient<ListEnvelope<BankStatementLineDto> | BankStatementLineDto[]>(
     '/bank-statement-lines',
     { query },
@@ -184,7 +179,7 @@ export async function createSingleStatementLine(
       statementDate: input.statementDate,
       description: input.description,
       amount: input.amount,
-      externalRef: input.externalRef?.trim() || undefined,
+      externalRef: cleanOptional(input.externalRef),
     }),
   });
 }
@@ -201,14 +196,14 @@ export async function createBatchStatementLines(
         statementDate: line.statementDate,
         description: line.description.trim(),
         amount: line.amount.trim(),
-        externalRef: line.externalRef?.trim() || undefined,
+        externalRef: cleanOptional(line.externalRef),
       })),
     }),
   });
 }
 
 export async function fetchTreasuryPartiesLookup(): Promise<TreasuryPartyLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<ListEnvelope<TreasuryPartyLookupDto> | TreasuryPartyLookupDto[]>(
     '/parties',
     { query },
@@ -217,7 +212,7 @@ export async function fetchTreasuryPartiesLookup(): Promise<TreasuryPartyLookupD
 }
 
 export async function fetchTreasuryAccountsLookup(): Promise<TreasuryAccountLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100' });
+  const query = buildSearchParams({ page: 1, size: 100 });
   const raw = await apiClient<
     ListEnvelope<TreasuryAccountLookupDto> | TreasuryAccountLookupDto[]
   >('/accounts', { query });
@@ -225,7 +220,7 @@ export async function fetchTreasuryAccountsLookup(): Promise<TreasuryAccountLook
 }
 
 export async function fetchTreasuryCurrenciesLookup(): Promise<TreasuryCurrencyLookupDto[]> {
-  const query = new URLSearchParams({ page: '1', size: '100', isActive: 'true' });
+  const query = buildSearchParams({ page: 1, size: 100, isActive: true });
   const raw = await apiClient<
     ListEnvelope<TreasuryCurrencyLookupDto> | TreasuryCurrencyLookupDto[]
   >('/currencies', { query });

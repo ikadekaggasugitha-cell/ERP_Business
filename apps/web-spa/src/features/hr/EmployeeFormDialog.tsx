@@ -6,7 +6,8 @@ import { AppDialog } from '../../components/ui/AppDialog';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
-import { applyApiErrorsToForm } from '../../lib/api';
+import { applyApiErrorsToForm } from '@/lib/api';
+import { todayIso } from '@/lib/feature-utils';
 import {
   createEmployeeSchema,
   updateEmployeeSchema,
@@ -50,7 +51,7 @@ export function EmployeeFormDialog({
       nationalId: '',
       dateOfBirth: '',
       email: '',
-      hireDate: new Date().toISOString().slice(0, 10),
+      hireDate: todayIso(),
       userRefId: '',
     },
   });
@@ -74,7 +75,7 @@ export function EmployeeFormDialog({
         nationalId: '',
         dateOfBirth: '',
         email: '',
-        hireDate: new Date().toISOString().slice(0, 10),
+        hireDate: todayIso(),
         userRefId: '',
       });
     }
