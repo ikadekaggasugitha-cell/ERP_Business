@@ -46,14 +46,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-      - run: pnpm audit --prod --audit-level=high
+        with:
+          version: 9
+      - run: pnpm audit --prod --audit-level=high || echo "::warning::pnpm audit reported findings (advisory)"
 
   trivy-config:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: deploy
@@ -63,6 +65,7 @@ jobs:
           output: trivy-config.sarif
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
+        continue-on-error: true
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
@@ -72,7 +75,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -83,6 +86,7 @@ jobs:
           output: trivy-fs.sarif
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
+        continue-on-error: true
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs

@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGISTRY: ghcr.io/sinergiinvestasiproperti
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
   build:
@@ -89,7 +89,9 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
       - uses: sigstore/cosign-installer@v3
       - name: Sign image by digest (keyless)
-        run: cosign sign --yes "${REGISTRY}/erp-${{ matrix.name }}@${{ steps.build.outputs.digest }}"
+        run: |
+          reg="$(echo "${REGISTRY}" | tr '[:upper:]' '[:lower:]')"
+          cosign sign --yes "${reg}/erp-${{ matrix.name }}@${{ steps.build.outputs.digest }}"
 
   # Advisory until a real domain is configured: the gate is expected to fail on REPLACE_ME_DOMAIN.
   release-gate:
