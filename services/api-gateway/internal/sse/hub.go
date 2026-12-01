@@ -102,16 +102,17 @@ type Subscriber struct {
 type Hub struct {
 	mu     sync.RWMutex
 	nextID uint64
-	subs   map[uint64]*Subscriber
+	byOrg  map[string]map[uint64]*Subscriber
 }
 
 func NewHub() *Hub {
 	return &Hub{
-		subs: make(map[uint64]*Subscriber),
+		byOrg: make(map[string]map[uint64]*Subscriber),
 	}
 }
 
 func (h *Hub) Subscribe(orgID string) (*Subscriber, func()) {
+	orgKey := strings.ToLower(strings.TrimSpace(orgID))
 	h.mu.Lock()
 	h.nextID++
 	sub := &Subscriber{
@@ -119,35 +120,55 @@ func (h *Hub) Subscribe(orgID string) (*Subscriber, func()) {
 		OrgID: orgID,
 		Ch:    make(chan StreamEvent, 64),
 	}
-	h.subs[sub.ID] = sub
+	bucket := h.byOrg[orgKey]
+	if bucket == nil {
+		bucket = make(map[uint64]*Subscriber)
+		h.byOrg[orgKey] = bucket
+	}
+	bucket[sub.ID] = sub
 	h.mu.Unlock()
 
 	cancel := func() {
 		h.mu.Lock()
-		if existing, ok := h.subs[sub.ID]; ok {
-			delete(h.subs, sub.ID)
-			close(existing.Ch)
+		if bucket := h.byOrg[orgKey]; bucket != nil {
+			if existing, ok := bucket[sub.ID]; ok {
+				delete(bucket, sub.ID)
+				close(existing.Ch)
+			}
+			if len(bucket) == 0 {
+				delete(h.byOrg, orgKey)
+			}
 		}
 		h.mu.Unlock()
 	}
 	return sub, cancel
 }
 
-func (h *Hub) Broadcast(ev StreamEvent) {
-	evOrg := strings.TrimSpace(ev.OrganizationID)
-	isSystemOrg := strings.EqualFold(evOrg, SystemOrgID)
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	for _, sub := range h.subs {
-		if sub.OrgID != "" && !isSystemOrg && (evOrg == "" || !strings.EqualFold(sub.OrgID, evOrg)) {
-			continue
-		}
+func sendNonBlocking(bucket map[uint64]*Subscriber, ev StreamEvent) {
+	for _, sub := range bucket {
 		select {
 		case sub.Ch <- ev:
 		default:
 			// Drop slowest frame rather than blocking Kafka consumers.
 		}
 	}
+}
+
+func (h *Hub) Broadcast(ev StreamEvent) {
+	evOrgKey := strings.ToLower(strings.TrimSpace(ev.OrganizationID))
+	isSystemOrg := evOrgKey == SystemOrgID
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	if isSystemOrg {
+		for _, bucket := range h.byOrg {
+			sendNonBlocking(bucket, ev)
+		}
+		return
+	}
+	if evOrgKey != "" {
+		sendNonBlocking(h.byOrg[evOrgKey], ev)
+	}
+	sendNonBlocking(h.byOrg[""], ev)
 }
 
 // StartKafkaBridge tails domain topics from Kafka/Redpanda using a single multi-topic
@@ -211,4 +232,3 @@ func (h *Hub) StartKafkaBridge(ctx context.Context, brokers []string, groupID st
 		})
 	}
 }
-

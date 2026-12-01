@@ -20,14 +20,29 @@ export function getAdminTierLabel(
   return null;
 }
 
-const WRITE_ACTION_ALIASES: Record<string, string[]> = {
-  write: ['write', 'create', 'update', 'delete', 'post', 'reverse'],
-  create: ['create', 'write'],
-  update: ['update', 'write'],
-  delete: ['delete', 'write'],
-  approve: ['approve'],
-  read: ['read', 'view', 'list'],
+const WRITE_ACTION_ALIASES: Record<string, ReadonlySet<string>> = {
+  write: new Set(['write', 'create', 'update', 'delete', 'post', 'reverse']),
+  create: new Set(['create', 'write']),
+  update: new Set(['update', 'write']),
+  delete: new Set(['delete', 'write']),
+  approve: new Set(['approve']),
+  read: new Set(['read', 'view', 'list']),
 };
+
+const normalizedPermCache = new WeakMap<readonly string[], Set<string>>();
+
+function getGrantedSet(perms: readonly string[] | undefined): Set<string> {
+  if (!perms || perms.length === 0) return new Set();
+  const cached = normalizedPermCache.get(perms);
+  if (cached) return cached;
+  const set = new Set<string>();
+  for (const p of perms) {
+    const clean = p.trim().toLowerCase();
+    if (clean) set.add(clean);
+  }
+  normalizedPermCache.set(perms, set);
+  return set;
+}
 
 function parsePerm(perm: string): { domain: string; action: string } | null {
   const clean = perm.trim().toLowerCase();
@@ -42,29 +57,29 @@ function parsePerm(perm: string): { domain: string; action: string } | null {
 }
 
 function matchesSinglePermission(grantedPerms: Set<string>, requiredPerm: string): boolean {
-  const req = parsePerm(requiredPerm);
-  if (!req) return false;
+  const reqClean = requiredPerm.trim().toLowerCase();
+  if (!reqClean) return false;
 
-  if (grantedPerms.has('*') || grantedPerms.has('*:*') || grantedPerms.has('*.*')) {
+  if (
+    grantedPerms.has(reqClean) ||
+    grantedPerms.has('*') ||
+    grantedPerms.has('*:*') ||
+    grantedPerms.has('*.*')
+  ) {
     return true;
   }
 
+  const req = parsePerm(reqClean);
+  if (!req) return false;
+
+  const acceptedByRequired = WRITE_ACTION_ALIASES[req.action];
   for (const granted of grantedPerms) {
-    if (granted === requiredPerm.trim().toLowerCase()) return true;
     const g = parsePerm(granted);
     if (!g) continue;
 
-    const domainMatches = g.domain === '*' || g.domain === req.domain;
-    if (!domainMatches) continue;
-
-    if (g.action === '*' || g.action === req.action) {
-      return true;
-    }
-
-    const acceptedByRequired = WRITE_ACTION_ALIASES[req.action];
-    if (acceptedByRequired && acceptedByRequired.includes(g.action)) {
-      return true;
-    }
+    if (g.domain !== '*' && g.domain !== req.domain) continue;
+    if (g.action === '*' || g.action === req.action) return true;
+    if (acceptedByRequired?.has(g.action)) return true;
   }
 
   return false;
@@ -83,7 +98,7 @@ export function hasUserPermission(
     return true;
   }
 
-  const granted = new Set((user.permissions ?? []).map((p) => p.trim().toLowerCase()));
+  const granted = getGrantedSet(user.permissions);
   if (granted.size === 0) return false;
 
   const list = Array.isArray(required) ? required : [required];

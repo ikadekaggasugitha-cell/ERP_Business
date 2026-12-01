@@ -21,7 +21,8 @@ type RouteRule struct {
 }
 
 type Router struct {
-	rules []RouteRule
+	rules     []RouteRule
+	prefixMap map[string]*httputil.ReverseProxy
 }
 
 type routeConfig struct {
@@ -79,6 +80,7 @@ func NewRouter() (*Router, error) {
 	}
 
 	rules := make([]RouteRule, 0, len(configs))
+	prefixMap := make(map[string]*httputil.ReverseProxy, 128)
 	for _, cfg := range configs {
 		raw := os.Getenv(cfg.envKey)
 		if raw == "" {
@@ -125,12 +127,26 @@ func NewRouter() (*Router, error) {
 			Target:   target,
 			Proxy:    rp,
 		})
+		for _, p := range cfg.prefixes {
+			if strings.Count(p, "/") == 1 {
+				prefixMap[p] = rp
+			}
+		}
 	}
-	return &Router{rules: rules}, nil
+	return &Router{rules: rules, prefixMap: prefixMap}, nil
 }
 
 func (r *Router) Match(apiPath string) (*httputil.ReverseProxy, bool) {
 	sub := strings.TrimPrefix(apiPath, "/api/v1")
+	if strings.HasPrefix(sub, "/") {
+		seg := sub
+		if idx := strings.IndexByte(sub[1:], '/'); idx >= 0 {
+			seg = sub[:idx+1]
+		}
+		if rp, ok := r.prefixMap[seg]; ok {
+			return rp, true
+		}
+	}
 	for _, rule := range r.rules {
 		for _, p := range rule.Prefixes {
 			if sub == p || strings.HasPrefix(sub, p+"/") {
@@ -140,4 +156,3 @@ func (r *Router) Match(apiPath string) (*httputil.ReverseProxy, bool) {
 	}
 	return nil, false
 }
-

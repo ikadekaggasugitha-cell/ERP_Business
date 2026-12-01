@@ -176,6 +176,8 @@ function ProcurementContent() {
     [rawRequisitions]
   );
 
+  const orderById = useMemo(() => indexById(rawOrders), [rawOrders]);
+
   const grColumns: ColumnDef<GoodsReceiptRecord>[] = [
     {
       header: 'GR Number',
@@ -188,7 +190,7 @@ function ProcurementContent() {
       accessorKey: 'purchaseOrderId',
       width: '22%',
       cell: (row) => {
-        const matched = rawOrders.find((po) => po.id === row.purchaseOrderId);
+        const matched = orderById.get(row.purchaseOrderId);
         return <span className="font-mono text-xs">{matched ? matched.poNo : shortId(row.purchaseOrderId)}</span>;
       },
     },

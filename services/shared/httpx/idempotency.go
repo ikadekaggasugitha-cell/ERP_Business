@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"container/list"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,22 +15,25 @@ import (
 
 // IdemStore provides payload-hash-validated idempotency storage backed by PostgreSQL
 // (public.idempotency_key) when a DB pool is available, with an in-process cache
-// and deterministic oldest-first eviction that never evicts in-flight reservations.
+// and O(1) FIFO eviction that never evicts in-flight reservations.
 type IdemStore struct {
-	mu  sync.Mutex
-	m   map[string]*idemEntry
-	db  *platform.DB
-	ttl time.Duration
-	max int
+	mu    sync.Mutex
+	m     map[string]*idemEntry
+	order *list.List
+	db    *platform.DB
+	ttl   time.Duration
+	max   int
 }
 
 type idemEntry struct {
+	key     string
 	done    bool
 	reqHash string
 	status  int
 	etag    string
 	body    []byte
 	at      time.Time
+	elem    *list.Element
 }
 
 type ReserveResult int
@@ -46,7 +50,27 @@ func NewIdemStore(dbs ...*platform.DB) *IdemStore {
 	if len(dbs) > 0 && dbs[0] != nil {
 		db = dbs[0]
 	}
-	return &IdemStore{m: make(map[string]*idemEntry), db: db, ttl: time.Hour, max: 10000}
+	return &IdemStore{m: make(map[string]*idemEntry), order: list.New(), db: db, ttl: time.Hour, max: 10000}
+}
+
+func (s *IdemStore) putLocked(k string, e *idemEntry) {
+	if s.order == nil {
+		s.order = list.New()
+	}
+	if old, ok := s.m[k]; ok && old.elem != nil {
+		s.order.Remove(old.elem)
+	}
+	e.key = k
+	e.elem = s.order.PushBack(e)
+	s.m[k] = e
+}
+
+func (s *IdemStore) deleteLocked(k string, e *idemEntry) {
+	if e != nil && e.elem != nil && s.order != nil {
+		s.order.Remove(e.elem)
+		e.elem = nil
+	}
+	delete(s.m, k)
 }
 
 func (s *IdemStore) activeDB() *platform.DB {
@@ -113,7 +137,7 @@ func (s *IdemStore) ReplayWithHash(w http.ResponseWriter, scopeKey, key, reqHash
 		if dbEntry, dbOK := s.loadFromDB(scopeKey, key); dbOK {
 			e = dbEntry
 			ok = true
-			s.m[s.k(scopeKey, key)] = e
+			s.putLocked(s.k(scopeKey, key), e)
 		}
 	}
 	s.mu.Unlock()
@@ -162,7 +186,7 @@ func (s *IdemStore) ReserveWithHash(scopeKey, key, reqHash string) ReserveResult
 		if dbEntry, dbOK := s.loadFromDB(scopeKey, key); dbOK {
 			e = dbEntry
 			ok = true
-			s.m[k] = e
+			s.putLocked(k, e)
 		}
 	}
 	if ok && time.Since(e.at) <= s.effectiveTTL() {
@@ -186,7 +210,7 @@ func (s *IdemStore) ReserveWithHash(scopeKey, key, reqHash string) ReserveResult
 		`, scopeKey, key, reqHash)
 	}
 	s.evictLocked()
-	s.m[k] = &idemEntry{reqHash: reqHash, at: time.Now()}
+	s.putLocked(k, &idemEntry{reqHash: reqHash, at: time.Now()})
 	return ReserveAcquired
 }
 
@@ -211,7 +235,7 @@ func (s *IdemStore) SaveWithHashAndETag(scopeKey, key, reqHash, etag string, sta
 			reqHash = existing.reqHash
 		}
 	}
-	s.m[k] = &idemEntry{done: true, reqHash: reqHash, status: status, etag: etag, body: body, at: time.Now()}
+	s.putLocked(k, &idemEntry{done: true, reqHash: reqHash, status: status, etag: etag, body: body, at: time.Now()})
 	if db := s.activeDB(); db != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 		defer cancel()
@@ -239,7 +263,7 @@ func (s *IdemStore) Unreserve(scopeKey, key string) {
 	defer s.mu.Unlock()
 	k := s.k(scopeKey, key)
 	if e, ok := s.m[k]; ok && !e.done {
-		delete(s.m, k)
+		s.deleteLocked(k, e)
 	}
 	if db := s.activeDB(); db != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
@@ -248,35 +272,31 @@ func (s *IdemStore) Unreserve(scopeKey, key string) {
 	}
 }
 
-// evictLocked drops expired entries first; if still at cap, drops the oldest
-// completed entries (FIFO by timestamp) so in-flight concurrent guards are never evicted.
+// evictLocked drops expired completed entries from the front of the FIFO list first,
+// then drops the oldest completed entries until under cap so in-flight guards are never evicted.
 func (s *IdemStore) evictLocked() {
-	if len(s.m) < s.max {
+	if len(s.m) < s.max || s.order == nil {
 		return
 	}
 	ttl := s.effectiveTTL()
-	for k, e := range s.m {
-		if e.done && time.Since(e.at) > ttl {
-			delete(s.m, k)
-		}
-	}
-	for len(s.m) >= s.max {
-		var oldestKey string
-		var oldestTime time.Time
-		found := false
-		for k, e := range s.m {
-			if !e.done {
-				continue
-			}
-			if !found || e.at.Before(oldestTime) {
-				oldestKey = k
-				oldestTime = e.at
-				found = true
-			}
-		}
-		if !found {
+	now := time.Now()
+	for el := s.order.Front(); el != nil; {
+		next := el.Next()
+		e := el.Value.(*idemEntry)
+		if now.Sub(e.at) <= ttl {
 			break
 		}
-		delete(s.m, oldestKey)
+		if e.done {
+			s.deleteLocked(e.key, e)
+		}
+		el = next
+	}
+	for el := s.order.Front(); el != nil && len(s.m) >= s.max; {
+		next := el.Next()
+		e := el.Value.(*idemEntry)
+		if e.done {
+			s.deleteLocked(e.key, e)
+		}
+		el = next
 	}
 }

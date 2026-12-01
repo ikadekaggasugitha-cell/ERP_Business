@@ -4,7 +4,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -12,29 +11,47 @@ import (
 	"github.com/sinergiinvestasiproperti/erp/services/api-gateway/internal/auth"
 )
 
+func toStringSet(items []string) map[string]struct{} {
+	if len(items) == 0 {
+		return nil
+	}
+	set := make(map[string]struct{}, len(items))
+	for _, s := range items {
+		set[s] = struct{}{}
+	}
+	return set
+}
+
 func isAllowedChromeExtensionOrigin(origin string, allowAll bool, allowedExtIDs []string) bool {
+	return isAllowedChromeExtensionOriginSet(origin, allowAll, toStringSet(allowedExtIDs))
+}
+
+func isAllowedChromeExtensionOriginSet(origin string, allowAll bool, allowedExtSet map[string]struct{}) bool {
 	if !strings.HasPrefix(origin, "chrome-extension://") {
 		return false
 	}
 	extID := strings.TrimSpace(strings.TrimPrefix(origin, "chrome-extension://"))
 	extID = strings.TrimSuffix(extID, "/")
-	if len(allowedExtIDs) > 0 {
-		return slices.Contains(allowedExtIDs, extID)
+	if len(allowedExtSet) > 0 {
+		_, ok := allowedExtSet[extID]
+		return ok
 	}
 	return allowAll && extID != ""
 }
 
 func withCORS(allowedOrigins []string, allowChromeExt bool, extraExtIDs ...[]string) func(http.Handler) http.Handler {
-	var allowedExtIDs []string
+	originSet := toStringSet(allowedOrigins)
+	var allowedExtSet map[string]struct{}
 	if len(extraExtIDs) > 0 {
-		allowedExtIDs = extraExtIDs[0]
+		allowedExtSet = toStringSet(extraExtIDs[0])
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
 			if origin != "" {
-				allowed := slices.Contains(allowedOrigins, origin) ||
-					isAllowedChromeExtensionOrigin(origin, allowChromeExt, allowedExtIDs)
+				_, originAllowed := originSet[origin]
+				allowed := originAllowed ||
+					isAllowedChromeExtensionOriginSet(origin, allowChromeExt, allowedExtSet)
 				if allowed {
 					w.Header().Set("Access-Control-Allow-Origin", origin)
 					w.Header().Set("Vary", "Origin")
@@ -83,8 +100,9 @@ func withRateLimit(rps, burst int, extra ...*auth.SessionStore) func(http.Handle
 		burst = rps * 2
 	}
 	var (
-		mu      sync.Mutex
-		buckets = make(map[string]*rateBucket)
+		mu        sync.Mutex
+		buckets   = make(map[string]*rateBucket)
+		lastSweep time.Time
 	)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -117,10 +135,19 @@ func withRateLimit(rps, burst int, extra ...*auth.SessionStore) func(http.Handle
 			}
 			now := time.Now()
 			mu.Lock()
-			if len(buckets) > 10000 {
+			if len(buckets) > 10000 && (lastSweep.IsZero() || now.Sub(lastSweep) >= 30*time.Second) {
+				lastSweep = now
 				for k, b := range buckets {
 					if now.Sub(b.last) > 2*time.Minute {
 						delete(buckets, k)
+					}
+				}
+				if len(buckets) > 20000 {
+					for k := range buckets {
+						delete(buckets, k)
+						if len(buckets) <= 10000 {
+							break
+						}
 					}
 				}
 			}

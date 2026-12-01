@@ -41,6 +41,7 @@ type SessionStore struct {
 	revoked  map[string]time.Time
 	refresh  map[string]*refreshRecord
 	families map[string][]string // familyID -> tokenHashes
+	lastGC   time.Time
 	redis    *redisRESPClient
 }
 
@@ -225,18 +226,34 @@ func (s *SessionStore) AllowRateLimit(ctx context.Context, key string, limit int
 }
 
 func (s *SessionStore) gcLocked(now time.Time) {
-	if len(s.revoked) > 10000 {
-		for k, exp := range s.revoked {
-			if now.After(exp) {
-				delete(s.revoked, k)
-			}
+	if len(s.revoked) <= 10000 && len(s.refresh) <= 10000 && len(s.families) <= 10000 {
+		return
+	}
+	if !s.lastGC.IsZero() && now.Sub(s.lastGC) < time.Minute {
+		return
+	}
+	s.lastGC = now
+	for k, exp := range s.revoked {
+		if now.After(exp) {
+			delete(s.revoked, k)
 		}
 	}
-	if len(s.refresh) > 10000 {
-		for k, rec := range s.refresh {
-			if now.After(rec.ExpiresAt) {
-				delete(s.refresh, k)
+	for k, rec := range s.refresh {
+		if now.After(rec.ExpiresAt) {
+			delete(s.refresh, k)
+		}
+	}
+	for fid, hashes := range s.families {
+		kept := hashes[:0]
+		for _, h := range hashes {
+			if _, ok := s.refresh[h]; ok {
+				kept = append(kept, h)
 			}
+		}
+		if len(kept) == 0 {
+			delete(s.families, fid)
+		} else {
+			s.families[fid] = kept
 		}
 	}
 }

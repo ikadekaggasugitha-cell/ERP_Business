@@ -181,20 +181,24 @@ func MatchStatementLines(lines []treasurydb.ListUnreconciledStatementLinesRow, p
 
 	lineAbs := make([]*big.Rat, len(lines))
 	lineRaw := make([]*big.Rat, len(lines))
+	lineKey := make([]string, len(lines))
 	hasNegativeLine := false
 	for i, l := range lines {
 		if r := platform.NumericToRat(l.Amount); r != nil {
 			lineRaw[i] = r
 			lineAbs[i] = new(big.Rat).Abs(r)
+			lineKey[i] = lineAbs[i].RatString()
 			if r.Sign() < 0 {
 				hasNegativeLine = true
 			}
 		}
 	}
 	payAbs := make([]*big.Rat, len(payments))
+	payKey := make([]string, len(payments))
 	for j, p := range payments {
 		if r := platform.NumericToRat(p.Amount); r != nil {
 			payAbs[j] = new(big.Rat).Abs(r)
+			payKey[j] = payAbs[j].RatString()
 		}
 	}
 
@@ -204,88 +208,113 @@ func MatchStatementLines(lines []treasurydb.ListUnreconciledStatementLinesRow, p
 		out = append(out, matchedPair{line: lines[i], payment: payments[j]})
 	}
 
+	type refAmtKey struct {
+		ref string
+		amt string
+	}
+	payByRefAmt := make(map[refAmtKey][]int, len(payments)*2)
+	for j, p := range payments {
+		if payAbs[j] == nil {
+			continue
+		}
+		if p.PaymentNo != "" {
+			k := refAmtKey{ref: p.PaymentNo, amt: payKey[j]}
+			payByRefAmt[k] = append(payByRefAmt[k], j)
+		}
+		if p.ExternalRef != nil && *p.ExternalRef != "" && *p.ExternalRef != p.PaymentNo {
+			k := refAmtKey{ref: *p.ExternalRef, amt: payKey[j]}
+			payByRefAmt[k] = append(payByRefAmt[k], j)
+		}
+	}
+
 	// Pass 1: ExternalRef matches PaymentNo or payment.ExternalRef AND exact magnitude
 	// (respecting sign direction when statement lines carry explicit negative signs).
 	for i, l := range lines {
 		if lineAbs[i] == nil || l.ExternalRef == nil || *l.ExternalRef == "" {
 			continue
 		}
-		for j, p := range payments {
-			if usedPay[j] || payAbs[j] == nil || lineAbs[i].Cmp(payAbs[j]) != 0 {
+		for _, j := range payByRefAmt[refAmtKey{ref: *l.ExternalRef, amt: lineKey[i]}] {
+			if usedPay[j] {
 				continue
 			}
 			if hasNegativeLine {
 				s := lineRaw[i].Sign()
+				p := payments[j]
 				if (p.PaymentType == "Outgoing" && s > 0) || (p.PaymentType == "Incoming" && s < 0) {
 					continue
 				}
 			}
-			if *l.ExternalRef == p.PaymentNo || (p.ExternalRef != nil && *l.ExternalRef == *p.ExternalRef) {
-				assign(i, j)
-				break
-			}
+			assign(i, j)
+			break
 		}
 	}
 
 	// Pass 2: Signed direction + exact magnitude, ONLY when unique 1-to-1 (no duplicate-amount ambiguity).
+	type typeAmtKey struct {
+		typ string
+		amt string
+	}
+	linesByTypeAmt := make(map[typeAmtKey][]int, len(lines))
 	for i := range lines {
 		if usedLines[i] || lineAbs[i] == nil || lineRaw[i].Sign() == 0 {
 			continue
 		}
-		s := lineRaw[i].Sign()
 		wantType := "Incoming"
-		if s < 0 {
+		if lineRaw[i].Sign() < 0 {
 			wantType = "Outgoing"
 		}
-		// Count matching unmatched lines with same direction + magnitude.
-		lineCount := 0
-		for k := range lines {
-			if !usedLines[k] && lineAbs[k] != nil && lineRaw[k].Sign() == s && lineAbs[k].Cmp(lineAbs[i]) == 0 {
-				lineCount++
-			}
-		}
-		if lineCount != 1 {
+		k := typeAmtKey{typ: wantType, amt: lineKey[i]}
+		linesByTypeAmt[k] = append(linesByTypeAmt[k], i)
+	}
+	paysByTypeAmt := make(map[typeAmtKey][]int, len(payments))
+	for j, p := range payments {
+		if usedPay[j] || payAbs[j] == nil {
 			continue
 		}
-		// Count matching unmatched payments with same type + magnitude.
-		matchJ := -1
-		payCount := 0
-		for j, p := range payments {
-			if !usedPay[j] && payAbs[j] != nil && p.PaymentType == wantType && payAbs[j].Cmp(lineAbs[i]) == 0 {
-				matchJ = j
-				payCount++
-			}
+		k := typeAmtKey{typ: p.PaymentType, amt: payKey[j]}
+		paysByTypeAmt[k] = append(paysByTypeAmt[k], j)
+	}
+	for i := range lines {
+		if usedLines[i] || lineAbs[i] == nil || lineRaw[i].Sign() == 0 {
+			continue
 		}
-		if payCount == 1 && matchJ >= 0 {
-			assign(i, matchJ)
+		wantType := "Incoming"
+		if lineRaw[i].Sign() < 0 {
+			wantType = "Outgoing"
+		}
+		k := typeAmtKey{typ: wantType, amt: lineKey[i]}
+		if len(linesByTypeAmt[k]) == 1 && len(paysByTypeAmt[k]) == 1 {
+			j := paysByTypeAmt[k][0]
+			if !usedPay[j] {
+				assign(i, j)
+			}
 		}
 	}
 
 	// Pass 3: Positive-only bank exports ONLY when no negative line exists AND unique 1-to-1 magnitude match.
 	if !hasNegativeLine {
+		linesByAmt := make(map[string][]int, len(lines))
+		for i := range lines {
+			if !usedLines[i] && lineAbs[i] != nil {
+				linesByAmt[lineKey[i]] = append(linesByAmt[lineKey[i]], i)
+			}
+		}
+		paysByAmt := make(map[string][]int, len(payments))
+		for j := range payments {
+			if !usedPay[j] && payAbs[j] != nil {
+				paysByAmt[payKey[j]] = append(paysByAmt[payKey[j]], j)
+			}
+		}
 		for i := range lines {
 			if usedLines[i] || lineAbs[i] == nil {
 				continue
 			}
-			lineCount := 0
-			for k := range lines {
-				if !usedLines[k] && lineAbs[k] != nil && lineAbs[k].Cmp(lineAbs[i]) == 0 {
-					lineCount++
+			k := lineKey[i]
+			if len(linesByAmt[k]) == 1 && len(paysByAmt[k]) == 1 {
+				j := paysByAmt[k][0]
+				if !usedPay[j] {
+					assign(i, j)
 				}
-			}
-			if lineCount != 1 {
-				continue
-			}
-			matchJ := -1
-			payCount := 0
-			for j := range payments {
-				if !usedPay[j] && payAbs[j] != nil && payAbs[j].Cmp(lineAbs[i]) == 0 {
-					matchJ = j
-					payCount++
-				}
-			}
-			if payCount == 1 && matchJ >= 0 {
-				assign(i, matchJ)
 			}
 		}
 	}

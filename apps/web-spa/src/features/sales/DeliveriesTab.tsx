@@ -4,7 +4,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatDate } from '../../lib/decimal';
 import { exportToCsv } from '../../lib/export';
 import type { PageMeta } from '../../types';
-import { shortId } from '../../lib/feature-utils';
+import { indexById, shortId } from '../../lib/feature-utils';
 import { DeliveryDetailDrawer } from './SalesDrawers';
 import type { DeliveryRecord, SalesOrderRecord } from './types';
 
@@ -51,6 +51,8 @@ export function DeliveriesTab({
     );
   }, [deliveries, search, formatWarehouse]);
 
+  const orderById = useMemo(() => indexById(orders), [orders]);
+
   const columns: ColumnDef<DeliveryRecord>[] = [
     {
       header: 'Delivery No',
@@ -67,7 +69,7 @@ export function DeliveriesTab({
       accessorKey: 'salesOrderId',
       width: '22%',
       cell: (row) => {
-        const matched = orders.find((so) => so.id === row.salesOrderId);
+        const matched = orderById.get(row.salesOrderId);
         return (
           <span className="font-mono text-xs">
             {matched ? matched.soNo : shortId(row.salesOrderId)}
