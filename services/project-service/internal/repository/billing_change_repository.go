@@ -15,7 +15,7 @@ import (
 
 func (r *ProjectRepository) CreateBilling(ctx context.Context, scope []uuid.UUID, arg prjdb.CreateProjectBillingParams) (prjdb.CreateProjectBillingRow, error) {
 	var out prjdb.CreateProjectBillingRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		if _, e := r.q.WithTx(tx).GetProject(ctx, arg.ProjectID); e != nil {
 			return httpx.NotFound("project not found")
 		}
@@ -44,7 +44,7 @@ func (r *ProjectRepository) ListBillings(ctx context.Context, scope []uuid.UUID,
 func (r *ProjectRepository) ApproveBillingAndEmit(ctx context.Context, scope []uuid.UUID, id, org, actor, corr uuid.UUID, version int32, customerID *uuid.UUID, arRef *string) (int32, string, error) {
 	var next int32
 	var invoiceRef string
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		billing, e := q.GetProjectBilling(ctx, id)
 		if e != nil {
@@ -92,7 +92,7 @@ func (r *ProjectRepository) ApproveBillingAndEmit(ctx context.Context, scope []u
 
 func (r *ProjectRepository) CreateChangeOrder(ctx context.Context, scope []uuid.UUID, arg prjdb.CreateChangeOrderParams) (prjdb.CreateChangeOrderRow, error) {
 	var out prjdb.CreateChangeOrderRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateChangeOrder(ctx, arg)
 		return e
@@ -112,7 +112,7 @@ func (r *ProjectRepository) ListChangeOrders(ctx context.Context, scope []uuid.U
 
 func (r *ProjectRepository) DecideChangeOrder(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32, status string) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		co, e := q.GetChangeOrder(ctx, id)
 		if e != nil {

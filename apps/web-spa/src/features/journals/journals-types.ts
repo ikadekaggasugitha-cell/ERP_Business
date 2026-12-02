@@ -8,8 +8,6 @@ import {
   subtractDecimals,
 } from '@/lib/decimal';
 
-export { isNonNegativeDecimal };
-
 export type JournalStatusFilter = 'ALL' | 'DRAFT' | 'POSTED' | 'REVERSED';
 
 export interface JournalLineDto {
@@ -176,8 +174,11 @@ export const journalLineFormSchema = z
     description: z.string().trim().optional(),
   })
   .superRefine((line, ctx) => {
-    const debit = new Decimal(line.debitAmount || '0', 4);
-    const credit = new Decimal(line.creditAmount || '0', 4);
+    if (!isNonNegativeDecimal(line.debitAmount) || !isNonNegativeDecimal(line.creditAmount)) {
+      return;
+    }
+    const debit = new Decimal(line.debitAmount, 4);
+    const credit = new Decimal(line.creditAmount, 4);
     const hasDebit = debit.gt('0');
     const hasCredit = credit.gt('0');
 

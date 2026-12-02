@@ -477,6 +477,13 @@ func TestRolePermissionsColonAndDotCoverage(t *testing.T) {
 	if hasPerm("PROCUREMENT_MANAGER", "inventory:write") || hasPerm("PROCUREMENT_MANAGER", "ap:write") {
 		t.Fatal("PROCUREMENT_MANAGER must not write inventory or AP (SoD)")
 	}
+	// Localization permissions: SYSTEM_ADMIN can read+write, AUDITOR can only read.
+	if !hasPerm("SYSTEM_ADMIN", "localization:read") || !hasPerm("SYSTEM_ADMIN", "localization:write") {
+		t.Fatal("SYSTEM_ADMIN must hold localization:read and localization:write")
+	}
+	if !hasPerm("AUDITOR", "localization:read") || hasPerm("AUDITOR", "localization:write") {
+		t.Fatal("AUDITOR must hold localization:read without localization:write")
+	}
 }
 
 func TestGatewayRejectsSystemOrgAsActiveTenant(t *testing.T) {
@@ -794,7 +801,7 @@ func TestRefreshRotationLogoutRevocationAndOpenAPI(t *testing.T) {
 		t.Fatalf("/auth/me before logout got %d, want 200", meBeforeRec.Code)
 	}
 
-	logoutReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	logoutReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", bytes.NewBufferString(`{"refreshToken":"`+refResp.RefreshToken+`"}`))
 	logoutReq.Header.Set("Authorization", "Bearer "+refResp.Token)
 	logoutRec := httptest.NewRecorder()
 	mux.ServeHTTP(logoutRec, logoutReq)
@@ -808,6 +815,13 @@ func TestRefreshRotationLogoutRevocationAndOpenAPI(t *testing.T) {
 	mux.ServeHTTP(meAfterRec, meAfter)
 	if meAfterRec.Code != http.StatusUnauthorized {
 		t.Fatalf("/auth/me after logout got %d, want 401 (revoked jti)", meAfterRec.Code)
+	}
+
+	refreshAfterLogout := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", bytes.NewBufferString(`{"refreshToken":"`+refResp.RefreshToken+`"}`))
+	refreshAfterLogoutRec := httptest.NewRecorder()
+	mux.ServeHTTP(refreshAfterLogoutRec, refreshAfterLogout)
+	if refreshAfterLogoutRec.Code != http.StatusUnauthorized {
+		t.Fatalf("/auth/refresh after logout got %d, want 401 (revoked refresh token)", refreshAfterLogoutRec.Code)
 	}
 
 	// 5. GET /openapi.yaml serves canonical OpenAPI 3.1 spec

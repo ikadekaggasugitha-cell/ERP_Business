@@ -1,6 +1,9 @@
 import { toast } from 'sonner';
 import { ApiClientError } from './api';
 
+export const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type QueryParamValue = string | number | boolean | undefined | null;
 export type QueryParamRecord = Record<string, QueryParamValue>;
 

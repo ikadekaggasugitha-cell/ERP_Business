@@ -13,7 +13,7 @@ import (
 
 func (r *LocalizationRepository) CreateLocaleFormat(ctx context.Context, scope []uuid.UUID, arg localizationdb.CreateLocaleFormatParams, corr uuid.UUID) (localizationdb.CreateLocaleFormatRow, error) {
 	var out localizationdb.CreateLocaleFormatRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		var e error
 		if out, e = q.CreateLocaleFormat(ctx, arg); e != nil {
@@ -58,7 +58,7 @@ func (r *LocalizationRepository) ListLocaleFormats(ctx context.Context, scope []
 
 func (r *LocalizationRepository) UpdateLocaleFormat(ctx context.Context, scope []uuid.UUID, arg localizationdb.UpdateLocaleFormatParams, corr uuid.UUID) (int32, error) {
 	var ver int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetLocaleFormat(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -86,7 +86,7 @@ func (r *LocalizationRepository) UpdateLocaleFormat(ctx context.Context, scope [
 }
 
 func (r *LocalizationRepository) DeleteLocaleFormat(ctx context.Context, scope []uuid.UUID, arg localizationdb.DeleteLocaleFormatParams, corr uuid.UUID) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetLocaleFormat(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -112,7 +112,7 @@ func (r *LocalizationRepository) DeleteLocaleFormat(ctx context.Context, scope [
 
 func (r *LocalizationRepository) UpsertUserLanguagePreference(ctx context.Context, scope []uuid.UUID, arg localizationdb.UpsertUserLanguagePreferenceParams) (localizationdb.UpsertUserLanguagePreferenceRow, error) {
 	var out localizationdb.UpsertUserLanguagePreferenceRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		if _, e := q.GetLanguageByCode(ctx, arg.LanguageCode); errors.Is(e, pgx.ErrNoRows) {
 			return httpx.Unprocessable("UNKNOWN_LANGUAGE", "language code is not configured")
@@ -143,7 +143,7 @@ func (r *LocalizationRepository) GetUserLanguagePreference(ctx context.Context, 
 
 func (r *LocalizationRepository) UpsertOrganizationLanguage(ctx context.Context, scope []uuid.UUID, arg localizationdb.UpsertOrganizationLanguageParams) (localizationdb.UpsertOrganizationLanguageRow, error) {
 	var out localizationdb.UpsertOrganizationLanguageRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		if _, e := q.GetLanguageByCode(ctx, arg.DefaultLanguageCode); errors.Is(e, pgx.ErrNoRows) {
 			return httpx.Unprocessable("UNKNOWN_LANGUAGE", "default language code is not configured")

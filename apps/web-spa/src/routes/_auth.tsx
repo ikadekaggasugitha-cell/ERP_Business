@@ -65,7 +65,7 @@ function AuthLayout() {
         <Sidebar />
         <main
           className={cn(
-            'flex-1 min-w-0 p-4 sm:p-6 pb-24 md:pb-8 transition-all duration-200',
+            'flex-1 min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6 md:pb-8 transition-all duration-200',
             sidebarCollapsed ? 'md:ml-16' : 'md:ml-64'
           )}
         >

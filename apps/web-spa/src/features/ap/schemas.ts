@@ -5,9 +5,7 @@ import {
   isPositiveDecimal,
   sumLineAmounts,
 } from '@/lib/decimal';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID_REGEX } from '@/lib/feature-utils';
 
 export const apInvoiceLineSchema = z.object({
   accountId: z.string().trim().regex(UUID_REGEX, 'Valid GL Account UUID is required'),

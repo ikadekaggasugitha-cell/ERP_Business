@@ -14,7 +14,7 @@ import (
 
 func (r *CRMRepository) CreateSegment(ctx context.Context, scope []uuid.UUID, arg crmdb.CreateCustomerSegmentParams) (crmdb.CreateCustomerSegmentRow, error) {
 	var out crmdb.CreateCustomerSegmentRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateCustomerSegment(ctx, arg)
 		return e
@@ -39,7 +39,7 @@ func (r *CRMRepository) ListSegments(ctx context.Context, scope []uuid.UUID, lim
 
 func (r *CRMRepository) UpdateSegment(ctx context.Context, scope []uuid.UUID, arg crmdb.UpdateCustomerSegmentParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetCustomerSegment(ctx, arg.ID)
 		if e != nil {
@@ -59,7 +59,7 @@ func (r *CRMRepository) UpdateSegment(ctx context.Context, scope []uuid.UUID, ar
 
 func (r *CRMRepository) DeleteSegment(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) error {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetCustomerSegment(ctx, id)
 		if e != nil {
@@ -82,7 +82,7 @@ func (r *CRMRepository) DeleteSegment(ctx context.Context, scope []uuid.UUID, id
 
 func (r *CRMRepository) CreateInteraction(ctx context.Context, scope []uuid.UUID, arg crmdb.CreateInteractionParams) (crmdb.CreateInteractionRow, error) {
 	var out crmdb.CreateInteractionRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateInteraction(ctx, arg)
 		return e
@@ -107,7 +107,7 @@ func (r *CRMRepository) ListInteractions(ctx context.Context, scope []uuid.UUID,
 
 func (r *CRMRepository) CreateSupportCase(ctx context.Context, scope []uuid.UUID, arg crmdb.CreateSupportCaseParams) (crmdb.CreateSupportCaseRow, error) {
 	var out crmdb.CreateSupportCaseRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateSupportCase(ctx, arg)
 		return e
@@ -142,7 +142,7 @@ func (r *CRMRepository) ListSupportCases(ctx context.Context, scope []uuid.UUID,
 
 func (r *CRMRepository) EscalateSupportCase(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).EscalateSupportCase(ctx, crmdb.EscalateSupportCaseParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -155,7 +155,7 @@ func (r *CRMRepository) EscalateSupportCase(ctx context.Context, scope []uuid.UU
 
 func (r *CRMRepository) ResolveSupportCase(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32, resolution *string) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).ResolveSupportCase(ctx, crmdb.ResolveSupportCaseParams{ID: id, Resolution: resolution, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -168,7 +168,7 @@ func (r *CRMRepository) ResolveSupportCase(ctx context.Context, scope []uuid.UUI
 
 func (r *CRMRepository) CloseSupportCase(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).CloseSupportCase(ctx, crmdb.CloseSupportCaseParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -181,7 +181,7 @@ func (r *CRMRepository) CloseSupportCase(ctx context.Context, scope []uuid.UUID,
 
 func (r *CRMRepository) CreateActivityTask(ctx context.Context, scope []uuid.UUID, arg crmdb.CreateActivityTaskParams) (crmdb.CreateActivityTaskRow, error) {
 	var out crmdb.CreateActivityTaskRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateActivityTask(ctx, arg)
 		return e
@@ -206,7 +206,7 @@ func (r *CRMRepository) ListActivityTasks(ctx context.Context, scope []uuid.UUID
 
 func (r *CRMRepository) CompleteActivityTask(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).CompleteActivityTask(ctx, crmdb.CompleteActivityTaskParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e

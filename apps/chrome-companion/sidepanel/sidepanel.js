@@ -257,7 +257,11 @@ async function onExtractBankClick() {
 
     if (saved?.success && saved.extraction) {
       renderBankSummary(saved.extraction);
-      showToast(`${saved.count} mutasi ${extracted.bankName} siap direkonsiliasi.`, 'success');
+      if (saved.syncedToErp === false && saved.syncError) {
+        showToast(`Disimpan lokal, gagal sinkron ERP: ${saved.syncError}`, 'error');
+      } else {
+        showToast(`${saved.count} mutasi ${extracted.bankName} siap direkonsiliasi.`, 'success');
+      }
     }
   } catch {
     showToast(

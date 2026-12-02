@@ -14,7 +14,7 @@ import (
 
 func (r *FixedAssetRepository) CreateAsset(ctx context.Context, scope []uuid.UUID, arg fadb.CreateFixedAssetParams) (fadb.CreateFixedAssetRow, error) {
 	var out fadb.CreateFixedAssetRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateFixedAsset(ctx, arg)
 		return e
@@ -52,7 +52,7 @@ func (r *FixedAssetRepository) ListAssets(ctx context.Context, scope []uuid.UUID
 
 func (r *FixedAssetRepository) UpdateAssetDraft(ctx context.Context, scope []uuid.UUID, arg fadb.UpdateFixedAssetDraftParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		a, e := q.GetFixedAsset(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -77,7 +77,7 @@ func (r *FixedAssetRepository) UpdateAssetDraft(ctx context.Context, scope []uui
 }
 
 func (r *FixedAssetRepository) DeleteAssetDraft(ctx context.Context, scope []uuid.UUID, arg fadb.DeleteFixedAssetDraftParams) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		a, e := q.GetFixedAsset(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {

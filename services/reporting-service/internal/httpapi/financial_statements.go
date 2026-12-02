@@ -1,8 +1,6 @@
 package httpapi
 
 import (
-	"bytes"
-	"encoding/csv"
 	"math/big"
 	"net/http"
 	"sort"
@@ -66,6 +64,9 @@ func (s *Server) loadStatementSnapshots(r *http.Request) ([]reportingdb.ListGLBa
 	}
 	currency := strings.ToUpper(httpx.DefaultString(r.URL.Query().Get("currency"), "IDR"))
 	asOfDate := httpx.DefaultString(r.URL.Query().Get("asOfDate"), time.Now().UTC().Format("2006-01-02"))
+	if _, perr := time.Parse("2006-01-02", asOfDate); perr != nil {
+		return nil, "", "", "", httpx.BadRequest("asOfDate must be YYYY-MM-DD")
+	}
 	period := httpx.DefaultString(r.URL.Query().Get("period"), asOfDate[:7])
 	return rows, currency, asOfDate, period, nil
 }
@@ -295,25 +296,23 @@ func (s *Server) cashFlow(w http.ResponseWriter, r *http.Request) {
 
 func writeStatementResponse(w http.ResponseWriter, r *http.Request, resp financialStatementResp, filename string) {
 	if strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("format")), "csv") {
-		var buf bytes.Buffer
-		cw := csv.NewWriter(&buf)
-		_ = cw.Write([]string{"Section", "AccountCode", "AccountName", "Amount", "Currency"})
+		var rows [][]string
 		for _, sec := range resp.Sections {
 			for _, item := range sec.Items {
-				_ = cw.Write([]string{
-					httpx.SanitizeCSVCell(sec.Name),
-					httpx.SanitizeCSVCell(item.AccountCode),
-					httpx.SanitizeCSVCell(item.AccountName),
-					httpx.SanitizeCSVCell(item.Amount),
-					httpx.SanitizeCSVCell(resp.Currency),
+				rows = append(rows, []string{
+					sec.Name,
+					item.AccountCode,
+					item.AccountName,
+					item.Amount,
+					resp.Currency,
 				})
 			}
-			_ = cw.Write([]string{
-				httpx.SanitizeCSVCell(sec.Name + " Subtotal"),
+			rows = append(rows, []string{
+				sec.Name + " Subtotal",
 				"",
 				"",
-				httpx.SanitizeCSVCell(sec.Subtotal),
-				httpx.SanitizeCSVCell(resp.Currency),
+				sec.Subtotal,
+				resp.Currency,
 			})
 		}
 		totalKeys := make([]string, 0, len(resp.Totals))
@@ -322,13 +321,9 @@ func writeStatementResponse(w http.ResponseWriter, r *http.Request, resp financi
 		}
 		sort.Strings(totalKeys)
 		for _, k := range totalKeys {
-			_ = cw.Write([]string{"TOTAL", httpx.SanitizeCSVCell(k), "", httpx.SanitizeCSVCell(resp.Totals[k]), httpx.SanitizeCSVCell(resp.Currency)})
+			rows = append(rows, []string{"TOTAL", k, "", resp.Totals[k], resp.Currency})
 		}
-		cw.Flush()
-		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`-`+resp.Period+`.csv"`)
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(buf.Bytes())
+		_ = httpx.WriteCSV(w, filename+"-"+resp.Period+".csv", []string{"Section", "AccountCode", "AccountName", "Amount", "Currency"}, rows)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, resp)

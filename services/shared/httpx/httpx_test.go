@@ -361,6 +361,12 @@ func TestSanitizeCSVCellAndWriteCSV(t *testing.T) {
 	if !strings.Contains(body, "'=evil,-500.25") {
 		t.Fatalf("unexpected CSV body: %q", body)
 	}
+	if got := FirstNonEmpty("  ", "\t", "alpha", "beta"); got != "alpha" {
+		t.Fatalf("FirstNonEmpty got %q, want alpha", got)
+	}
+	if got := FirstNonEmpty("", " "); got != "" {
+		t.Fatalf("FirstNonEmpty empty got %q, want empty", got)
+	}
 }
 
 func TestMiddlewareSetsDefaultDeadlineAndParsePathUUID(t *testing.T) {
@@ -604,13 +610,17 @@ func TestHealthzHandlerAndRegisterOpsRoutes(t *testing.T) {
 	extraErr = errors.New("broker down")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
-	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "broker down") {
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "dependency_unavailable") || strings.Contains(rec.Body.String(), "broker down") {
 		t.Fatalf("GET /readyz err: code=%d body=%s", rec.Code, rec.Body.String())
 	}
 
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "erp_http_requests_total") {
-		t.Fatalf("GET /metrics: code=%d body=%s", rec.Code, rec.Body.String())
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "erp_http_requests_total") {
+		t.Fatalf("GET /metrics: code=%d body=%s", rec.Code, body)
+	}
+	if strings.Contains(body, "# TYPE erp_http_request_duration_ms_sum counter") {
+		t.Fatalf("GET /metrics must not emit duplicate counter TYPE for histogram _sum: %s", body)
 	}
 }

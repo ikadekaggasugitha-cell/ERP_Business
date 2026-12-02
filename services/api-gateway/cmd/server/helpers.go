@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
 func handleOpenAPISpec() http.HandlerFunc {
@@ -36,12 +37,7 @@ func handleOpenAPISpec() http.HandlerFunc {
 }
 
 func firstNonEmptyStr(vals ...string) string {
-	for _, v := range vals {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
+	return httpx.FirstNonEmpty(vals...)
 }
 
 func validUUIDOrDefault(v, d string) string {
@@ -74,20 +70,18 @@ func mustMarshalJSON(v any) string {
 }
 
 func getenv(k, d string) string {
-	if v := os.Getenv(k); v != "" {
-		return v
-	}
-	return d
+	return httpx.Getenv(k, d)
 }
 
 func splitCSV(s string) []string {
-	var out []string
-	for _, p := range strings.Split(s, ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
+	return httpx.SplitCSV(s)
 }
 
 func strPtr(s string) *string { return &s }
+
+func gatewayHMACSecret(jwtSecret []byte) []byte {
+	if env := strings.TrimSpace(os.Getenv("GATEWAY_HMAC_SECRET")); env != "" {
+		return []byte(env)
+	}
+	return jwtSecret
+}

@@ -1,6 +1,11 @@
 import { apiClient, unwrapListResponse } from '../../lib/api';
 import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
-import type { ListEnvelope, PageMeta } from '../../types';
+import {
+  fetchAccountsLookup,
+  fetchCurrenciesLookup,
+  fetchPartiesLookup,
+} from '@/lib/lookups';
+import type { ListEnvelope, PagedResult } from '../../types';
 import type {
   BankAccountDto,
   BankStatementLineDto,
@@ -11,16 +16,12 @@ import type {
   CreateSingleStatementLineInput,
   PaymentDto,
   ReconcileResultDto,
-  TreasuryAccountLookupDto,
-  TreasuryCurrencyLookupDto,
-  TreasuryPartyLookupDto,
   UpdatePaymentInput,
 } from './types';
 
-export interface PagedResult<T> {
-  items: T[];
-  page: PageMeta;
-}
+export const fetchTreasuryPartiesLookup = fetchPartiesLookup;
+export const fetchTreasuryAccountsLookup = fetchAccountsLookup;
+export const fetchTreasuryCurrenciesLookup = fetchCurrenciesLookup;
 
 export const treasuryQueryKeys = {
   bankAccountsAll: ['bank-accounts'] as const,
@@ -200,29 +201,4 @@ export async function createBatchStatementLines(
       })),
     }),
   });
-}
-
-export async function fetchTreasuryPartiesLookup(): Promise<TreasuryPartyLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100 });
-  const raw = await apiClient<ListEnvelope<TreasuryPartyLookupDto> | TreasuryPartyLookupDto[]>(
-    '/parties',
-    { query },
-  );
-  return unwrapListResponse<TreasuryPartyLookupDto>(raw).items;
-}
-
-export async function fetchTreasuryAccountsLookup(): Promise<TreasuryAccountLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100 });
-  const raw = await apiClient<
-    ListEnvelope<TreasuryAccountLookupDto> | TreasuryAccountLookupDto[]
-  >('/accounts', { query });
-  return unwrapListResponse<TreasuryAccountLookupDto>(raw).items;
-}
-
-export async function fetchTreasuryCurrenciesLookup(): Promise<TreasuryCurrencyLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100, isActive: true });
-  const raw = await apiClient<
-    ListEnvelope<TreasuryCurrencyLookupDto> | TreasuryCurrencyLookupDto[]
-  >('/currencies', { query });
-  return unwrapListResponse<TreasuryCurrencyLookupDto>(raw).items;
 }

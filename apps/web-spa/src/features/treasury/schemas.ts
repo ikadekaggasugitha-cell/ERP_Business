@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { Decimal, isNonZeroDecimal, isPositiveDecimal } from '@/lib/decimal';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID_REGEX } from '@/lib/feature-utils';
 
 export const bankAccountFormSchema = z.object({
   code: z
@@ -47,10 +45,14 @@ export const paymentFormSchema = z
     allocations: z.array(paymentAllocationSchema),
   })
   .superRefine((data, ctx) => {
-    if (data.allocations.length > 0) {
-      const payAmount = new Decimal(data.amount || '0');
+    if (
+      data.allocations.length > 0 &&
+      isPositiveDecimal(data.amount) &&
+      data.allocations.every((a) => isPositiveDecimal(a.allocatedAmount))
+    ) {
+      const payAmount = new Decimal(data.amount);
       const allocSum = Decimal.sum(
-        data.allocations.map((a) => a.allocatedAmount || '0'),
+        data.allocations.map((a) => a.allocatedAmount),
         4,
       );
       if (allocSum.gt(payAmount)) {

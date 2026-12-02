@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { KeyRound, Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { KeyRound, Plus, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
 import { Button } from '../../components/ui/Button';
@@ -9,7 +9,6 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Input } from '../../components/ui/Input';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { Switch } from '../../components/ui/Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { extractApiFieldErrors } from '../../lib/api';
 import { hasUserPermission } from '../../lib/permissions';
@@ -25,6 +24,8 @@ import {
   type SecurityPermission,
   type SecurityRole,
 } from './admin-api';
+import { PermissionMatrixTab } from './PermissionMatrixTab';
+import { RolesListTab } from './RolesListTab';
 import { SecurityDialogs } from './SecurityDialogs';
 
 export function SecurityWorkspace() {
@@ -43,26 +44,6 @@ export function SecurityWorkspace() {
 interface SecurityWorkspaceInnerProps {
   orgId: string | undefined;
   canWrite: boolean;
-}
-
-type ModuleAccessMode = 'none' | 'view' | 'full' | 'custom';
-
-function getModuleAccessMode(
-  perms: SecurityPermission[],
-  grantedSet: Set<string>,
-): ModuleAccessMode {
-  const granted = perms.filter((p) => grantedSet.has(p.id));
-  if (granted.length === 0) return 'none';
-  if (granted.length === perms.length) return 'full';
-  const readPerms = perms.filter((p) => p.action.toLowerCase() === 'read');
-  if (
-    readPerms.length > 0 &&
-    granted.length === readPerms.length &&
-    granted.every((p) => p.action.toLowerCase() === 'read')
-  ) {
-    return 'view';
-  }
-  return 'custom';
 }
 
 function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps) {
@@ -208,6 +189,8 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
     [],
   );
 
+  const matrixBusy = bulkModulePending !== null || grantPerm.isPending || revokePerm.isPending;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -285,214 +268,39 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
             />
           ) : (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="space-y-2 lg:col-span-4">
-                {roles.map((role) => {
-                  const selected = role.id === effectiveRoleId;
-                  return (
-                    <div
-                      key={role.id}
-                      onClick={() => setSelectedRoleId(role.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') setSelectedRoleId(role.id);
-                      }}
-                      className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-sm transition ${
-                        selected
-                          ? 'border-brand-500 bg-brand-500/10'
-                          : 'border-[var(--border-subtle)] bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)]'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--text-primary)]">
-                          {role.code}
-                          {role.isSystem && (
-                            <span
-                              title="System Role Locked"
-                              className="inline-flex items-center gap-0.5 rounded bg-slate-500/15 px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300"
-                            >
-                              <Lock className="h-2.5 w-2.5" />
-                              SYSTEM
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-[var(--text-secondary)]">{role.name}</div>
-                      </div>
+              <RolesListTab
+                roles={roles}
+                effectiveRoleId={effectiveRoleId}
+                canWrite={canWrite}
+                deletePending={deleteRole.isPending}
+                onSelectRole={setSelectedRoleId}
+                onEditRole={(role) => {
+                  setEditingRole(role);
+                  setRoleDialogOpen(true);
+                }}
+                onDeleteRole={(role) => void handleDeleteRole(role)}
+              />
 
-                      {canWrite && (
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setEditingRole(role);
-                              setRoleDialogOpen(true);
-                            }}
-                          >
-                            Edit
-                          </Button>
-                          {!role.isSystem && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              aria-label={`Delete role ${role.code}`}
-                              onClick={() => handleDeleteRole(role)}
-                              disabled={deleteRole.isPending}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-4 lg:col-span-8">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                      {activeRole ? `${activeRole.code} — ${activeRole.name}` : 'Select a role'}
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {isId
-                        ? 'Pilih preset per modul (Tidak Ada / Lihat Saja / Akses Penuh) atau atur izin detail di bawah.'
-                        : 'Pick a per-module preset (No Access / View Only / Full Access) or toggle individual permissions below.'}
-                    </p>
-                  </div>
-                  <div className="w-52">
-                    <Input
-                      value={moduleFilter}
-                      onChange={(e) => setModuleFilter(e.target.value)}
-                      placeholder="Filter module (e.g. hr)..."
-                    />
-                  </div>
-                </div>
-
-                {activeRole?.isSystem && canWrite && (
-                  <div
-                    role="status"
-                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300"
-                  >
-                    {isId
-                      ? 'Peran sistem terkunci di server. Klik "New Role" untuk membuat peran kustom, lalu atur akses tiap modul (Lihat Saja / Akses Penuh) dan tugaskan ke user.'
-                      : 'System roles are locked on the server. Click "New Role" to create a custom role, assign per-module View Only or Full Access, then bind it to users.'}
-                  </div>
-                )}
-
-                {permissionsQuery.isError || rolePermsQuery.isError ? (
-                  <ErrorState
-                    error={permissionsQuery.error ?? rolePermsQuery.error}
-                    onRetry={() => {
-                      void permissionsQuery.refetch();
-                      void rolePermsQuery.refetch();
-                    }}
-                  />
-                ) : permissionsByModule.length === 0 ? (
-                  <EmptyState title="No permissions found for matrix" />
-                ) : (
-                  <div className="space-y-4">
-                    {permissionsByModule.map(([modName, perms]) => {
-                      const mode = getModuleAccessMode(perms, grantedSet);
-                      const isRestrictedCons = modName === 'consolidation' && callerTier >= 2;
-                      const presetDisabled =
-                        !canWrite ||
-                        Boolean(activeRole?.isSystem) ||
-                        isRestrictedCons ||
-                        rolePermsQuery.isLoading ||
-                        bulkModulePending !== null ||
-                        grantPerm.isPending ||
-                        revokePerm.isPending;
-                      return (
-                      <div
-                        key={modName}
-                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4"
-                      >
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                              Module: {modName}
-                            </span>
-                            <span className="text-xs text-[var(--text-muted)]">
-                              {perms.filter((p) => grantedSet.has(p.id)).length} / {perms.length}
-                            </span>
-                            {mode === 'custom' && (
-                              <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
-                                Custom
-                              </span>
-                            )}
-                          </div>
-                          <div
-                            role="group"
-                            aria-label={`Access level for ${modName}`}
-                            className="inline-flex items-center gap-1"
-                          >
-                            <Button
-                              size="xs"
-                              variant={mode === 'none' ? 'primary' : 'outline'}
-                              disabled={presetDisabled}
-                              onClick={() => void handleApplyModuleMode(modName, perms, 'none')}
-                            >
-                              {isId ? 'Tidak Ada' : 'No Access'}
-                            </Button>
-                            <Button
-                              size="xs"
-                              variant={mode === 'view' ? 'primary' : 'outline'}
-                              disabled={presetDisabled}
-                              onClick={() => void handleApplyModuleMode(modName, perms, 'view')}
-                            >
-                              {isId ? 'Lihat Saja' : 'View Only'}
-                            </Button>
-                            <Button
-                              size="xs"
-                              variant={mode === 'full' ? 'primary' : 'outline'}
-                              disabled={presetDisabled}
-                              onClick={() => void handleApplyModuleMode(modName, perms, 'full')}
-                            >
-                              {isId ? 'Akses Penuh' : 'Full Access'}
-                            </Button>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {perms.map((perm) => {
-                            const isGranted = grantedSet.has(perm.id);
-                            return (
-                              <div
-                                key={perm.id}
-                                className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-sm"
-                              >
-                                <div>
-                                  <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-                                    {perm.code}
-                                  </div>
-                                  <div className="text-[11px] text-[var(--text-muted)]">
-                                    action: {perm.action}
-                                  </div>
-                                </div>
-                                <Switch
-                                  checked={isGranted}
-                                  disabled={
-                                    !canWrite ||
-                                    isRestrictedCons ||
-                                    bulkModulePending !== null ||
-                                    grantPerm.isPending ||
-                                    revokePerm.isPending
-                                  }
-                                  label={`Toggle ${perm.code}`}
-                                  onCheckedChange={() => handleTogglePermission(perm, isGranted)}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <PermissionMatrixTab
+                isId={isId}
+                canWrite={canWrite}
+                callerTier={callerTier}
+                activeRole={activeRole}
+                moduleFilter={moduleFilter}
+                onModuleFilterChange={setModuleFilter}
+                permissionsByModule={permissionsByModule}
+                grantedSet={grantedSet}
+                hasError={permissionsQuery.isError || rolePermsQuery.isError}
+                error={permissionsQuery.error ?? rolePermsQuery.error}
+                onRetry={() => {
+                  void permissionsQuery.refetch();
+                  void rolePermsQuery.refetch();
+                }}
+                isBusy={matrixBusy}
+                rolePermsLoading={rolePermsQuery.isLoading}
+                onApplyModuleMode={(mod, perms, mode) => void handleApplyModuleMode(mod, perms, mode)}
+                onTogglePermission={(perm, granted) => void handleTogglePermission(perm, granted)}
+              />
             </div>
           )}
         </TabsContent>

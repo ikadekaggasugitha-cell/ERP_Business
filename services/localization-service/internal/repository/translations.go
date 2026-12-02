@@ -13,7 +13,7 @@ import (
 
 func (r *LocalizationRepository) CreateTranslation(ctx context.Context, scope []uuid.UUID, arg localizationdb.CreateTranslationParams, corr uuid.UUID) (localizationdb.CreateTranslationRow, error) {
 	var out localizationdb.CreateTranslationRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		if _, e := q.GetLanguageByCode(ctx, arg.LanguageCode); errors.Is(e, pgx.ErrNoRows) {
 			return httpx.Unprocessable("UNKNOWN_LANGUAGE", "language code is not configured")
@@ -63,7 +63,7 @@ func (r *LocalizationRepository) ListTranslations(ctx context.Context, scope []u
 
 func (r *LocalizationRepository) UpdateTranslation(ctx context.Context, scope []uuid.UUID, arg localizationdb.UpdateTranslationParams, corr uuid.UUID) (int32, error) {
 	var ver int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetTranslation(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -91,7 +91,7 @@ func (r *LocalizationRepository) UpdateTranslation(ctx context.Context, scope []
 }
 
 func (r *LocalizationRepository) DeleteTranslation(ctx context.Context, scope []uuid.UUID, arg localizationdb.DeleteTranslationParams, corr uuid.UUID) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetTranslation(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {

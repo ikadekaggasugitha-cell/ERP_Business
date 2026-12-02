@@ -54,34 +54,8 @@ export interface UpdateVendorInvoiceInput {
   }>;
 }
 
-export interface PartyLookupDto {
-  id: string;
-  organizationId: string;
-  code: string;
-  name: string;
-  partyType: string;
-  taxId?: string | null;
-  isShared: boolean;
-  rowVersion: number;
-}
-
-export interface CoaAccountLookupDto {
-  id: string;
-  chartOfAccountsId: string;
-  code: string;
-  name: string;
-  accountType: string;
-  accountClass?: string;
-  isControl?: boolean;
-  isMonetary?: boolean;
-  allowPosting?: boolean;
-  rowVersion: number;
-}
-
-export interface CurrencyLookupDto {
-  id: string;
-  code: string;
-  name: string;
-  precision: number;
-  isActive: boolean;
-}
+export type {
+  AccountLookupDto as CoaAccountLookupDto,
+  CurrencyLookupDto,
+  PartyLookupDto,
+} from '@/lib/lookups';

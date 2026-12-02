@@ -19,7 +19,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	dsn := httpx.Getenv("DATABASE_URL", "postgres://erp_app_rw:erp_dev_pw@localhost:5432/sales_db")
+	dsn := httpx.Getenv("DATABASE_URL", "postgres://erp_app_rw@localhost:5432/sales_db?sslmode=disable")
 	db, err := platform.New(ctx, dsn)
 	if err != nil {
 		log.Fatalf("sales-service db init: %v", err)

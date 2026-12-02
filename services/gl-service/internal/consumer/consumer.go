@@ -18,6 +18,7 @@ import (
 
 	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/gldb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/eventbus"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
@@ -316,18 +317,13 @@ func resolveAccounts(eventType string) (debit, credit uuid.UUID, ok bool) {
 }
 
 func parseDate(s string) pgtype.Date {
-	t, err := time.Parse("2006-01-02", strings.TrimSpace(s))
+	d, err := platform.ParseDate(s)
 	if err != nil {
 		return pgtype.Date{}
 	}
-	return pgtype.Date{Time: t, Valid: true}
+	return d
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
+	return httpx.FirstNonEmpty(vals...)
 }

@@ -103,79 +103,9 @@
     };
   }
 
-  /**
-   * Normalize date string to ISO-like format.
-   * Handles DD/MM/YYYY, DD-MM-YYYY, and similar Indonesian banking formats.
-   */
-  function normalizeDate(raw) {
-    if (!raw) return '';
-
-    // DD/MM/YYYY or DD-MM-YYYY
-    const ddmmyyyy = raw.match(/(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})/);
-    if (ddmmyyyy) {
-      const [, day, month, year] = ddmmyyyy;
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-    }
-
-    // DD MMM YYYY (e.g., 15 Nov 2026)
-    const months = {
-      jan: '01', feb: '02', mar: '03', apr: '04', mei: '05', may: '05',
-      jun: '06', jul: '07', agu: '08', aug: '08', sep: '09', okt: '10',
-      oct: '10', nov: '11', des: '12', dec: '12',
-    };
-    const dmy = raw.match(/(\d{1,2})\s+([a-zA-Z]{3})\s+(\d{4})/);
-    if (dmy) {
-      const [, day, mon, year] = dmy;
-      const mm = months[mon.toLowerCase().substring(0, 3)] || '01';
-      return `${year}-${mm}-${day.padStart(2, '0')}`;
-    }
-
-    return raw; // Return as-is if no pattern matches
-  }
-
-  function normalizeSingleSeparator(cleaned, sep) {
-    const parts = cleaned.split(sep);
-    if (parts.length !== 2) {
-      return cleaned.split(sep).join('');
-    }
-    if (parts[1].length === 3 && parts[0].length <= 3) {
-      return parts[0] + parts[1];
-    }
-    return sep === ',' ? `${parts[0]}.${parts[1]}` : cleaned;
-  }
-
-  /**
-   * Parse currency amount string to numeric value without precision loss or 100x distortion.
-   * Accurately parses both Indonesian format (1.234.567,89 and 1234,56)
-   * and standard international format (1,234.56 and 1234.56).
-   */
-  function parseAmount(raw) {
-    if (!raw || raw === '-' || raw === '') return 0;
-
-    let cleaned = String(raw).replace(/[Rp\s]/gi, '').trim();
-    if (!cleaned || cleaned === '-') return 0;
-
-    const isNegative = cleaned.startsWith('-') || /^\(.*\)$/.test(cleaned);
-    cleaned = cleaned.replace(/[()\-]/g, '').trim();
-
-    const hasComma = cleaned.includes(',');
-    const hasDot = cleaned.includes('.');
-
-    if (hasComma && hasDot) {
-      cleaned =
-        cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
-          ? cleaned.replace(/\./g, '').replace(',', '.')
-          : cleaned.replace(/,/g, '');
-    } else if (hasComma) {
-      cleaned = normalizeSingleSeparator(cleaned, ',');
-    } else if (hasDot) {
-      cleaned = normalizeSingleSeparator(cleaned, '.');
-    }
-
-    const value = parseFloat(cleaned);
-    if (isNaN(value)) return 0;
-    return isNegative ? -value : value;
-  }
+  const { parseAmount, normalizeDate } =
+    (typeof globalThis !== 'undefined' && globalThis.ErpBankParser) ||
+    (typeof require === 'function' ? require('../content/bank-parser.js') : {});
 
   function replyWithParsedTable(event, targetOrigin, html, responseType, dataKey) {
     try {
@@ -214,15 +144,6 @@
       if (type === 'PARSE_BANK_STATEMENT') {
         replyWithParsedTable(event, targetOrigin, payload?.html, 'BANK_STATEMENT_PARSED', 'transactions');
         return;
-      }
-
-      if (type === 'PARSE_GENERIC_TABLE') {
-        replyWithParsedTable(event, targetOrigin, payload?.html, 'GENERIC_TABLE_PARSED', 'data');
-        return;
-      }
-
-      if (type === 'PING') {
-        event.source.postMessage({ type: 'PONG', timestamp: Date.now() }, targetOrigin);
       }
     });
   }

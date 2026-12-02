@@ -14,7 +14,7 @@ import (
 
 func (r *ProjectRepository) CreateWBSElement(ctx context.Context, scope []uuid.UUID, arg prjdb.CreateWBSElementParams) (prjdb.CreateWBSElementRow, error) {
 	var out prjdb.CreateWBSElementRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		if _, e := q.GetProject(ctx, arg.ProjectID); e != nil {
 			return httpx.NotFound("project not found")
@@ -50,7 +50,7 @@ func (r *ProjectRepository) ListWBSElements(ctx context.Context, scope []uuid.UU
 
 func (r *ProjectRepository) UpdateWBSElement(ctx context.Context, scope []uuid.UUID, arg prjdb.UpdateWBSElementParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetWBSElement(ctx, arg.ID)
 		if e != nil {
@@ -97,7 +97,7 @@ func (r *ProjectRepository) UpdateWBSElement(ctx context.Context, scope []uuid.U
 }
 
 func (r *ProjectRepository) DeleteWBSElement(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) error {
-	return r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	return r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetWBSElement(ctx, id)
 		if e != nil {
@@ -126,7 +126,7 @@ func (r *ProjectRepository) DeleteWBSElement(ctx context.Context, scope []uuid.U
 
 func (r *ProjectRepository) CreateBudget(ctx context.Context, scope []uuid.UUID, arg prjdb.CreateProjectBudgetParams) (prjdb.CreateProjectBudgetRow, error) {
 	var out prjdb.CreateProjectBudgetRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		wbs, e := q.GetWBSElement(ctx, arg.WbsElementID)
 		if e != nil {
@@ -153,7 +153,7 @@ func (r *ProjectRepository) ListBudgets(ctx context.Context, scope []uuid.UUID, 
 
 func (r *ProjectRepository) ApproveBudget(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).ApproveProjectBudget(ctx, prjdb.ApproveProjectBudgetParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -166,7 +166,7 @@ func (r *ProjectRepository) ApproveBudget(ctx context.Context, scope []uuid.UUID
 
 func (r *ProjectRepository) CreateCost(ctx context.Context, scope []uuid.UUID, arg prjdb.CreateProjectCostParams) (prjdb.CreateProjectCostRow, error) {
 	var out prjdb.CreateProjectCostRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		wbs, e := q.GetWBSElement(ctx, arg.WbsElementID)
 		if e != nil {
@@ -193,7 +193,7 @@ func (r *ProjectRepository) ListCosts(ctx context.Context, scope []uuid.UUID, pr
 
 func (r *ProjectRepository) UpsertProgress(ctx context.Context, scope []uuid.UUID, arg prjdb.UpsertProjectProgressParams) (prjdb.UpsertProjectProgressRow, error) {
 	var out prjdb.UpsertProjectProgressRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).UpsertProjectProgress(ctx, arg)
 		return e

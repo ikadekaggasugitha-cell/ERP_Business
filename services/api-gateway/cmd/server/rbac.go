@@ -15,6 +15,7 @@ var rolePermissions = map[string][]string{
 		"org.read", "org:read", "org:write",
 		"user:read", "user:write",
 		"security:read", "security:write",
+		"localization.read", "localization:read", "localization.write", "localization:write",
 		"audit.read", "audit:read",
 	},
 	// Tier 1: Head Office / Holding Admin (Admin Portal only; assign dual-role e.g. FINANCE_MANAGER for business access)
@@ -22,6 +23,7 @@ var rolePermissions = map[string][]string{
 		"org.read", "org:read", "org:write",
 		"user:read", "user:write",
 		"security:read", "security:write",
+		"localization.read", "localization:read", "localization.write", "localization:write",
 		"audit.read", "audit:read",
 	},
 	// Tier 2: Subsidiary / Company Admin (Admin Portal only, scoped to own entity subtree)
@@ -29,6 +31,7 @@ var rolePermissions = map[string][]string{
 		"org.read", "org:read", "org:write",
 		"user:read", "user:write",
 		"security:read", "security:write",
+		"localization.read", "localization:read",
 		"audit.read", "audit:read",
 	},
 	// Tier 3: Branch / Unit Admin (local user & audit administration + read-only RBAC catalog for role assignment)
@@ -36,6 +39,7 @@ var rolePermissions = map[string][]string{
 		"org.read", "org:read",
 		"user:read", "user:write",
 		"security:read",
+		"localization.read", "localization:read",
 		"audit.read", "audit:read",
 	},
 
@@ -63,6 +67,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow.approve", "workflow:approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
 
@@ -92,6 +97,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
 	"FINANCE_SUPERVISOR": {
@@ -168,6 +174,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
 	"PROCUREMENT_SUPERVISOR": {
@@ -198,6 +205,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
 	"WAREHOUSE_SUPERVISOR": {
@@ -230,6 +238,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
 	"SALES_SUPERVISOR": {
@@ -263,6 +272,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
 	"OPERATIONS_SUPERVISOR": {
@@ -293,6 +303,7 @@ var rolePermissions = map[string][]string{
 		"payroll:read", "payroll:write", "payroll:approve", "payroll.approve",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"localization.read", "localization:read",
 		"org.read", "org:read",
 		"user:read",
 	},
@@ -345,6 +356,7 @@ var rolePermissions = map[string][]string{
 		"org.read", "org:read",
 		"user:read", "security:read",
 		"audit.read", "audit:read",
+		"localization.read", "localization:read",
 		"reporting.read", "reporting:read",
 	},
 
@@ -364,6 +376,7 @@ var rolePermissions = map[string][]string{
 		"maintenance.read", "maintenance:read",
 		"crm.read", "crm:read",
 		"masterdata:read",
+		"localization.read", "localization:read",
 		"reporting.read", "reporting:read",
 		"org.read", "org:read",
 	},

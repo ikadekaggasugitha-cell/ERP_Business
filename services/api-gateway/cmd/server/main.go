@@ -230,7 +230,7 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 			r.Header.Set("X-Roles", "TENANT_USER")
 			r.Header.Set("X-Admin-Tier", strconv.Itoa(httpx.AdminTierNone))
 			r.Header.Set("X-Permissions", strings.Join(permissionsForRoles([]string{"TENANT_USER"}), ","))
-			httpx.SignGatewayRequest(r, jwtSecret)
+			httpx.SignGatewayRequest(r, gatewayHMACSecret(jwtSecret))
 			rp.ServeHTTP(w, r)
 			return
 		}
@@ -281,7 +281,7 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 		r.Header.Set("X-Roles", strings.Join(claims.Roles, ","))
 		r.Header.Set("X-Admin-Tier", strconv.Itoa(adminTier))
 		r.Header.Set("X-Permissions", strings.Join(effectivePerms, ","))
-		httpx.SignGatewayRequest(r, jwtSecret)
+		httpx.SignGatewayRequest(r, gatewayHMACSecret(jwtSecret))
 		rp.ServeHTTP(w, r)
 	})
 	return mux

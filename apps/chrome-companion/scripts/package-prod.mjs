@@ -103,6 +103,24 @@ function transformManifest(rawManifest, originPattern) {
   }
   manifest.host_permissions = nextHostPerms;
 
+  if (Array.isArray(manifest.optional_host_permissions)) {
+    const nextOptionalHostPerms = [];
+    for (const perm of manifest.optional_host_permissions) {
+      if (LOCALHOST_PATTERN.test(perm)) {
+        strippedHostPermissions.push(perm);
+        continue;
+      }
+      if (!nextOptionalHostPerms.includes(perm)) {
+        nextOptionalHostPerms.push(perm);
+      }
+    }
+    if (nextOptionalHostPerms.length > 0) {
+      manifest.optional_host_permissions = nextOptionalHostPerms;
+    } else {
+      delete manifest.optional_host_permissions;
+    }
+  }
+
   if (Array.isArray(manifest.content_scripts)) {
     manifest.content_scripts = manifest.content_scripts.map((cs) => {
       const nextMatches = [];
@@ -170,6 +188,11 @@ function validateManifest(manifest, rootDir) {
   for (const perm of manifest.host_permissions || []) {
     if (LOCALHOST_PATTERN.test(perm)) {
       errors.push(`Localhost host_permission leaked into production manifest: ${perm}`);
+    }
+  }
+  for (const perm of manifest.optional_host_permissions || []) {
+    if (LOCALHOST_PATTERN.test(perm)) {
+      errors.push(`Localhost optional_host_permission leaked into production manifest: ${perm}`);
     }
   }
 

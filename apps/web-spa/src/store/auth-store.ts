@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { resolveApiBaseUrl } from '../lib/api';
 import { emitErpEvent } from '../lib/event-bus';
 import { hasUserPermission } from '../lib/permissions';
 import { queryClient } from '../lib/query-client';
@@ -116,16 +117,6 @@ export const DEFAULT_ORGANIZATIONS: Organization[] = [
 ];
 
 const ACTIVE_ORG_STORAGE_KEY = 'erp_active_org_id';
-
-function resolveApiBase(): string {
-  const envUrl =
-    typeof import.meta !== 'undefined' && import.meta.env
-      ? (import.meta.env.VITE_API_URL as string | undefined)
-      : undefined;
-  if (!envUrl) return '/api/v1';
-  const trimmed = envUrl.replace(/\/+$/, '');
-  return trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
-}
 
 function getSavedOrgId(): string | null {
   if (typeof window === 'undefined') return null;
@@ -261,7 +252,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     inflightHydration = (async () => {
       try {
-        const res = await fetch(`${resolveApiBase()}/auth/me`, {
+        const res = await fetch(`${resolveApiBaseUrl()}/auth/me`, {
           method: 'GET',
           credentials: 'include',
           headers: {
@@ -346,7 +337,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
 
     if (!wasOfflineDemo && typeof fetch === 'function') {
-      void fetch(`${resolveApiBase()}/auth/logout`, {
+      void fetch(`${resolveApiBaseUrl()}/auth/logout`, {
         method: 'POST',
         credentials: 'include',
       }).catch(() => {

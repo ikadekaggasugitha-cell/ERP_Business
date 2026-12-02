@@ -62,6 +62,14 @@ func (r *FinancialCloseRepository) withOrgTx(ctx context.Context, scope []uuid.U
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *FinancialCloseRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *fcldb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -117,7 +125,7 @@ func ComputeFXRevaluation(runID, periodID uuid.UUID, positions []FXPositionInput
 
 func (r *FinancialCloseRepository) CreateTemplate(ctx context.Context, scope []uuid.UUID, arg fcldb.CreateChecklistTemplateParams, tasks []fcldb.CreateTaskTemplateParams) (fcldb.CreateChecklistTemplateRow, error) {
 	var out fcldb.CreateChecklistTemplateRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		var e error
 		if out, e = q.CreateChecklistTemplate(ctx, arg); e != nil {
@@ -151,7 +159,7 @@ func (r *FinancialCloseRepository) ListTemplates(ctx context.Context, scope []uu
 
 func (r *FinancialCloseRepository) CreateClosingRun(ctx context.Context, scope []uuid.UUID, arg fcldb.CreateClosingRunParams, templateID *uuid.UUID) (fcldb.CreateClosingRunRow, error) {
 	var out fcldb.CreateClosingRunRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		if templateID != nil && *templateID != uuid.Nil {
 			var found uuid.UUID
@@ -220,7 +228,7 @@ func (r *FinancialCloseRepository) ListClosingRuns(ctx context.Context, scope []
 
 func (r *FinancialCloseRepository) CompleteTask(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, actor uuid.UUID) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).CompleteClosingTask(ctx, fcldb.CompleteClosingTaskParams{ID: id, RowVersion: rowVer, UpdatedBy: &actor})
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -233,7 +241,7 @@ func (r *FinancialCloseRepository) CompleteTask(ctx context.Context, scope []uui
 
 func (r *FinancialCloseRepository) RunFXRevaluationAndEmit(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, positions []FXPositionInput, corr uuid.UUID) (FXRevaluationResult, error) {
 	var res FXRevaluationResult
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		run, e := q.GetClosingRun(ctx, runID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -260,7 +268,7 @@ func (r *FinancialCloseRepository) RunFXRevaluationAndEmit(ctx context.Context, 
 
 func (r *FinancialCloseRepository) TransitionClosingRunAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, targetStatus string, actor, corr uuid.UUID) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		run, e := q.GetClosingRun(ctx, id)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -313,7 +321,7 @@ func (r *FinancialCloseRepository) TransitionClosingRunAndEmit(ctx context.Conte
 
 func (r *FinancialCloseRepository) UpsertPeriodStatus(ctx context.Context, scope []uuid.UUID, arg fcldb.UpsertPeriodStatusParams) (fcldb.UpsertPeriodStatusRow, error) {
 	var out fcldb.UpsertPeriodStatusRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var curStatus string
 		err := tx.QueryRow(ctx, `
 			SELECT status FROM fcl.period_status
@@ -364,7 +372,7 @@ func (r *FinancialCloseRepository) ListReopenings(ctx context.Context, scope []u
 
 func (r *FinancialCloseRepository) RequestReopening(ctx context.Context, scope []uuid.UUID, arg fcldb.CreatePeriodReopeningParams) (fcldb.CreatePeriodReopeningRow, error) {
 	var out fcldb.CreatePeriodReopeningRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreatePeriodReopening(ctx, arg)
 		return e
@@ -374,7 +382,7 @@ func (r *FinancialCloseRepository) RequestReopening(ctx context.Context, scope [
 
 func (r *FinancialCloseRepository) ApproveReopeningAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, approver, corr uuid.UUID) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		req, e := q.GetPeriodReopening(ctx, id)
 		if errors.Is(e, pgx.ErrNoRows) {

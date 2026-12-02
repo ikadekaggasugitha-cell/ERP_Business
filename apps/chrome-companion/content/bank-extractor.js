@@ -65,75 +65,9 @@
     return matchCount >= 2 ? map : null;
   }
 
-  function normalizeSingleSeparator(cleaned, sep) {
-    const parts = cleaned.split(sep);
-    if (parts.length !== 2) {
-      return cleaned.split(sep).join('');
-    }
-    if (parts[1].length === 3 && parts[0].length <= 3) {
-      return parts[0] + parts[1];
-    }
-    return sep === ',' ? `${parts[0]}.${parts[1]}` : cleaned;
-  }
-
-  /**
-   * Parse an Indonesian currency amount string to a number.
-   * Handles: 1.234.567,89 / 1,234,567.89 / 1234,56 / 1234.56 / Rp prefixes
-   */
-  function parseAmount(raw) {
-    if (!raw || String(raw).trim() === '' || String(raw).trim() === '-') return 0;
-
-    let cleaned = String(raw).replace(/[Rp\s]/gi, '').trim();
-    if (!cleaned || cleaned === '-') return 0;
-
-    const isNegative = cleaned.startsWith('-') || /^\(.*\)$/.test(cleaned);
-    cleaned = cleaned.replace(/[()\-]/g, '').trim();
-
-    const hasComma = cleaned.includes(',');
-    const hasDot = cleaned.includes('.');
-
-    if (hasComma && hasDot) {
-      cleaned =
-        cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
-          ? cleaned.replace(/\./g, '').replace(',', '.')
-          : cleaned.replace(/,/g, '');
-    } else if (hasComma) {
-      cleaned = normalizeSingleSeparator(cleaned, ',');
-    } else if (hasDot) {
-      cleaned = normalizeSingleSeparator(cleaned, '.');
-    }
-
-    const value = parseFloat(cleaned);
-    if (isNaN(value)) return 0;
-    return isNegative ? -value : value;
-  }
-
-  /**
-   * Normalize date string to YYYY-MM-DD.
-   */
-  function normalizeDate(raw) {
-    if (!raw) return '';
-
-    const ddmmyyyy = raw.match(/(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})/);
-    if (ddmmyyyy) {
-      const [, d, m, y] = ddmmyyyy;
-      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-
-    const months = {
-      jan: '01', feb: '02', mar: '03', apr: '04', mei: '05', may: '05',
-      jun: '06', jul: '07', agu: '08', aug: '08', sep: '09', okt: '10',
-      oct: '10', nov: '11', des: '12', dec: '12',
-    };
-    const dmy = raw.match(/(\d{1,2})\s+([a-zA-Z]{3})\s+(\d{4})/);
-    if (dmy) {
-      const [, d, mon, y] = dmy;
-      const mm = months[mon.toLowerCase().substring(0, 3)] || '01';
-      return `${y}-${mm}-${d.padStart(2, '0')}`;
-    }
-
-    return raw;
-  }
+  const { parseAmount, normalizeDate } =
+    (typeof globalThis !== 'undefined' && globalThis.ErpBankParser) ||
+    (typeof require === 'function' ? require('./bank-parser.js') : {});
 
   /**
    * Scan the page for transaction tables and extract rows.
@@ -284,10 +218,17 @@
       });
 
       if (response?.success) {
-        showNotification(
-          `✅ ${transactions.length} transaksi ${bankName} berhasil diekstrak.`,
-          'success'
-        );
+        if (response.syncedToErp === false && response.syncError) {
+          showNotification(
+            `⚠️ ${transactions.length} transaksi tersimpan lokal, gagal sync ERP: ${response.syncError}`,
+            'warning'
+          );
+        } else {
+          showNotification(
+            `✅ ${transactions.length} transaksi ${bankName} berhasil diekstrak.`,
+            'success'
+          );
+        }
       } else {
         showNotification('❌ Gagal menyimpan data ekstraksi.', 'error');
       }
@@ -365,11 +306,6 @@
           accountNumber,
           count: transactions.length,
         });
-        return false;
-      }
-
-      if (msgType === 'PING_EXTRACTOR') {
-        sendResponse({ active: true, bank: detectBank(), url: location.href });
         return false;
       }
 

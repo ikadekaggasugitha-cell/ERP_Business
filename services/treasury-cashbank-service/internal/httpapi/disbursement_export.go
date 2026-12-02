@@ -1,8 +1,6 @@
 package httpapi
 
 import (
-	"bytes"
-	"encoding/csv"
 	"fmt"
 	"net/http"
 	"strings"
@@ -35,9 +33,7 @@ func (s *Server) exportDisbursement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var buf bytes.Buffer
-	cw := csv.NewWriter(&buf)
-	_ = cw.Write([]string{"transfer_channel", "payment_no", "payment_date", "bank_account_id", "amount", "status", "external_ref"})
+	var rows [][]string
 	for _, p := range payments {
 		if !strings.EqualFold(p.PaymentType, "Outgoing") {
 			continue
@@ -46,20 +42,17 @@ func (s *Server) exportDisbursement(w http.ResponseWriter, r *http.Request) {
 		if p.ExternalRef != nil {
 			extRef = *p.ExternalRef
 		}
-		_ = cw.Write([]string{
+		rows = append(rows, []string{
 			format,
-			httpx.SanitizeCSVCell(p.PaymentNo),
+			p.PaymentNo,
 			platform.FormatDate(p.PaymentDate),
 			p.BankAccountID.String(),
 			platform.FormatNumeric(p.Amount, 4),
-			httpx.SanitizeCSVCell(p.Status),
-			httpx.SanitizeCSVCell(extRef),
+			p.Status,
+			extRef,
 		})
 	}
-	cw.Flush()
 
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="disbursement-%s.csv"`, strings.ToLower(format)))
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(buf.Bytes())
+	filename := fmt.Sprintf("disbursement-%s.csv", strings.ToLower(format))
+	_ = httpx.WriteCSV(w, filename, []string{"transfer_channel", "payment_no", "payment_date", "bank_account_id", "amount", "status", "external_ref"}, rows)
 }

@@ -20,24 +20,6 @@
   --color-brand-900: #1e3a8a;
   --color-brand-950: #172554;
 
-  /* Controlled Accent CTA */
-  --color-accent-500: #f97316;
-  --color-accent-600: #ea580c;
-
-  /* Semantic ERP Status Palette */
-  --color-success-50: #ecfdf5;
-  --color-success-600: #059669;
-  --color-success-700: #047857;
-  --color-warning-50: #fffbeb;
-  --color-warning-600: #d97706;
-  --color-warning-700: #b45309;
-  --color-danger-50: #fff1f2;
-  --color-danger-600: #e11d48;
-  --color-danger-700: #be123c;
-  --color-info-50: #f0f9ff;
-  --color-info-600: #0284c7;
-  --color-info-700: #0369a1;
-
   /* Theme-aware Surface & Foreground Semantic Tokens */
   --color-canvas: var(--erp-canvas);
   --color-chrome: var(--erp-chrome);
@@ -48,11 +30,9 @@
   --color-border-subtle: var(--erp-border-subtle);
   --color-border-strong: var(--erp-border-strong);
   --color-ink: var(--erp-ink);
-  --color-ink-muted: var(--erp-ink-muted);
 
   /* Crisp Enterprise Elevations */
   --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.04);
-  --shadow-elevated: 0 12px 28px -6px rgb(15 23 42 / 0.11), 0 4px 10px -6px rgb(15 23 42 / 0.04);
   --shadow-popover: 0 12px 28px -6px rgb(15 23 42 / 0.12);
   --shadow-drawer: -10px 0 36px 0 rgb(15 23 42 / 0.18);
   --shadow-dialog: 0 22px 48px -10px rgb(15 23 42 / 0.22);
@@ -118,6 +98,37 @@ html.dark {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* Lightweight modal & drawer entrance transitions */
+@keyframes erp-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes erp-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-erp-dialog-in {
+  animation: erp-dialog-in 160ms ease-out;
+}
+
+.animate-erp-drawer-in {
+  animation: erp-drawer-in 200ms ease-out;
 }
 
 /* Accessible reduced-motion compliance */

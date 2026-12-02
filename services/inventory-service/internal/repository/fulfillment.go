@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
 
 	"github.com/google/uuid"
@@ -159,7 +160,9 @@ func (r *StockRepository) FulfillSalesOrder(ctx context.Context, org uuid.UUID, 
 		}
 		var okMap map[string]any
 		if len(evOK.Payload) > 0 {
-			_ = json.Unmarshal(evOK.Payload, &okMap)
+			if err := json.Unmarshal(evOK.Payload, &okMap); err != nil {
+				return fmt.Errorf("invalid fulfillment event payload: %w", err)
+			}
 		}
 		if okMap == nil {
 			okMap = make(map[string]any)

@@ -30,15 +30,24 @@ func (s *Server) exportEfakturCSV(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	var buf bytes.Buffer
 	cw := csv.NewWriter(&buf)
-	_ = cw.Write([]string{"FK", "KD_JENIS_TRANSAKSI", "FG_PENGGANTI", "NOMOR_FAKTUR", "MASA_PAJAK", "TAHUN_PAJAK", "TANGGAL_FAKTUR", "REFERENSI", "JUMLAH_DPP", "JUMLAH_PPN", "STATUS_EFAKTUR"})
-	_ = cw.Write([]string{"OF", "KODE_OBJEK", "NAMA", "HARGA_SATUAN", "JUMLAH_BARANG", "HARGA_TOTAL", "DISKON", "DPP", "PPN", "TARIF_PPNBM", "PPNBM"})
+	writeRow := func(cols []string) error {
+		return cw.Write(cols)
+	}
+	if err := writeRow([]string{"FK", "KD_JENIS_TRANSAKSI", "FG_PENGGANTI", "NOMOR_FAKTUR", "MASA_PAJAK", "TAHUN_PAJAK", "TANGGAL_FAKTUR", "REFERENSI", "JUMLAH_DPP", "JUMLAH_PPN", "STATUS_EFAKTUR"}); err != nil {
+		httpx.WriteError(w, r, httpx.Internal("gagal membuat CSV e-Faktur"))
+		return
+	}
+	if err := writeRow([]string{"OF", "KODE_OBJEK", "NAMA", "HARGA_SATUAN", "JUMLAH_BARANG", "HARGA_TOTAL", "DISKON", "DPP", "PPN", "TARIF_PPNBM", "PPNBM"}); err != nil {
+		httpx.WriteError(w, r, httpx.Internal("gagal membuat CSV e-Faktur"))
+		return
+	}
 
 	for _, t := range rows {
 		dpp := platform.FormatNumeric(t.BaseAmount, 4)
 		ppn := platform.FormatNumeric(t.TaxAmount, 4)
 		efNo := deref(t.EfakturNo)
 		efStatus := deref(t.EfakturStatus)
-		_ = cw.Write([]string{
+		if err := writeRow([]string{
 			"FK",
 			"01",
 			"0",
@@ -50,8 +59,11 @@ func (s *Server) exportEfakturCSV(w http.ResponseWriter, r *http.Request) {
 			dpp,
 			ppn,
 			httpx.SanitizeCSVCell(efStatus),
-		})
-		_ = cw.Write([]string{
+		}); err != nil {
+			httpx.WriteError(w, r, httpx.Internal("gagal membuat CSV e-Faktur"))
+			return
+		}
+		if err := writeRow([]string{
 			"OF",
 			httpx.SanitizeCSVCell(t.TaxCodeID.String()),
 			httpx.SanitizeCSVCell("Supply " + t.SourceDocumentRef),
@@ -63,9 +75,16 @@ func (s *Server) exportEfakturCSV(w http.ResponseWriter, r *http.Request) {
 			ppn,
 			"0",
 			"0",
-		})
+		}); err != nil {
+			httpx.WriteError(w, r, httpx.Internal("gagal membuat CSV e-Faktur"))
+			return
+		}
 	}
 	cw.Flush()
+	if err := cw.Error(); err != nil {
+		httpx.WriteError(w, r, httpx.Internal("gagal membuat CSV e-Faktur"))
+		return
+	}
 
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="efaktur-`+now.Format("2006-01")+`.csv"`)

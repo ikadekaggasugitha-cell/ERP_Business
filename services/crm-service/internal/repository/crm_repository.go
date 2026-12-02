@@ -36,6 +36,14 @@ func (r *CRMRepository) withOrgTx(ctx context.Context, scope []uuid.UUID, fn fun
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *CRMRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *crmdb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -48,7 +56,7 @@ func emit(ctx context.Context, q *crmdb.Queries, aggType, eventType string, id, 
 
 func (r *CRMRepository) CreateLead(ctx context.Context, scope []uuid.UUID, arg crmdb.CreateLeadParams) (crmdb.CreateLeadRow, error) {
 	var out crmdb.CreateLeadRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateLead(ctx, arg)
 		return e
@@ -83,7 +91,7 @@ func (r *CRMRepository) ListLeads(ctx context.Context, scope []uuid.UUID, status
 
 func (r *CRMRepository) UpdateLead(ctx context.Context, scope []uuid.UUID, arg crmdb.UpdateLeadParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).UpdateLead(ctx, arg)
 		return e
@@ -97,7 +105,7 @@ func (r *CRMRepository) UpdateLead(ctx context.Context, scope []uuid.UUID, arg c
 func (r *CRMRepository) TransitionLead(ctx context.Context, scope []uuid.UUID, id, org, actor, corr uuid.UUID, version int32, fromStatus, toStatus string, customerRef *uuid.UUID) (int32, *uuid.UUID, error) {
 	var next int32
 	var createdOppID *uuid.UUID
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		lead, e := q.GetLead(ctx, id)
 		if e != nil {
@@ -158,7 +166,7 @@ func (r *CRMRepository) TransitionLead(ctx context.Context, scope []uuid.UUID, i
 
 func (r *CRMRepository) LoseLead(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).LoseLead(ctx, crmdb.LoseLeadParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -171,7 +179,7 @@ func (r *CRMRepository) LoseLead(ctx context.Context, scope []uuid.UUID, id, act
 
 func (r *CRMRepository) DeleteLead(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) error {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		n, e = r.q.WithTx(tx).SoftDeleteLead(ctx, crmdb.SoftDeleteLeadParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -187,7 +195,7 @@ func (r *CRMRepository) DeleteLead(ctx context.Context, scope []uuid.UUID, id, a
 
 func (r *CRMRepository) CreateOpportunity(ctx context.Context, scope []uuid.UUID, arg crmdb.CreateOpportunityParams) (crmdb.CreateOpportunityRow, error) {
 	var out crmdb.CreateOpportunityRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateOpportunity(ctx, arg)
 		return e
@@ -222,7 +230,7 @@ func (r *CRMRepository) ListOpportunities(ctx context.Context, scope []uuid.UUID
 
 func (r *CRMRepository) UpdateOpportunity(ctx context.Context, scope []uuid.UUID, arg crmdb.UpdateOpportunityParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).UpdateOpportunity(ctx, arg)
 		return e
@@ -235,7 +243,7 @@ func (r *CRMRepository) UpdateOpportunity(ctx context.Context, scope []uuid.UUID
 
 func (r *CRMRepository) WinOpportunityAndEmit(ctx context.Context, scope []uuid.UUID, id, org, actor, corr uuid.UUID, version int32, currencyCode string) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		opp, e := q.GetOpportunity(ctx, id)
 		if e != nil {
@@ -277,7 +285,7 @@ func (r *CRMRepository) WinOpportunityAndEmit(ctx context.Context, scope []uuid.
 
 func (r *CRMRepository) LoseOpportunity(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).CloseOpportunity(ctx, crmdb.CloseOpportunityParams{ID: id, Status: "Lost", UpdatedBy: &actor, RowVersion: version})
 		return e

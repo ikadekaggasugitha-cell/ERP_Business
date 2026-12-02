@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 
 	"github.com/google/uuid"
@@ -275,7 +276,7 @@ func (r *CurrencyRepository) ConvertAmount(
 	// Fetch source and target currency precision if available (default 4)
 	sourcePrecision := 4
 	targetPrecision := 4
-	_ = r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	if precErr := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		if fromC, e := q.GetCurrencyByCode(ctx, fromCurr); e == nil && fromC.Precision >= 0 {
 			sourcePrecision = clampPrecision(fromC.Precision)
@@ -284,7 +285,9 @@ func (r *CurrencyRepository) ConvertAmount(
 			targetPrecision = clampPrecision(toC.Precision)
 		}
 		return nil
-	})
+	}); precErr != nil {
+		log.Printf("WARN: currency precision lookup failed (%s -> %s): %v", fromCurr, toCurr, precErr)
+	}
 
 	return &ConvertResult{
 		FromCurrency:    fromCurr,

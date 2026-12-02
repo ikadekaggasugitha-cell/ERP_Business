@@ -38,6 +38,14 @@ func (r *AssetRepository) withOrgTx(ctx context.Context, scope []uuid.UUID, fn f
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *AssetRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *astdb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -50,7 +58,7 @@ func emit(ctx context.Context, q *astdb.Queries, aggType, eventType string, id, 
 
 func (r *AssetRepository) CreateAsset(ctx context.Context, scope []uuid.UUID, arg astdb.CreateAssetParams) (astdb.CreateAssetRow, error) {
 	var out astdb.CreateAssetRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateAsset(ctx, arg)
 		return e
@@ -85,7 +93,7 @@ func (r *AssetRepository) ListAssets(ctx context.Context, scope []uuid.UUID, sta
 
 func (r *AssetRepository) UpdateAsset(ctx context.Context, scope []uuid.UUID, arg astdb.UpdateAssetParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetAsset(ctx, arg.ID)
 		if e != nil {
@@ -105,7 +113,7 @@ func (r *AssetRepository) UpdateAsset(ctx context.Context, scope []uuid.UUID, ar
 
 func (r *AssetRepository) DeleteAsset(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) error {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetAsset(ctx, id)
 		if e != nil {
@@ -128,7 +136,7 @@ func (r *AssetRepository) DeleteAsset(ctx context.Context, scope []uuid.UUID, id
 
 func (r *AssetRepository) CreateLocationHistory(ctx context.Context, scope []uuid.UUID, arg astdb.CreateLocationHistoryParams) (astdb.CreateLocationHistoryRow, error) {
 	var out astdb.CreateLocationHistoryRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		if _, e := r.q.WithTx(tx).GetAsset(ctx, arg.AssetID); e != nil {
 			return httpx.NotFound("asset not found")
 		}
@@ -151,7 +159,7 @@ func (r *AssetRepository) ListLocationHistory(ctx context.Context, scope []uuid.
 
 func (r *AssetRepository) CreateMovement(ctx context.Context, scope []uuid.UUID, arg astdb.CreateAssetMovementParams) (astdb.CreateAssetMovementRow, error) {
 	var out astdb.CreateAssetMovementRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		asset, e := q.GetAsset(ctx, arg.AssetID)
 		if e != nil {
@@ -190,7 +198,7 @@ func (r *AssetRepository) ListMovements(ctx context.Context, scope []uuid.UUID, 
 
 func (r *AssetRepository) ApproveMovement(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).ApproveAssetMovement(ctx, astdb.ApproveAssetMovementParams{ID: id, ApprovedBy: &actor, RowVersion: version})
 		return e
@@ -203,7 +211,7 @@ func (r *AssetRepository) ApproveMovement(ctx context.Context, scope []uuid.UUID
 
 func (r *AssetRepository) CompleteMovementAndEmit(ctx context.Context, scope []uuid.UUID, id, org, actor, corr uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		mv, e := q.GetAssetMovement(ctx, id)
 		if e != nil {
@@ -259,7 +267,7 @@ func (r *AssetRepository) CompleteMovementAndEmit(ctx context.Context, scope []u
 
 func (r *AssetRepository) RecordVerificationAndEmit(ctx context.Context, scope []uuid.UUID, arg astdb.CreateAssetVerificationParams, corr uuid.UUID) (astdb.CreateAssetVerificationRow, error) {
 	var out astdb.CreateAssetVerificationRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		asset, e := q.GetAsset(ctx, arg.AssetID)
 		if e != nil {

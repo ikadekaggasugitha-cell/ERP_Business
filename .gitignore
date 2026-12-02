@@ -6,6 +6,7 @@ dist/
 *.tsbuildinfo
 coverage/
 bin/
+services/*/server
 *.exe
 *.out
 *.test

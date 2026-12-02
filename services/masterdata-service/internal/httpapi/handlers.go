@@ -63,19 +63,5 @@ func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {
 }
 
 func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	if err := httpx.RequirePermission(r, "masterdata:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	actor, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	return scope, actor, true
+	return httpx.RequireWrite(w, r, "masterdata:write")
 }

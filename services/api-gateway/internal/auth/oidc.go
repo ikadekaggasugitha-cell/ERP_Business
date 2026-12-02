@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
 var (
@@ -476,12 +478,7 @@ func audContains(raw json.RawMessage, want string) bool {
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
+	return httpx.FirstNonEmpty(vals...)
 }
 
 func containsStr(list []string, target string) bool {

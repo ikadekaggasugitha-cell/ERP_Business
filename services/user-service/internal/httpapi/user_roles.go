@@ -90,6 +90,10 @@ func (s *Server) assignRole(w http.ResponseWriter, r *http.Request) {
 	// Tiered Admin Anti-Escalation Guard: an admin can only assign roles strictly below their own tier.
 	if len(httpx.Roles(r.Context())) > 0 {
 		callerTier := httpx.CallerAdminTier(r.Context())
+		if callerTier > httpx.AdminTierSystem && strings.TrimSpace(req.RoleCode) == "" {
+			httpx.WriteError(w, r, httpx.Forbidden("roleCode wajib disertakan untuk verifikasi tier admin"))
+			return
+		}
 		targetTier := roleTierForCode(req.RoleCode)
 		if !httpx.CanDelegateTier(callerTier, targetTier) {
 			httpx.WriteError(w, r, httpx.Forbidden("admin tier tidak cukup untuk menetapkan role ini (privilege escalation ditolak)"))
@@ -169,7 +173,12 @@ func (s *Server) removeRole(w http.ResponseWriter, r *http.Request) {
 	// Tiered Admin Anti-Escalation Guard: an admin can only revoke roles strictly below their own tier.
 	if len(httpx.Roles(r.Context())) > 0 {
 		callerTier := httpx.CallerAdminTier(r.Context())
-		targetTier := roleTierForCode(r.URL.Query().Get("roleCode"))
+		roleCode := strings.TrimSpace(r.URL.Query().Get("roleCode"))
+		if callerTier > httpx.AdminTierSystem && roleCode == "" {
+			httpx.WriteError(w, r, httpx.Forbidden("roleCode wajib disertakan untuk verifikasi tier admin"))
+			return
+		}
+		targetTier := roleTierForCode(roleCode)
 		if !httpx.CanDelegateTier(callerTier, targetTier) {
 			httpx.WriteError(w, r, httpx.Forbidden("admin tier tidak cukup untuk mencabut role ini"))
 			return

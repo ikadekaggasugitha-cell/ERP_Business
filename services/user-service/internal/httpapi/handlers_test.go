@@ -203,3 +203,27 @@ func TestUserSelfGetAndSelfDeleteAllowedWithoutAdminPerm(t *testing.T) {
 		t.Fatalf("expected 403 for deleting another user without user:write, got %d", rr.Code)
 	}
 }
+
+func TestTieredAdminAntiEscalationRequiresRoleCode(t *testing.T) {
+	mux := http.NewServeMux()
+	NewServer(&fakeUserStore{}).Register(mux)
+	h := httpx.Middleware(mux)
+
+	hdrs := map[string]string{
+		"X-Org-Scope":   "00000000-0000-0000-0000-000000000001",
+		"X-User-ID":     "00000000-0000-0000-0000-000000000010",
+		"X-Roles":       "BRANCH_ADMIN",
+		"X-Permissions": "user:read,user:write",
+	}
+	if rr := callHTTP(t, h, http.MethodPost, "/users/10000000-0000-0000-0000-000000000011/roles", map[string]any{
+		"roleId": "20000000-0000-0000-0000-000000000001",
+	}, hdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when BRANCH_ADMIN omits roleCode, got %d (%s)", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodPost, "/users/10000000-0000-0000-0000-000000000011/roles", map[string]any{
+		"roleId":   "20000000-0000-0000-0000-000000000001",
+		"roleCode": "SYSTEM_ADMIN",
+	}, hdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when BRANCH_ADMIN assigns SYSTEM_ADMIN, got %d (%s)", rr.Code, rr.Body.String())
+	}
+}

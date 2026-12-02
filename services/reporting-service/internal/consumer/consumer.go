@@ -15,6 +15,7 @@ import (
 	"github.com/sinergiinvestasiproperti/erp/services/reporting-service/internal/reportingdb"
 	"github.com/sinergiinvestasiproperti/erp/services/reporting-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/eventbus"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
@@ -315,10 +316,5 @@ func (x *Consumer) handleInventory(ctx context.Context, org uuid.UUID, mark repo
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
+	return httpx.FirstNonEmpty(vals...)
 }

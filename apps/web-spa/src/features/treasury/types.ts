@@ -117,23 +117,8 @@ export interface BatchStatementImportResultDto {
   bankAccountId: string;
 }
 
-export interface TreasuryPartyLookupDto {
-  id: string;
-  code: string;
-  name: string;
-  partyType: string;
-}
-
-export interface TreasuryAccountLookupDto {
-  id: string;
-  code: string;
-  name: string;
-  accountType: string;
-  allowPosting?: boolean;
-}
-
-export interface TreasuryCurrencyLookupDto {
-  id: string;
-  code: string;
-  name: string;
-}
+export type {
+  AccountLookupDto as TreasuryAccountLookupDto,
+  CurrencyLookupDto as TreasuryCurrencyLookupDto,
+  PartyLookupDto as TreasuryPartyLookupDto,
+} from '@/lib/lookups';

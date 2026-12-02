@@ -14,6 +14,7 @@ import (
 
 	"github.com/sinergiinvestasiproperti/erp/services/fixedasset-service/internal/fadb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/eventbus"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
@@ -209,10 +210,5 @@ func (h *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
+	return httpx.FirstNonEmpty(vals...)
 }

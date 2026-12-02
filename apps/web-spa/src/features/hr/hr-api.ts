@@ -140,16 +140,12 @@ export const hrKeys = {
     ['hr', 'positions', orgId, page, size] as const,
 };
 
-export function buildHrQuery(params: Record<string, string | number | undefined>): URLSearchParams {
-  return buildSearchParams(params);
-}
-
 export function useEmployeesQuery(orgId: string | undefined, params: EmployeeListParams) {
   return useQuery<HrListResult<HrEmployee>>({
     queryKey: hrKeys.employees(orgId, params),
     queryFn: async () => {
       const payload = await apiClient<ListEnvelope<HrEmployee> | HrEmployee[]>('/employees', {
-        query: buildHrQuery({
+        query: buildSearchParams({
           page: params.page ?? 1,
           size: params.size ?? 25,
           status: params.status && params.status !== 'ALL' ? params.status : undefined,
@@ -175,7 +171,7 @@ export function usePositionsQuery(orgId: string | undefined, page = 1, size = 10
     queryKey: hrKeys.positions(orgId, page, size),
     queryFn: async () => {
       const payload = await apiClient<ListEnvelope<HrPosition> | HrPosition[]>('/positions', {
-        query: buildHrQuery({ page, size }),
+        query: buildSearchParams({ page, size }),
       });
       return unwrapListResponse<HrPosition>(payload);
     },
@@ -273,20 +269,6 @@ export function useTerminateEmployeeMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: hrKeys.all });
       toast.success('Employee terminated');
-    },
-  });
-}
-
-export function useDeleteEmployeeMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, rowVersion }: { id: string; rowVersion: number }) =>
-      apiClient<void>(`/employees/${id}`, {
-        method: 'DELETE',
-        ifMatch: String(rowVersion),
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: hrKeys.all });
     },
   });
 }

@@ -50,6 +50,14 @@ func (r *BudgetRepository) withOrgTx(ctx context.Context, scope []uuid.UUID, fn 
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *BudgetRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *budgetdb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -93,7 +101,7 @@ func EvaluateBudgetPolicy(budgetID uuid.UUID, totalBudget, totalCommitted, reque
 
 func (r *BudgetRepository) CreateBudget(ctx context.Context, scope []uuid.UUID, arg budgetdb.CreateBudgetParams) (budgetdb.CreateBudgetRow, error) {
 	var out budgetdb.CreateBudgetRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateBudget(ctx, arg)
 		return e
@@ -136,7 +144,7 @@ func (r *BudgetRepository) ListBudgets(ctx context.Context, scope []uuid.UUID, s
 }
 
 func (r *BudgetRepository) DeleteDraftBudget(ctx context.Context, scope []uuid.UUID, arg budgetdb.DeleteDraftBudgetParams) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		b, e := q.GetBudget(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -162,7 +170,7 @@ func (r *BudgetRepository) DeleteDraftBudget(ctx context.Context, scope []uuid.U
 
 func (r *BudgetRepository) TransitionBudgetAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, targetStatus string, actor, corr uuid.UUID) (int32, error) {
 	var newVer int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		b, e := q.GetBudget(ctx, id)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -209,7 +217,7 @@ func (r *BudgetRepository) TransitionBudgetAndEmit(ctx context.Context, scope []
 
 func (r *BudgetRepository) AddBudgetLine(ctx context.Context, scope []uuid.UUID, arg budgetdb.CreateBudgetLineParams) (budgetdb.CreateBudgetLineRow, error) {
 	var out budgetdb.CreateBudgetLineRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateBudgetLine(ctx, arg)
 		return e

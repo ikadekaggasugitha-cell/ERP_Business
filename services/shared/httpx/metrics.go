@@ -161,12 +161,6 @@ func (m *Metrics) Handler() http.HandlerFunc {
 			_, _ = fmt.Fprintf(w, "erp_http_requests_total{service=%q,method=%q,path=%q,status=%q} %d\n",
 				m.service, k.method, k.path, k.status, v.count)
 		}
-		_, _ = fmt.Fprintf(w, "# HELP erp_http_request_duration_ms_sum Total HTTP request latency in ms.\n# TYPE erp_http_request_duration_ms_sum counter\n")
-		for _, k := range keys {
-			v := m.reqs[k]
-			_, _ = fmt.Fprintf(w, "erp_http_request_duration_ms_sum{service=%q,method=%q,path=%q,status=%q} %.3f\n",
-				m.service, k.method, k.path, k.status, v.durationMs)
-		}
 		_, _ = fmt.Fprintf(w, "# HELP erp_http_request_duration_ms HTTP request latency histogram in ms.\n# TYPE erp_http_request_duration_ms histogram\n")
 		for _, k := range keys {
 			v := m.reqs[k]
@@ -197,10 +191,11 @@ func ReadinessHandler(service string, checks ...ReadinessCheck) http.HandlerFunc
 				continue
 			}
 			if err := chk(c); err != nil {
+				log.Printf("[readyz] service=%s dependency check failed: %v", service, err)
 				WriteJSON(w, http.StatusServiceUnavailable, map[string]any{
 					"status":  "not_ready",
 					"service": service,
-					"error":   err.Error(),
+					"error":   "dependency_unavailable",
 				})
 				return
 			}

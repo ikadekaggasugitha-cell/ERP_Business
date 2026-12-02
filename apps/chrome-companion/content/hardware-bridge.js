@@ -11,6 +11,7 @@
   let activeSerialPort = null;
   let serialReader = null;
   let activeHidDevice = null;
+  let hidReportHandler = null;
 
   /**
    * Check browser hardware API support
@@ -35,7 +36,15 @@
       await activeSerialPort.open({ baudRate });
 
       const textDecoder = new TextDecoderStream();
-      activeSerialPort.readable.pipeTo(textDecoder.writable);
+      activeSerialPort.readable
+        .pipeTo(textDecoder.writable)
+        .catch((pipeErr) => {
+          console.warn('[ERP Hardware Bridge] Serial stream pipe closed:', pipeErr);
+        })
+        .finally(() => {
+          serialReader = null;
+          activeSerialPort = null;
+        });
       serialReader = textDecoder.readable.getReader();
 
       listenToSerialStream();
@@ -87,17 +96,21 @@
         throw new Error('No HID device selected');
       }
 
+      if (activeHidDevice && hidReportHandler) {
+        activeHidDevice.removeEventListener('inputreport', hidReportHandler);
+      }
       activeHidDevice = devices[0];
       await activeHidDevice.open();
 
-      activeHidDevice.addEventListener('inputreport', (event) => {
+      hidReportHandler = (event) => {
         const { data } = event;
         const decoder = new TextDecoder();
         const str = decoder.decode(data).replace(/\0/g, '').trim();
         if (str.length > 0) {
           dispatchScannedEvent(str, 'HID');
         }
-      });
+      };
+      activeHidDevice.addEventListener('inputreport', hidReportHandler);
 
       return { success: true, productName: activeHidDevice.productName };
     } catch (err) {

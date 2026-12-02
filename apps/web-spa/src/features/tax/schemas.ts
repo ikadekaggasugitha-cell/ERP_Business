@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { Decimal, isNonNegativeDecimal, isPositiveDecimal } from '@/lib/decimal';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID_REGEX } from '@/lib/feature-utils';
 
 export const taxCodeFormSchema = z.object({
   code: z

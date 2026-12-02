@@ -1,8 +1,6 @@
 package httpapi
 
 import (
-	"bytes"
-	"encoding/csv"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -42,30 +40,25 @@ func (h *Handler) handleExportBankCSV(w http.ResponseWriter, r *http.Request) {
 	}
 
 	period := fmt.Sprintf("%04d-%02d", detail.PeriodYear, detail.PeriodMonth)
-	var buf bytes.Buffer
-	cw := csv.NewWriter(&buf)
-	_ = cw.Write([]string{"RunNo", "Period", "BankFormat", "EmployeeID", "Currency", "NetAmount", "Remark"})
+	rows := make([][]string, 0, len(detail.Results)+1)
 	totalNet := new(big.Rat)
 	for _, res := range detail.Results {
 		netRat := parseRatOrZero(res.NetAmount)
 		totalNet.Add(totalNet, netRat)
-		_ = cw.Write([]string{
-			httpx.SanitizeCSVCell(detail.RunNo),
+		rows = append(rows, []string{
+			detail.RunNo,
 			period,
 			bankFmt,
 			res.EmployeeID.String(),
 			"IDR",
 			netRat.FloatString(2),
-			httpx.SanitizeCSVCell("Payroll " + detail.RunNo + " " + period),
+			"Payroll " + detail.RunNo + " " + period,
 		})
 	}
-	_ = cw.Write([]string{"TOTAL", period, bankFmt, fmt.Sprintf("%d", len(detail.Results)), "IDR", totalNet.FloatString(2), ""})
-	cw.Flush()
+	rows = append(rows, []string{"TOTAL", period, bankFmt, fmt.Sprintf("%d", len(detail.Results)), "IDR", totalNet.FloatString(2), ""})
 
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="payroll-%s-%s.csv"`, strings.ToLower(bankFmt), period))
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(buf.Bytes())
+	filename := fmt.Sprintf("payroll-%s-%s.csv", strings.ToLower(bankFmt), period)
+	_ = httpx.WriteCSV(w, filename, []string{"RunNo", "Period", "BankFormat", "EmployeeID", "Currency", "NetAmount", "Remark"}, rows)
 }
 
 // handleExportEbupotCSV exports DJP e-Bupot 1721-A1 CSV for monthly PPh 21 reporting.
@@ -85,18 +78,16 @@ func (h *Handler) handleExportEbupotCSV(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	var buf bytes.Buffer
-	cw := csv.NewWriter(&buf)
-	_ = cw.Write([]string{"MasaPajak", "TahunPajak", "RunNo", "EmployeeID", "KodeObjekPajak", "JumlahBruto", "Pengurang", "BPJSKaryawan", "PPh21Dipotong", "JumlahNetto"})
+	rows := make([][]string, 0, len(detail.Results))
 	for _, res := range detail.Results {
 		bpjsEmp := new(big.Rat)
 		for _, sc := range res.StatutoryContributions {
 			bpjsEmp.Add(bpjsEmp, parseRatOrZero(sc.EmployeeAmount))
 		}
-		_ = cw.Write([]string{
+		rows = append(rows, []string{
 			fmt.Sprintf("%02d", detail.PeriodMonth),
 			fmt.Sprintf("%04d", detail.PeriodYear),
-			httpx.SanitizeCSVCell(detail.RunNo),
+			detail.RunNo,
 			res.EmployeeID.String(),
 			"21-100-01",
 			parseRatOrZero(res.GrossAmount).FloatString(4),
@@ -106,10 +97,7 @@ func (h *Handler) handleExportEbupotCSV(w http.ResponseWriter, r *http.Request) 
 			parseRatOrZero(res.NetAmount).FloatString(4),
 		})
 	}
-	cw.Flush()
 
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="ebupot-1721a1-%04d-%02d.csv"`, detail.PeriodYear, detail.PeriodMonth))
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(buf.Bytes())
+	filename := fmt.Sprintf("ebupot-1721a1-%04d-%02d.csv", detail.PeriodYear, detail.PeriodMonth)
+	_ = httpx.WriteCSV(w, filename, []string{"MasaPajak", "TahunPajak", "RunNo", "EmployeeID", "KodeObjekPajak", "JumlahBruto", "Pengurang", "BPJSKaryawan", "PPh21Dipotong", "JumlahNetto"}, rows)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"math/big"
 	"strings"
 
@@ -49,7 +50,10 @@ func ComputeDistributions(rawTargets []byte, totalAmount string) []map[string]an
 	}
 	amtRat := platform.NumericToRat(amtNum)
 	var targets []rawTarget
-	_ = json.Unmarshal(rawTargets, &targets)
+	if err := json.Unmarshal(rawTargets, &targets); err != nil {
+		log.Printf("WARN: invalid allocation rule targets JSON: %v", err)
+		return []map[string]any{}
+	}
 	if len(targets) == 0 {
 		return []map[string]any{}
 	}

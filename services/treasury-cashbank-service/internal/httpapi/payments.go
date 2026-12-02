@@ -52,12 +52,11 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	payAmt, payRat, payDate, allocParams, err := validatePaymentFields(req, true)
+	payAmt, _, payDate, allocParams, err := validatePaymentFields(req, true)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	_ = payRat
 	res, err := s.repo.CreatePayment(r.Context(), scope, treasurydb.CreatePaymentParams{
 		OrganizationID: org,
 		PaymentNo:      strings.TrimSpace(req.PaymentNo),

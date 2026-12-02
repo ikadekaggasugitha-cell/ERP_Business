@@ -1,6 +1,6 @@
-export type ApBadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
+import type { StatusTone } from '@/components/ui/StatusBadge';
 
-export function apStatusTone(status?: string): ApBadgeTone {
+export function apStatusTone(status?: string): StatusTone {
   switch ((status ?? '').toUpperCase()) {
     case 'RECORDED':
     case 'PAID':

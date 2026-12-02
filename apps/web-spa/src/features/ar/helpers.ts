@@ -1,6 +1,6 @@
-export type ArBadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
+import type { StatusTone } from '@/components/ui/StatusBadge';
 
-export function arStatusTone(status?: string): ArBadgeTone {
+export function arStatusTone(status?: string): StatusTone {
   switch ((status ?? '').toUpperCase()) {
     case 'PAID':
       return 'success';

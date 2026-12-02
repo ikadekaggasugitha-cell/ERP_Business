@@ -92,15 +92,6 @@ export default defineConfig({
           }
 
           if (
-            pkg === 'motion' ||
-            pkg === 'framer-motion' ||
-            pkg === 'motion-dom' ||
-            pkg === 'motion-utils'
-          ) {
-            return 'vendor-motion';
-          }
-
-          if (
             pkg === 'recharts' ||
             pkg === 'recharts-scale' ||
             pkg === 'react-smooth' ||

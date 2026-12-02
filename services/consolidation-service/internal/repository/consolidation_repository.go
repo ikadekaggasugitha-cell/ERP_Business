@@ -37,6 +37,14 @@ func (r *ConsolidationRepository) withOrgTx(ctx context.Context, scope []uuid.UU
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *ConsolidationRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *consdb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -49,7 +57,7 @@ func emit(ctx context.Context, q *consdb.Queries, aggType, eventType string, id,
 
 func (r *ConsolidationRepository) CreateGroup(ctx context.Context, scope []uuid.UUID, arg consdb.CreateConsolidationGroupParams) (consdb.CreateConsolidationGroupRow, error) {
 	var out consdb.CreateConsolidationGroupRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateConsolidationGroup(ctx, arg)
 		return e
@@ -87,7 +95,7 @@ func (r *ConsolidationRepository) ListGroups(ctx context.Context, scope []uuid.U
 
 func (r *ConsolidationRepository) UpdateGroup(ctx context.Context, scope []uuid.UUID, arg consdb.UpdateConsolidationGroupParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetConsolidationGroup(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -109,7 +117,7 @@ func (r *ConsolidationRepository) UpdateGroup(ctx context.Context, scope []uuid.
 }
 
 func (r *ConsolidationRepository) DeleteGroup(ctx context.Context, scope []uuid.UUID, arg consdb.DeleteConsolidationGroupParams) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetConsolidationGroup(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -135,7 +143,7 @@ func (r *ConsolidationRepository) DeleteGroup(ctx context.Context, scope []uuid.
 
 func (r *ConsolidationRepository) AddMember(ctx context.Context, scope []uuid.UUID, arg consdb.CreateConsolidationMemberParams) (consdb.CreateConsolidationMemberRow, error) {
 	var out consdb.CreateConsolidationMemberRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateConsolidationMember(ctx, arg)
 		return e
@@ -154,7 +162,7 @@ func (r *ConsolidationRepository) ListMembers(ctx context.Context, scope []uuid.
 }
 
 func (r *ConsolidationRepository) DeleteMember(ctx context.Context, scope []uuid.UUID, arg consdb.DeleteConsolidationMemberParams) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		n, e := r.q.WithTx(tx).DeleteConsolidationMember(ctx, arg)
 		if e != nil {
 			return e
@@ -169,7 +177,7 @@ func (r *ConsolidationRepository) DeleteMember(ctx context.Context, scope []uuid
 
 func (r *ConsolidationRepository) CreateRule(ctx context.Context, scope []uuid.UUID, arg consdb.CreateEliminationRuleParams) (consdb.CreateEliminationRuleRow, error) {
 	var out consdb.CreateEliminationRuleRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateEliminationRule(ctx, arg)
 		return e
@@ -194,7 +202,7 @@ func (r *ConsolidationRepository) ListRules(ctx context.Context, scope []uuid.UU
 
 func (r *ConsolidationRepository) CreateRun(ctx context.Context, scope []uuid.UUID, arg consdb.CreateConsolidationRunParams) (consdb.CreateConsolidationRunRow, error) {
 	var out consdb.CreateConsolidationRunRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateConsolidationRun(ctx, arg)
 		return e
@@ -242,7 +250,7 @@ func (r *ConsolidationRepository) ListRuns(ctx context.Context, scope []uuid.UUI
 
 func (r *ConsolidationRepository) PostEliminations(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, entries []consdb.CreateEliminationEntryParams, actor uuid.UUID) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		run, e := q.GetConsolidationRun(ctx, runID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -273,7 +281,7 @@ func (r *ConsolidationRepository) PostEliminations(ctx context.Context, scope []
 
 func (r *ConsolidationRepository) PostAdjustments(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, adjs []consdb.CreateConsolidationAdjustmentParams, actor uuid.UUID) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		run, e := q.GetConsolidationRun(ctx, runID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -304,7 +312,7 @@ func (r *ConsolidationRepository) PostAdjustments(ctx context.Context, scope []u
 
 func (r *ConsolidationRepository) FinalizeRunAndEmit(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, actor, corr uuid.UUID) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		run, e := q.GetConsolidationRun(ctx, runID)
 		if errors.Is(e, pgx.ErrNoRows) {

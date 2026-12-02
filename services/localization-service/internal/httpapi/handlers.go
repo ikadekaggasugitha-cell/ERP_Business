@@ -80,29 +80,19 @@ func (s *Server) Register(mux *http.ServeMux) {
 }
 
 func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, err := httpx.RequireScope(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
+	scope, user, ok := httpx.RequireWrite(w, r, "localization:write")
+	if !ok {
 		return nil, uuid.Nil, false
 	}
 	if scope[0] == uuid.Nil {
 		httpx.WriteError(w, r, httpx.Forbidden("system organization cannot be used as active tenant"))
 		return nil, uuid.Nil, false
 	}
-	user, err := httpx.RequireUser(r)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
-	if err := httpx.RequirePermission(r, "localization:write"); err != nil {
-		httpx.WriteError(w, r, err)
-		return nil, uuid.Nil, false
-	}
 	return scope, user, true
 }
 
 func pathID(w http.ResponseWriter, r *http.Request, what string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(r.PathValue("id"))
+	id, err := httpx.ParsePathUUID(r, "id")
 	if err != nil {
 		httpx.WriteError(w, r, httpx.BadRequest("invalid "+what+" id"))
 		return uuid.Nil, false

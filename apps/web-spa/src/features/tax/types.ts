@@ -38,10 +38,4 @@ export interface ReportEfakturInput {
   ntte?: string;
 }
 
-export interface TaxAccountLookupDto {
-  id: string;
-  code: string;
-  name: string;
-  accountType: string;
-  allowPosting?: boolean;
-}
+export type { AccountLookupDto as TaxAccountLookupDto } from '@/lib/lookups';

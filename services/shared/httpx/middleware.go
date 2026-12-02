@@ -42,14 +42,6 @@ func Scope(ctx context.Context) []uuid.UUID {
 	return nil
 }
 
-func ActiveOrg(ctx context.Context) uuid.UUID {
-	s := Scope(ctx)
-	if len(s) > 0 {
-		return s[0]
-	}
-	return uuid.Nil
-}
-
 func User(ctx context.Context) uuid.UUID {
 	if v, ok := ctx.Value(userKey).(uuid.UUID); ok {
 		return v

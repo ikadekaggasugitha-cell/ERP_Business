@@ -38,6 +38,14 @@ func (r *ProjectRepository) withOrgTx(ctx context.Context, scope []uuid.UUID, fn
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *ProjectRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *prjdb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -50,7 +58,7 @@ func emit(ctx context.Context, q *prjdb.Queries, aggType, eventType string, id, 
 
 func (r *ProjectRepository) CreateProject(ctx context.Context, scope []uuid.UUID, arg prjdb.CreateProjectParams) (prjdb.CreateProjectRow, error) {
 	var out prjdb.CreateProjectRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateProject(ctx, arg)
 		return e
@@ -85,7 +93,7 @@ func (r *ProjectRepository) ListProjects(ctx context.Context, scope []uuid.UUID,
 
 func (r *ProjectRepository) UpdateProject(ctx context.Context, scope []uuid.UUID, arg prjdb.UpdateProjectParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetProject(ctx, arg.ID)
 		if e != nil {
@@ -105,7 +113,7 @@ func (r *ProjectRepository) UpdateProject(ctx context.Context, scope []uuid.UUID
 
 func (r *ProjectRepository) TransitionProject(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32, fromStatus, toStatus string) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetProject(ctx, id)
 		if e != nil {
@@ -127,7 +135,7 @@ func (r *ProjectRepository) TransitionProject(ctx context.Context, scope []uuid.
 
 func (r *ProjectRepository) DeleteProject(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) error {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetProject(ctx, id)
 		if e != nil {

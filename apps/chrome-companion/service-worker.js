@@ -150,8 +150,23 @@ async function resolveOidcConfig(options) {
   } catch {
     return { error: 'Format OIDC Authorization URL tidak valid.' };
   }
+  if (!isAllowedOidcUrl(parsedAuth)) {
+    return { error: 'OIDC Authorization URL wajib menggunakan HTTPS.' };
+  }
 
   return { parsedAuth, authUrl, tokenUrl, clientId, scope };
+}
+
+function isAllowedOidcUrl(parsedUrl) {
+  if (parsedUrl.protocol === 'https:') return true;
+  if (parsedUrl.protocol === 'http:') {
+    return (
+      parsedUrl.hostname === 'localhost' ||
+      parsedUrl.hostname === '127.0.0.1' ||
+      parsedUrl.hostname === '[::1]'
+    );
+  }
+  return false;
 }
 
 function buildOidcAuthorizeUrl({
@@ -186,12 +201,12 @@ function parseOidcCallback(callbackUrl, expectedState) {
   }
 
   const returnedState = pickParam('state');
-  if (returnedState && returnedState !== expectedState) {
-    return { error: 'State OIDC tidak cocok (kemungkinan CSRF).' };
+  if (!returnedState || returnedState !== expectedState) {
+    return { error: 'State OIDC tidak cocok atau hilang (kemungkinan CSRF).' };
   }
 
   return {
-    accessToken: hashParams.get('access_token') || queryParams.get('access_token') || '',
+    accessToken: hashParams.get('access_token') || '',
     authCode: queryParams.get('code') || hashParams.get('code') || '',
   };
 }
@@ -207,6 +222,15 @@ async function exchangeOidcAuthCode({
     return {
       error: 'OIDC Token URL wajib diisi untuk menukar authorization code PKCE.',
     };
+  }
+  let parsedTokenUrl;
+  try {
+    parsedTokenUrl = new URL(tokenUrl);
+  } catch {
+    return { error: 'Format OIDC Token URL tidak valid.' };
+  }
+  if (!isAllowedOidcUrl(parsedTokenUrl)) {
+    return { error: 'OIDC Token URL wajib menggunakan HTTPS.' };
   }
 
   const body = new URLSearchParams({
@@ -774,31 +798,41 @@ async function handleBankStatementExtracted(message) {
 
   const { token, apiUrl, orgId, userId } = await getExtensionConfig();
   let syncedToErp = false;
+  let syncError = '';
   if (token) {
-    const resp = await fetch(`${apiUrl}/bank-statement-lines`, {
-      method: 'POST',
-      headers: buildGatewayHeaders({
-        token,
-        orgId,
-        userId,
-        contentType: true,
-        idempotencyKey: `bank-extract-${bankName}-${Date.now()}`,
-      }),
-      body: JSON.stringify({
-        lines: transactions,
-        bankName,
-        accountNumber,
-        origin: 'chrome-extension',
-        extension_version: getExtensionVersion(),
-      }),
-    });
-    syncedToErp = resp.ok;
+    try {
+      const resp = await fetch(`${apiUrl}/bank-statement-lines`, {
+        method: 'POST',
+        headers: buildGatewayHeaders({
+          token,
+          orgId,
+          userId,
+          contentType: true,
+          idempotencyKey: `bank-extract-${bankName}-${Date.now()}`,
+        }),
+        body: JSON.stringify({
+          lines: transactions,
+          bankName,
+          accountNumber,
+          origin: 'chrome-extension',
+          extension_version: getExtensionVersion(),
+        }),
+      });
+      syncedToErp = resp.ok;
+      if (!resp.ok) {
+        syncError = await parseGatewayError(resp, `Sinkronisasi mutasi bank gagal (HTTP ${resp.status})`);
+      }
+    } catch (err) {
+      syncedToErp = false;
+      syncError = err?.message || 'Gagal terhubung ke ERP Gateway';
+    }
   }
 
   return {
     success: true,
     count: transactions.length,
     syncedToErp,
+    ...(syncError ? { syncError } : {}),
     extraction: extractionRecord,
   };
 }
@@ -877,7 +911,6 @@ const MESSAGE_HANDLERS = Object.assign(Object.create(null), {
   HARDWARE_BARCODE_SCANNED: handleHardwareBarcodeScanned,
   GET_LAST_BARCODE_SCAN: handleGetLastBarcodeScan,
   CHECK_GATEWAY_STATUS: checkGatewayStatus,
-  GET_CONNECTION_STATUS: checkGatewayStatus,
   BANK_STATEMENT_EXTRACTED: handleBankStatementExtracted,
   GET_LAST_BANK_EXTRACTION: handleGetLastBankExtraction,
   SAVE_SETTINGS: handleSaveSettings,
@@ -886,11 +919,24 @@ const MESSAGE_HANDLERS = Object.assign(Object.create(null), {
   GET_SETTINGS: handleGetSettings,
 });
 
+const PRIVILEGED_ACTIONS = new Set([
+  'SAVE_SETTINGS',
+  'CLEAR_TOKEN',
+  'APPROVE_DOCUMENT',
+  'REJECT_DOCUMENT',
+  'REPORT_TAX_INVOICE',
+  'START_OIDC_PKCE',
+  'GET_SETTINGS',
+]);
+
 async function handleMessage(message, sender = {}) {
   const msgType = message?.action || message?.type;
   const handler = MESSAGE_HANDLERS[msgType];
   if (!handler) {
     return { success: false, error: 'Unknown action' };
+  }
+  if (PRIVILEGED_ACTIONS.has(msgType) && sender && sender.tab) {
+    return { success: false, error: 'Unauthorized sender' };
   }
   return handler(message, sender);
 }

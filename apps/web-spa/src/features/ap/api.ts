@@ -1,19 +1,19 @@
 import { apiClient, unwrapListResponse } from '@/lib/api';
 import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
-import type { ListEnvelope, PageMeta } from '@/types';
+import {
+  fetchAccountsLookup,
+  fetchCurrenciesLookup,
+  fetchPartiesLookup,
+} from '@/lib/lookups';
+import type { ListEnvelope, PagedResult } from '@/types';
 import type {
-  CoaAccountLookupDto,
   CreateVendorInvoiceInput,
-  CurrencyLookupDto,
-  PartyLookupDto,
   UpdateVendorInvoiceInput,
   VendorInvoiceDto,
 } from './types';
 
-export interface PagedResult<T> {
-  items: T[];
-  page: PageMeta;
-}
+export { fetchCurrenciesLookup, fetchPartiesLookup };
+export const fetchCoaAccountsLookup = fetchAccountsLookup;
 
 export const apQueryKeys = {
   all: ['ap-invoices'] as const,
@@ -90,30 +90,4 @@ export async function recordVendorInvoice(
     ifMatch: String(rowVersion),
     idempotencyKey: crypto.randomUUID(),
   });
-}
-
-export async function fetchPartiesLookup(): Promise<PartyLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100 });
-  const raw = await apiClient<ListEnvelope<PartyLookupDto> | PartyLookupDto[]>('/parties', {
-    query,
-  });
-  return unwrapListResponse<PartyLookupDto>(raw).items;
-}
-
-export async function fetchCoaAccountsLookup(): Promise<CoaAccountLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100 });
-  const raw = await apiClient<ListEnvelope<CoaAccountLookupDto> | CoaAccountLookupDto[]>(
-    '/accounts',
-    { query },
-  );
-  return unwrapListResponse<CoaAccountLookupDto>(raw).items;
-}
-
-export async function fetchCurrenciesLookup(): Promise<CurrencyLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100, isActive: true });
-  const raw = await apiClient<ListEnvelope<CurrencyLookupDto> | CurrencyLookupDto[]>(
-    '/currencies',
-    { query },
-  );
-  return unwrapListResponse<CurrencyLookupDto>(raw).items;
 }

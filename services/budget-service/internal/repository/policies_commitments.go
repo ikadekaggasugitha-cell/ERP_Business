@@ -16,7 +16,7 @@ import (
 
 func (r *BudgetRepository) CreatePolicy(ctx context.Context, scope []uuid.UUID, arg budgetdb.CreateBudgetPolicyParams) (budgetdb.CreateBudgetPolicyRow, error) {
 	var out budgetdb.CreateBudgetPolicyRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateBudgetPolicy(ctx, arg)
 		return e
@@ -89,7 +89,7 @@ func (r *BudgetRepository) ListCommitments(ctx context.Context, scope []uuid.UUI
 
 func (r *BudgetRepository) CreateCommitmentAndEmit(ctx context.Context, scope []uuid.UUID, arg budgetdb.CreateBudgetCommitmentParams, corr uuid.UUID) (budgetdb.CreateBudgetCommitmentRow, error) {
 	var out budgetdb.CreateBudgetCommitmentRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		b, e := q.GetBudget(ctx, arg.BudgetID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -135,7 +135,7 @@ func (r *BudgetRepository) CreateCommitmentAndEmit(ctx context.Context, scope []
 
 func (r *BudgetRepository) TransitionCommitment(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, status string, actor uuid.UUID) (int32, error) {
 	var newVer int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		newVer, e = r.q.WithTx(tx).TransitionBudgetCommitment(ctx, budgetdb.TransitionBudgetCommitmentParams{
 			ID: id, RowVersion: rowVer, Status: status, UpdatedBy: &actor,
@@ -150,7 +150,7 @@ func (r *BudgetRepository) TransitionCommitment(ctx context.Context, scope []uui
 
 func (r *BudgetRepository) ConsumePOApproved(ctx context.Context, scope []uuid.UUID, mark budgetdb.MarkEventProcessedParams, orgID, actor, corr uuid.UUID, docRef string, amount pgtype.Numeric) (bool, error) {
 	applied := false
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		n, e := q.MarkEventProcessed(ctx, mark)
 		if e != nil || n == 0 {
@@ -184,7 +184,7 @@ func (r *BudgetRepository) ConsumePOApproved(ctx context.Context, scope []uuid.U
 
 func (r *BudgetRepository) ConsumeAPInvoiceRecorded(ctx context.Context, scope []uuid.UUID, mark budgetdb.MarkEventProcessedParams, orgID, actor uuid.UUID, sourceRef string) (bool, error) {
 	applied := false
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		n, e := q.MarkEventProcessed(ctx, mark)
 		if e != nil || n == 0 {
@@ -207,7 +207,7 @@ func (r *BudgetRepository) ConsumeAPInvoiceRecorded(ctx context.Context, scope [
 
 func (r *BudgetRepository) ConsumeWorkflowApproved(ctx context.Context, scope []uuid.UUID, mark budgetdb.MarkEventProcessedParams, orgID, actor, corr uuid.UUID, docRef string) (bool, error) {
 	applied := false
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		n, e := q.MarkEventProcessed(ctx, mark)
 		if e != nil || n == 0 {

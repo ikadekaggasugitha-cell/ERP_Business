@@ -1,6 +1,5 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { motion, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -37,7 +36,6 @@ export function SideDrawer({
   className,
 }: SideDrawerProps) {
   const { t } = useTranslation();
-  const prefersReduced = useReducedMotion();
   const hasDescription = Boolean(description?.trim());
 
   return (
@@ -48,14 +46,9 @@ export function SideDrawer({
           asChild
           {...(!hasDescription ? { 'aria-describedby': undefined } : {})}
         >
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }
-            }
+          <div
             className={cn(
-              'fixed z-50 flex flex-col border border-border bg-surface text-ink shadow-[var(--shadow-drawer)] focus:outline-none',
+              'animate-erp-drawer-in fixed z-50 flex flex-col border border-border bg-surface text-ink shadow-[var(--shadow-drawer)] focus:outline-none',
               // Mobile bottom sheet
               'inset-x-0 bottom-0 max-h-[90vh] rounded-t-2xl',
               // Desktop right slide-over drawer
@@ -66,7 +59,7 @@ export function SideDrawer({
           >
             <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden" />
 
-            <div className="flex items-start justify-between gap-4 border-b border-border-subtle dark:border-slate-800 px-6 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-border-subtle px-6 py-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <DialogPrimitive.Title className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -96,7 +89,7 @@ export function SideDrawer({
                 {footer}
               </div>
             ) : null}
-          </motion.div>
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

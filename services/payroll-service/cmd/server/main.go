@@ -22,7 +22,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("payroll-service pii key init: %v", err)
 	}
-	dsn := httpx.Getenv("DATABASE_URL", "postgres://erp_app_rw:erp_dev_pw@localhost:5432/payroll_db")
+	dsn := httpx.Getenv("DATABASE_URL", "postgres://erp_app_rw@localhost:5432/payroll_db?sslmode=disable")
 	db, err := platform.New(ctx, dsn)
 	if err != nil {
 		log.Fatalf("payroll-service db init: %v", err)

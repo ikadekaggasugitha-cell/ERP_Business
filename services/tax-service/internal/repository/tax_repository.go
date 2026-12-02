@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
 	"strings"
 
@@ -179,7 +180,9 @@ func (r *TaxRepository) ConsumeAndCreateTaxInvoice(
 		// Keep outbox payload synchronized with the persisted tax amount and resolved tax code.
 		var pm map[string]any
 		if len(ev.Payload) > 0 {
-			_ = json.Unmarshal(ev.Payload, &pm)
+			if err := json.Unmarshal(ev.Payload, &pm); err != nil {
+				return fmt.Errorf("invalid tax outbox payload: %w", err)
+			}
 		}
 		if pm == nil {
 			pm = map[string]any{}

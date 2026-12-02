@@ -12,6 +12,7 @@ import {
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
+import { BrandLogo } from '../../components/ui/BrandLogo';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 
@@ -48,7 +49,6 @@ export function LoginView({
   onDemoLogin,
 }: LoginViewProps) {
   const { t } = useTranslation();
-  const [logoFailed, setLogoFailed] = React.useState(false);
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50 dark:bg-slate-950">
@@ -59,18 +59,7 @@ export function LoginView({
         />
 
         <div className="relative z-10 flex items-center gap-3">
-          {!logoFailed ? (
-            <img
-              src="/brand-logo.png"
-              alt={t('app.title')}
-              onError={() => setLogoFailed(true)}
-              className="h-10 w-10 rounded-xl bg-white/10 p-1 object-contain"
-            />
-          ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 font-bold text-sm">
-              ERP
-            </div>
-          )}
+          <BrandLogo size="lg" />
           <div>
             <div className="text-base font-bold tracking-tight">{t('app.title')}</div>
             <div className="text-xs text-brand-200">{t('app.subtitle')}</div>

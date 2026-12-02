@@ -40,28 +40,8 @@ export interface CreateCustomerInvoiceInput {
   }>;
 }
 
-export interface ArPartyLookupDto {
-  id: string;
-  organizationId: string;
-  code: string;
-  name: string;
-  partyType: string;
-  taxId?: string | null;
-  isShared: boolean;
-  rowVersion: number;
-}
-
-export interface ArAccountLookupDto {
-  id: string;
-  code: string;
-  name: string;
-  accountType: string;
-  allowPosting?: boolean;
-}
-
-export interface ArCurrencyLookupDto {
-  id: string;
-  code: string;
-  name: string;
-  isActive: boolean;
-}
+export type {
+  AccountLookupDto as ArAccountLookupDto,
+  CurrencyLookupDto as ArCurrencyLookupDto,
+  PartyLookupDto as ArPartyLookupDto,
+} from '@/lib/lookups';

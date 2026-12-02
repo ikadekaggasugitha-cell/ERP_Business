@@ -36,6 +36,14 @@ func (r *FixedAssetRepository) withOrgTx(ctx context.Context, scope []uuid.UUID,
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *FixedAssetRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *fadb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -48,7 +56,7 @@ func emit(ctx context.Context, q *fadb.Queries, aggType, eventType string, id, o
 
 func (r *FixedAssetRepository) CreateCategory(ctx context.Context, scope []uuid.UUID, arg fadb.CreateAssetCategoryParams) (fadb.CreateAssetCategoryRow, error) {
 	var out fadb.CreateAssetCategoryRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateAssetCategory(ctx, arg)
 		return e
@@ -86,7 +94,7 @@ func (r *FixedAssetRepository) ListCategories(ctx context.Context, scope []uuid.
 
 func (r *FixedAssetRepository) UpdateCategory(ctx context.Context, scope []uuid.UUID, arg fadb.UpdateAssetCategoryParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetAssetCategory(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -108,7 +116,7 @@ func (r *FixedAssetRepository) UpdateCategory(ctx context.Context, scope []uuid.
 }
 
 func (r *FixedAssetRepository) DeleteCategory(ctx context.Context, scope []uuid.UUID, arg fadb.DeleteAssetCategoryParams) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetAssetCategory(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -169,7 +177,7 @@ func (r *FixedAssetRepository) ConsumeCapExAsset(
 	asset fadb.CreateFixedAssetParams,
 ) (bool, error) {
 	var created bool
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		n, e := q.MarkEventProcessed(ctx, mark)
 		if e != nil || n == 0 {

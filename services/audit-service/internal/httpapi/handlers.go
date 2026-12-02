@@ -3,10 +3,8 @@
 package httpapi
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -218,9 +216,7 @@ func (s *Server) exportAuditEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if format == "csv" {
-		var buf bytes.Buffer
-		cw := csv.NewWriter(&buf)
-		_ = cw.Write([]string{"ID", "OccurredAt", "OrganizationID", "ActorID", "Action", "EntityType", "EntityID", "CorrelationID"})
+		csvRows := make([][]string, 0, len(rows))
 		for _, row := range rows {
 			actor := ""
 			if row.ActorID != nil {
@@ -230,22 +226,18 @@ func (s *Server) exportAuditEvents(w http.ResponseWriter, r *http.Request) {
 			if row.EntityID != nil {
 				entID = row.EntityID.String()
 			}
-			_ = cw.Write([]string{
+			csvRows = append(csvRows, []string{
 				row.ID.String(),
 				row.OccurredAt.Time.UTC().Format(time.RFC3339),
 				row.OrganizationID.String(),
 				actor,
-				httpx.SanitizeCSVCell(row.Action),
-				httpx.SanitizeCSVCell(row.EntityType),
+				row.Action,
+				row.EntityType,
 				entID,
 				row.CorrelationID.String(),
 			})
 		}
-		cw.Flush()
-		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="audit-events.csv"`)
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(buf.Bytes())
+		_ = httpx.WriteCSV(w, "audit-events.csv", []string{"ID", "OccurredAt", "OrganizationID", "ActorID", "Action", "EntityType", "EntityID", "CorrelationID"}, csvRows)
 		return
 	}
 

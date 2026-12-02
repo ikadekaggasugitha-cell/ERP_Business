@@ -55,6 +55,9 @@ func handleSSE(hub *sse.Hub, rt *authRuntime, allowAnon bool) http.HandlerFunc {
 			if err == nil && claims.TokenUse != "stream" {
 				err = auth.ErrInvalidToken
 			}
+			if err == nil && rt.sessions != nil && claims.JTI != "" && rt.sessions.IsRevoked(r.Context(), claims.JTI) {
+				err = auth.ErrInvalidToken
+			}
 		} else {
 			claims, err = extractClaimsWithRuntime(r, rt, "access")
 		}

@@ -75,6 +75,10 @@ func (s *Server) provisionUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if callerHasRoles {
+			if callerTier > httpx.AdminTierSystem && strings.TrimSpace(a.RoleCode) == "" {
+				httpx.WriteError(w, r, httpx.Forbidden("roleCode wajib disertakan untuk verifikasi tier admin"))
+				return
+			}
 			targetTier := roleTierForCode(a.RoleCode)
 			if !httpx.CanDelegateTier(callerTier, targetTier) {
 				httpx.WriteError(w, r, httpx.Forbidden("admin tier tidak cukup untuk menetapkan role "+a.RoleCode))

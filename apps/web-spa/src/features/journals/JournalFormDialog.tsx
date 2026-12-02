@@ -1,32 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AlertCircle, CheckCircle2, Scale } from 'lucide-react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AppDialog } from '../../components/ui/AppDialog';
 import { Button } from '../../components/ui/Button';
-import type { ComboboxOption } from '../../components/ui/Combobox';
-import type { SelectOption } from '../../components/ui/Select';
-import { apiClient, applyApiErrorsToForm, unwrapListResponse } from '../../lib/api';
+import { apiClient, applyApiErrorsToForm } from '../../lib/api';
 import { formatCurrency } from '@/lib/decimal';
-import { buildSearchParams, cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
+import { cleanOptional, showApiError, todayIso } from '@/lib/feature-utils';
 import { useUiStore } from '../../store/ui-store';
-import type { ListEnvelope } from '../../types';
 import { JournalHeaderFields } from './JournalHeaderFields';
 import { JournalLinesEditor } from './JournalLinesEditor';
+import { useJournalFormLookups } from './useJournalFormLookups';
 import {
   computeFunctionalAmount,
   computeJournalTotals,
   generateDefaultJournalNo,
   journalFormSchema,
-  type AccountLookupDto,
-  type CurrencyLookupDto,
-  type FiscalPeriodLookupDto,
   type JournalEntryDto,
   type JournalFormValues,
-  type LedgerLookupDto,
 } from './journals-types';
 
 export interface JournalFormDialogProps {
@@ -55,105 +49,17 @@ export function JournalFormDialog({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const isEditing = Boolean(editingEntry);
 
-  const ledgersQuery = useQuery({
-    queryKey: ['ledgers', 'lookup'],
-    enabled: open,
-    queryFn: async () => {
-      const res = await apiClient<ListEnvelope<LedgerLookupDto> | LedgerLookupDto[]>('/ledgers', {
-        query: { page: 1, size: 100 },
-      });
-      return unwrapListResponse(res).items;
-    },
-  });
-
-  const periodsQuery = useQuery({
-    queryKey: ['fiscal-periods', 'lookup'],
-    enabled: open,
-    queryFn: async () => {
-      const res = await apiClient<ListEnvelope<FiscalPeriodLookupDto> | FiscalPeriodLookupDto[]>(
-        '/fiscal-periods',
-        { query: { page: 1, size: 100 } }
-      );
-      return unwrapListResponse(res).items;
-    },
-  });
-
-  const currenciesQuery = useQuery({
-    queryKey: ['currencies', 'lookup'],
-    enabled: open,
-    queryFn: async () => {
-      const res = await apiClient<ListEnvelope<CurrencyLookupDto> | CurrencyLookupDto[]>(
-        '/currencies',
-        { query: buildSearchParams({ isActive: true, page: 1, size: 100 }) }
-      );
-      return unwrapListResponse(res).items;
-    },
-  });
-
-  const accountsQuery = useQuery({
-    queryKey: ['coa-accounts', 'postable'],
-    enabled: open,
-    queryFn: async () => {
-      const res = await apiClient<ListEnvelope<AccountLookupDto> | AccountLookupDto[]>(
-        '/accounts',
-        { query: { page: 1, size: 100 } }
-      );
-      return unwrapListResponse(res).items;
-    },
-  });
-
-  const ledgers = useMemo(() => ledgersQuery.data ?? [], [ledgersQuery.data]);
-  const periods = useMemo(() => periodsQuery.data ?? [], [periodsQuery.data]);
-  const currencies = useMemo(() => currenciesQuery.data ?? [], [currenciesQuery.data]);
-  const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data]);
-
-  const postableAccounts = useMemo(
-    () => accounts.filter((acc) => acc.allowPosting),
-    [accounts]
-  );
-
-  const ledgerOptions: ComboboxOption[] = useMemo(
-    () =>
-      ledgers.map((l) => ({
-        value: l.id,
-        label: `${l.code} (${l.currencyCode})`,
-        subtitle: l.ledgerType,
-        keywords: [l.code, l.ledgerType, l.currencyCode],
-      })),
-    [ledgers]
-  );
-
-  const periodOptions: ComboboxOption[] = useMemo(
-    () =>
-      periods.map((p) => ({
-        value: p.id,
-        label: `${isId ? 'Periode' : 'Period'} #${p.periodNo} (${p.startDate} → ${p.endDate})`,
-        subtitle: p.status,
-        keywords: [String(p.periodNo), p.startDate, p.endDate, p.status],
-      })),
-    [periods, isId]
-  );
-
-  const currencyOptions: SelectOption[] = useMemo(() => {
-    if (currencies.length === 0) {
-      return [{ value: editingEntry?.currencyCode || 'IDR', label: editingEntry?.currencyCode || 'IDR' }];
-    }
-    return currencies.map((c) => ({
-      value: c.code,
-      label: `${c.code} — ${c.name}`,
-    }));
-  }, [currencies, editingEntry?.currencyCode]);
-
-  const accountOptions: ComboboxOption[] = useMemo(
-    () =>
-      postableAccounts.map((acc) => ({
-        value: acc.id,
-        label: `${acc.code} — ${acc.name}`,
-        subtitle: acc.accountType,
-        keywords: [acc.code, acc.name, acc.accountType],
-      })),
-    [postableAccounts]
-  );
+  const {
+    ledgers,
+    periods,
+    currencies,
+    ledgerOptions,
+    periodOptions,
+    currencyOptions,
+    accountOptions,
+    missingLookups,
+    noPostableAccounts,
+  } = useJournalFormLookups(open, isId, editingEntry);
 
   const form = useForm<JournalFormValues>({
     resolver: zodResolver(journalFormSchema),
@@ -339,11 +245,6 @@ export function JournalFormDialog({
     },
   });
 
-  const missingLookups =
-    !ledgersQuery.isLoading &&
-    !periodsQuery.isLoading &&
-    (ledgers.length === 0 || periods.length === 0);
-
   const linesRootError =
     typeof formState.errors.lines?.message === 'string'
       ? formState.errors.lines.message
@@ -498,7 +399,7 @@ export function JournalFormDialog({
           watchedExchangeRate={watchedExchangeRate}
           activeCurrencyPrecision={activeCurrencyPrecision}
           accountOptions={accountOptions}
-          showNoPostableAccountsWarning={accountsQuery.isSuccess && postableAccounts.length === 0}
+          showNoPostableAccountsWarning={noPostableAccounts}
           linesRootError={linesRootError}
           totals={totals}
           locale={locale}

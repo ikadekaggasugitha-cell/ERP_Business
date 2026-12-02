@@ -37,6 +37,14 @@ func (r *MaintenanceRepository) withOrgTx(ctx context.Context, scope []uuid.UUID
 	return r.db.WithOrgScope(ctx, platform.ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *MaintenanceRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func isEditableWOStatus(status string) bool {
 	return status == "Open" || status == "Assigned" || status == "InProgress"
 }
@@ -53,7 +61,7 @@ func emit(ctx context.Context, q *mntdb.Queries, aggType, eventType string, id, 
 
 func (r *MaintenanceRepository) CreateSchedule(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateMaintenanceScheduleParams) (mntdb.CreateMaintenanceScheduleRow, error) {
 	var out mntdb.CreateMaintenanceScheduleRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateMaintenanceSchedule(ctx, arg)
 		return e
@@ -78,7 +86,7 @@ func (r *MaintenanceRepository) ListSchedules(ctx context.Context, scope []uuid.
 
 func (r *MaintenanceRepository) UpdateSchedule(ctx context.Context, scope []uuid.UUID, arg mntdb.UpdateMaintenanceScheduleParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetMaintenanceSchedule(ctx, arg.ID)
 		if e != nil {
@@ -98,7 +106,7 @@ func (r *MaintenanceRepository) UpdateSchedule(ctx context.Context, scope []uuid
 
 func (r *MaintenanceRepository) DeleteSchedule(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) error {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetMaintenanceSchedule(ctx, id)
 		if e != nil {
@@ -121,7 +129,7 @@ func (r *MaintenanceRepository) DeleteSchedule(ctx context.Context, scope []uuid
 
 func (r *MaintenanceRepository) CreateWorkOrder(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateWorkOrderParams) (mntdb.CreateWorkOrderRow, error) {
 	var out mntdb.CreateWorkOrderRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateWorkOrder(ctx, arg)
 		return e
@@ -156,7 +164,7 @@ func (r *MaintenanceRepository) ListWorkOrders(ctx context.Context, scope []uuid
 
 func (r *MaintenanceRepository) AssignWorkOrder(ctx context.Context, scope []uuid.UUID, arg mntdb.AssignWorkOrderParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).AssignWorkOrder(ctx, arg)
 		return e
@@ -169,7 +177,7 @@ func (r *MaintenanceRepository) AssignWorkOrder(ctx context.Context, scope []uui
 
 func (r *MaintenanceRepository) StartWorkOrder(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).StartWorkOrder(ctx, mntdb.StartWorkOrderParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -183,7 +191,7 @@ func (r *MaintenanceRepository) StartWorkOrder(ctx context.Context, scope []uuid
 func (r *MaintenanceRepository) CompleteWorkOrderAndEmit(ctx context.Context, scope []uuid.UUID, id, org, actor, corr uuid.UUID, version int32) (int32, string, error) {
 	var next int32
 	var totalCostStr string
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		wo, e := q.GetWorkOrder(ctx, id)
 		if e != nil {
@@ -250,7 +258,7 @@ func (r *MaintenanceRepository) CompleteWorkOrderAndEmit(ctx context.Context, sc
 
 func (r *MaintenanceRepository) CloseWorkOrder(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID, version int32) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).CloseWorkOrder(ctx, mntdb.CloseWorkOrderParams{ID: id, UpdatedBy: &actor, RowVersion: version})
 		return e
@@ -263,7 +271,7 @@ func (r *MaintenanceRepository) CloseWorkOrder(ctx context.Context, scope []uuid
 
 func (r *MaintenanceRepository) AddPartAndEmit(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateWorkOrderPartParams, warehouseID *uuid.UUID, corr uuid.UUID) (mntdb.CreateWorkOrderPartRow, error) {
 	var out mntdb.CreateWorkOrderPartRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		wo, e := q.GetWorkOrder(ctx, arg.WorkOrderID)
 		if e != nil {
@@ -304,7 +312,7 @@ func (r *MaintenanceRepository) ListParts(ctx context.Context, scope []uuid.UUID
 
 func (r *MaintenanceRepository) AddChecklist(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateWorkOrderChecklistParams) (mntdb.CreateWorkOrderChecklistRow, error) {
 	var out mntdb.CreateWorkOrderChecklistRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		wo, e := q.GetWorkOrder(ctx, arg.WorkOrderID)
 		if e != nil {
@@ -331,7 +339,7 @@ func (r *MaintenanceRepository) ListChecklist(ctx context.Context, scope []uuid.
 
 func (r *MaintenanceRepository) UpdateChecklist(ctx context.Context, scope []uuid.UUID, arg mntdb.UpdateWorkOrderChecklistParams) (int32, error) {
 	var next int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		next, e = r.q.WithTx(tx).UpdateWorkOrderChecklist(ctx, arg)
 		return e
@@ -344,7 +352,7 @@ func (r *MaintenanceRepository) UpdateChecklist(ctx context.Context, scope []uui
 
 func (r *MaintenanceRepository) AddCost(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateMaintenanceCostParams) (mntdb.CreateMaintenanceCostRow, error) {
 	var out mntdb.CreateMaintenanceCostRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		wo, e := q.GetWorkOrder(ctx, arg.WorkOrderID)
 		if e != nil {

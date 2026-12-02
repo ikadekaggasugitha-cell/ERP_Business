@@ -1,6 +1,6 @@
-export type TaxBadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
+import type { StatusTone } from '@/components/ui/StatusBadge';
 
-export function efakturTone(status?: string): TaxBadgeTone {
+export function efakturTone(status?: string): StatusTone {
   switch ((status ?? '').toUpperCase()) {
     case 'REPORTED':
       return 'brand';

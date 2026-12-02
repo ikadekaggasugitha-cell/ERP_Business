@@ -84,7 +84,7 @@ func doInternalGET(ctx context.Context, rawURL string, scopeHeader string, secre
 	req.Header.Set("X-Roles", "SYSTEM_ADMIN")
 	req.Header.Set("X-Admin-Tier", "0")
 	req.Header.Set("X-Permissions", "user:read,security:read,org:read")
-	httpx.SignGatewayRequest(req, secret)
+	httpx.SignGatewayRequest(req, gatewayHMACSecret(secret))
 	resp, err := internalHTTPClient.Do(req)
 	if err != nil {
 		return false

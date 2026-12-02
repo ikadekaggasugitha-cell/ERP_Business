@@ -1,6 +1,5 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { motion, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -37,7 +36,6 @@ export function AppDialog({
   className,
 }: AppDialogProps) {
   const { t } = useTranslation();
-  const prefersReduced = useReducedMotion();
   const hasDescription = Boolean(description?.trim());
 
   return (
@@ -49,16 +47,9 @@ export function AppDialog({
             asChild
             {...(!hasDescription ? { 'aria-describedby': undefined } : {})}
           >
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, scale: 0.97, y: 6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={
-                prefersReduced
-                  ? { duration: 0 }
-                  : { duration: 0.16, ease: 'easeOut' }
-              }
+            <div
               className={cn(
-                'relative w-full rounded-2xl border border-border bg-surface text-ink shadow-[var(--shadow-dialog)] focus:outline-none',
+                'animate-erp-dialog-in relative w-full rounded-2xl border border-border bg-surface text-ink shadow-[var(--shadow-dialog)] focus:outline-none',
                 'flex flex-col max-h-[88vh]',
                 SIZE_MAP[size],
                 className
@@ -91,7 +82,7 @@ export function AppDialog({
                   {footer}
                 </div>
               ) : null}
-            </motion.div>
+            </div>
           </DialogPrimitive.Content>
         </div>
       </DialogPrimitive.Portal>

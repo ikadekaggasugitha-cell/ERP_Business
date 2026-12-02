@@ -1,6 +1,6 @@
 import { apiClient, unwrapListResponse } from '../../lib/api';
 import { buildSearchParams, cleanOptional } from '@/lib/feature-utils';
-import type { ListEnvelope, PageMeta } from '../../types';
+import type { ListEnvelope, PagedResult } from '../../types';
 import type {
   ConvertCurrencyInput,
   ConvertCurrencyResultDto,
@@ -13,11 +13,6 @@ import type {
   UpdateCurrencyInput,
   UpdateExchangeRateInput,
 } from './types';
-
-export interface PagedResult<T> {
-  items: T[];
-  page: PageMeta;
-}
 
 export const currencyQueryKeys = {
   currenciesAll: ['currencies'] as const,

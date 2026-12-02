@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
+	"log"
 	"net/http"
 	"os"
 	"slices"
@@ -69,11 +71,32 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 				writeErr(w, http.StatusUnauthorized, "OIDC_INVALID_TOKEN", "OIDC token verification failed: "+err.Error(), "")
 				return
 			}
-			activeOrg := resolveOrg(firstNonEmptyStr(req.OrganizationID, oidcClaims.OrgID), req.OrgCode)
-			if len(oidcClaims.OrgScope) == 0 {
-				oidcClaims.OrgScope = []string{activeOrg.ID}
+			if len(oidcClaims.OrgScope) == 0 && strings.TrimSpace(oidcClaims.OrgID) != "" && strings.TrimSpace(oidcClaims.OrgID) != systemOrgID {
+				oidcClaims.OrgScope = []string{strings.TrimSpace(oidcClaims.OrgID)}
 			}
-			oidcClaims.OrgID = activeOrg.ID
+			isSysAdmin := slices.Contains(oidcClaims.Roles, "SYSTEM_ADMIN")
+			if len(oidcClaims.OrgScope) == 0 && !isSysAdmin {
+				writeErr(w, http.StatusForbidden, "ORG_SCOPE_DENIED", "OIDC token does not include any authorized organization scope", "")
+				return
+			}
+			requestedOrgID := strings.TrimSpace(req.OrganizationID)
+			if requestedOrgID == "" && strings.TrimSpace(req.OrgCode) != "" {
+				requestedOrgID = resolveOrg("", req.OrgCode).ID
+			}
+			if requestedOrgID != "" {
+				if requestedOrgID == systemOrgID || (!isSysAdmin && !slices.Contains(oidcClaims.OrgScope, requestedOrgID)) {
+					writeErr(w, http.StatusForbidden, "ORG_SCOPE_DENIED", "Requested organization is outside OIDC token scope", "")
+					return
+				}
+				oidcClaims.OrgID = requestedOrgID
+			} else if strings.TrimSpace(oidcClaims.OrgID) == "" || oidcClaims.OrgID == systemOrgID {
+				if len(oidcClaims.OrgScope) > 0 {
+					oidcClaims.OrgID = oidcClaims.OrgScope[0]
+				} else {
+					oidcClaims.OrgID = defaultOrgID
+				}
+			}
+			activeOrg := resolveOrg(oidcClaims.OrgID, "")
 			if oidcClaims.JTI == "" {
 				oidcClaims.JTI = uuid.NewString()
 			}
@@ -96,7 +119,10 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 				writeErr(w, http.StatusInternalServerError, "TOKEN_SIGN_ERROR", err.Error(), "")
 				return
 			}
-			refreshTok, _ := rt.sessions.IssueRefreshToken(r.Context(), oidcClaims, 7*24*time.Hour)
+			refreshTok, rerr := rt.sessions.IssueRefreshToken(r.Context(), oidcClaims, 7*24*time.Hour)
+			if rerr != nil {
+				log.Printf("WARN: issue OIDC refresh token failed: %v", rerr)
+			}
 			setSessionCookies(w, r, rawOIDC, refreshTok, 28800)
 			writeJSON(w, http.StatusOK, map[string]any{
 				"token":        rawOIDC,
@@ -215,7 +241,10 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 			return
 		}
 
-		refreshTok, _ := rt.sessions.IssueRefreshToken(r.Context(), accessClaims, 7*24*time.Hour)
+		refreshTok, rerr := rt.sessions.IssueRefreshToken(r.Context(), accessClaims, 7*24*time.Hour)
+		if rerr != nil {
+			log.Printf("WARN: issue dev refresh token failed: %v", rerr)
+		}
 		setSessionCookies(w, r, token, refreshTok, 28800)
 
 		writeJSON(w, http.StatusOK, map[string]any{
@@ -269,7 +298,10 @@ func handleRefresh(rt *authRuntime) http.HandlerFunc {
 		}
 		if r.Body != nil {
 			r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
-			_ = json.NewDecoder(r.Body).Decode(&req)
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+				writeErr(w, http.StatusBadRequest, "INVALID_JSON", "Malformed JSON request", "")
+				return
+			}
 		}
 		rawRefresh := strings.TrimSpace(req.RefreshToken)
 		if rawRefresh == "" {
@@ -326,7 +358,27 @@ func handleLogout(rt *authRuntime) http.HandlerFunc {
 			if ttl < time.Minute {
 				ttl = time.Minute
 			}
-			_ = rt.sessions.RevokeJTI(r.Context(), claims.JTI, ttl)
+			if rerr := rt.sessions.RevokeJTI(r.Context(), claims.JTI, ttl); rerr != nil {
+				log.Printf("WARN: revoke JTI on logout failed: %v", rerr)
+			}
+		}
+		var rawRefresh string
+		if c, err := r.Cookie(refreshCookie); err == nil {
+			rawRefresh = strings.TrimSpace(c.Value)
+		}
+		if rawRefresh == "" && r.Body != nil {
+			var req struct {
+				RefreshToken string `json:"refreshToken"`
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+			if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
+				rawRefresh = strings.TrimSpace(req.RefreshToken)
+			}
+		}
+		if rawRefresh != "" {
+			if rerr := rt.sessions.RevokeRefreshToken(r.Context(), rawRefresh); rerr != nil {
+				log.Printf("WARN: revoke refresh token on logout failed: %v", rerr)
+			}
 		}
 		http.SetCookie(w, &http.Cookie{
 			Name:     sessionCookie,
@@ -391,10 +443,6 @@ func handleMe(rt *authRuntime) http.HandlerFunc {
 			"organizations": filterOrgsForScope(claims.OrgScope, claims.Roles),
 		})
 	}
-}
-
-func extractClaims(r *http.Request, secret []byte, expectedUse string) (auth.Claims, error) {
-	return extractClaimsWithRuntime(r, &authRuntime{secret: secret, devAuth: true}, expectedUse)
 }
 
 func extractClaimsWithRuntime(r *http.Request, rt *authRuntime, expectedUse string) (auth.Claims, error) {

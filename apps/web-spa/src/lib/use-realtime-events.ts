@@ -8,40 +8,9 @@ import {
   extractEventEnvelope,
   KNOWN_SSE_EVENT_TYPES,
   resolveInvalidatedQueryKeys,
-  type NormalizedSseEvent,
 } from './realtime-matcher';
 import { useAuthStore } from '../store/auth-store';
 import { useUiStore } from '../store/ui-store';
-
-export { extractEventEnvelope, KNOWN_SSE_EVENT_TYPES, resolveInvalidatedQueryKeys };
-export type { NormalizedSseEvent };
-
-export const REALTIME_QUERY_KEYS = [
-  ['journals'],
-  ['balances'],
-  ['gl-balances'],
-  ['coa-accounts'],
-  ['fiscal-periods'],
-  ['approvals'],
-  ['ap-invoices'],
-  ['ar-invoices'],
-  ['tax-invoices'],
-  ['bank-accounts'],
-  ['cashbank-transactions'],
-  ['inventory-items'],
-  ['purchase-orders'],
-  ['sales-orders'],
-  ['work-orders'],
-  ['employees'],
-  ['payroll-runs'],
-  ['currencies'],
-  ['exchange-rates'],
-  ['business-partners'],
-  ['organizations'],
-  ['users'],
-  ['roles'],
-  ['audit-events'],
-] as const;
 
 const MAX_RECONNECT_DELAY_MS = 30_000;
 const BASE_RECONNECT_DELAY_MS = 1_500;

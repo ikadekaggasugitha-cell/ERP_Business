@@ -22,10 +22,6 @@ func toStringSet(items []string) map[string]struct{} {
 	return set
 }
 
-func isAllowedChromeExtensionOrigin(origin string, allowAll bool, allowedExtIDs []string) bool {
-	return isAllowedChromeExtensionOriginSet(origin, allowAll, toStringSet(allowedExtIDs))
-}
-
 func isAllowedChromeExtensionOriginSet(origin string, allowAll bool, allowedExtSet map[string]struct{}) bool {
 	if !strings.HasPrefix(origin, "chrome-extension://") {
 		return false

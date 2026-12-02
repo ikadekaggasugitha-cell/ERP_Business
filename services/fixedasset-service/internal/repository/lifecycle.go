@@ -70,7 +70,7 @@ func ComputeMonthlyDepreciationWithUnits(method string, cost, salvage, currentNB
 
 func (r *FixedAssetRepository) CapitalizeAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, txDate pgtype.Date, actor, corr uuid.UUID) (int32, error) {
 	var newVer int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		a, e := q.GetFixedAsset(ctx, id)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -109,7 +109,7 @@ func (r *FixedAssetRepository) DepreciateAndEmit(ctx context.Context, scope []uu
 	var entryRow fadb.CreateDepreciationEntryRow
 	var depStr, nbvStr string
 	var newVer int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		a, e := q.GetFixedAsset(ctx, id)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -169,7 +169,7 @@ func (r *FixedAssetRepository) DepreciateAndEmit(ctx context.Context, scope []uu
 func (r *FixedAssetRepository) DisposeAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, proceeds pgtype.Numeric, txDate pgtype.Date, notes *string, actor, corr uuid.UUID) (int32, string, error) {
 	var newVer int32
 	var gainLossStr string
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		a, e := q.GetFixedAsset(ctx, id)
 		if errors.Is(e, pgx.ErrNoRows) {

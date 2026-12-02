@@ -116,11 +116,11 @@ const CATEGORY_METADATA: Record<
   AccountCategoryKey,
   { labelId: string; labelEn: string; color: string }
 > = {
-  Asset: { labelId: 'Aset', labelEn: 'Asset', color: '#0284c7' },
-  Liability: { labelId: 'Kewajiban', labelEn: 'Liability', color: '#d97706' },
-  Equity: { labelId: 'Ekuitas', labelEn: 'Equity', color: '#4338ca' },
-  Revenue: { labelId: 'Pendapatan', labelEn: 'Revenue', color: '#0f766e' },
-  Expense: { labelId: 'Beban', labelEn: 'Expense', color: '#be123c' },
+  Asset: { labelId: 'Aset', labelEn: 'Asset', color: 'var(--erp-chart-asset)' },
+  Liability: { labelId: 'Kewajiban', labelEn: 'Liability', color: 'var(--erp-chart-liability)' },
+  Equity: { labelId: 'Ekuitas', labelEn: 'Equity', color: 'var(--erp-chart-equity)' },
+  Revenue: { labelId: 'Pendapatan', labelEn: 'Revenue', color: 'var(--erp-chart-revenue)' },
+  Expense: { labelId: 'Beban', labelEn: 'Expense', color: 'var(--erp-chart-expense)' },
   Other: { labelId: 'Lainnya', labelEn: 'Other', color: '#64748b' },
 };
 

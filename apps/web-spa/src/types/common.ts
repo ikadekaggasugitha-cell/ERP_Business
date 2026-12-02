@@ -30,6 +30,11 @@ export interface PaginatedResponse<T> {
   page: PageMeta;
 }
 
+export interface PagedResult<T> {
+  items: T[];
+  page: PageMeta;
+}
+
 export type ListEnvelope<T> = PaginatedResponse<T>;
 
 export interface PageQueryParams {
@@ -37,21 +42,4 @@ export interface PageQueryParams {
   size?: number;
   sort?: string;
   filters?: Record<string, string | number | boolean | null | undefined>;
-}
-
-export interface MoneyValue {
-  amount: string;
-  currency: string;
-}
-
-export interface RealtimeEvent<T = unknown> {
-  eventId: string;
-  eventType: string;
-  topic?: string;
-  aggregateType: string;
-  aggregateId: string;
-  organizationId: string;
-  correlationId: string;
-  timestamp: string;
-  payload: T;
 }

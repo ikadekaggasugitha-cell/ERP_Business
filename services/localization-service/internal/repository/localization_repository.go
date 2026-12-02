@@ -45,6 +45,14 @@ func (r *LocalizationRepository) withOrgTx(ctx context.Context, scope []uuid.UUI
 	return r.db.WithOrgScope(ctx, ScopeWithSystemOrg(scope), fn)
 }
 
+func (r *LocalizationRepository) withTenantWriteTx(ctx context.Context, scope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(scope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, scope, fn)
+}
+
+
 func emit(ctx context.Context, q *localizationdb.Queries, aggType, eventType string, id, org, corr uuid.UUID, payload map[string]any) error {
 	payload["id"] = id.String()
 	payload["organizationId"] = org.String()
@@ -63,7 +71,7 @@ func stale(what string) error {
 
 func (r *LocalizationRepository) CreateLanguage(ctx context.Context, scope []uuid.UUID, arg localizationdb.CreateLanguageParams, corr uuid.UUID) (localizationdb.CreateLanguageRow, error) {
 	var out localizationdb.CreateLanguageRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		var e error
 		if out, e = q.CreateLanguage(ctx, arg); e != nil {
@@ -113,7 +121,7 @@ func (r *LocalizationRepository) ListLanguages(ctx context.Context, scope []uuid
 
 func (r *LocalizationRepository) UpdateLanguage(ctx context.Context, scope []uuid.UUID, arg localizationdb.UpdateLanguageParams, corr uuid.UUID) (int32, error) {
 	var ver int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetLanguage(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -147,7 +155,7 @@ func (r *LocalizationRepository) UpdateLanguage(ctx context.Context, scope []uui
 }
 
 func (r *LocalizationRepository) DeleteLanguage(ctx context.Context, scope []uuid.UUID, arg localizationdb.DeleteLanguageParams, corr uuid.UUID) error {
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		cur, e := q.GetLanguage(ctx, arg.ID)
 		if errors.Is(e, pgx.ErrNoRows) {

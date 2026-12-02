@@ -16,8 +16,6 @@ import (
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
-var systemOrgID = uuid.MustParse("00000000-0000-0000-0000-000000000000")
-
 type CurrencyRepository struct {
 	db *platform.DB
 	q  *currencydb.Queries
@@ -42,20 +40,18 @@ func (r *CurrencyRepository) withOrgTx(ctx context.Context, orgScope []uuid.UUID
 	return r.db.WithOrgScope(ctx, scopeWithSystem, fn)
 }
 
+func (r *CurrencyRepository) withTenantWriteTx(ctx context.Context, orgScope []uuid.UUID, fn func(pgx.Tx) error) error {
+	if len(orgScope) == 0 {
+		return errors.New("org scope must not be empty")
+	}
+	return r.db.WithTenantWriteScope(ctx, orgScope, fn)
+}
+
+
 // ScopeWithSystemOrg returns a copy of orgScope guaranteed to include the global
 // system organization UUID (00000000-0000-0000-0000-000000000000) when orgScope is non-empty.
 func ScopeWithSystemOrg(orgScope []uuid.UUID) []uuid.UUID {
-	if len(orgScope) == 0 {
-		return nil
-	}
-	scopeWithSystem := make([]uuid.UUID, len(orgScope), len(orgScope)+1)
-	copy(scopeWithSystem, orgScope)
-	for _, id := range scopeWithSystem {
-		if id == systemOrgID {
-			return scopeWithSystem
-		}
-	}
-	return append(scopeWithSystem, systemOrgID)
+	return platform.ScopeWithSystemOrg(orgScope)
 }
 
 // -----------------------------------------------------------------------------
@@ -69,7 +65,7 @@ func (r *CurrencyRepository) CreateCurrency(
 	correlationID uuid.UUID,
 ) (currencydb.CreateCurrencyRow, error) {
 	var out currencydb.CreateCurrencyRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		var e error
 		out, e = q.CreateCurrency(ctx, arg)
@@ -154,7 +150,7 @@ func (r *CurrencyRepository) ListCurrencies(
 
 func (r *CurrencyRepository) UpdateCurrency(ctx context.Context, scope []uuid.UUID, arg currencydb.UpdateCurrencyParams) (int32, error) {
 	var ver int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		ver, e = r.q.WithTx(tx).UpdateCurrency(ctx, arg)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -170,7 +166,7 @@ func (r *CurrencyRepository) UpdateCurrency(ctx context.Context, scope []uuid.UU
 
 func (r *CurrencyRepository) DeleteCurrency(ctx context.Context, scope []uuid.UUID, arg currencydb.DeleteCurrencyParams) (int64, error) {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		n, e = r.q.WithTx(tx).DeleteCurrency(ctx, arg)
 		if e != nil {
@@ -194,7 +190,7 @@ func (r *CurrencyRepository) CreateExchangeRateType(
 	arg currencydb.CreateExchangeRateTypeParams,
 ) (currencydb.CreateExchangeRateTypeRow, error) {
 	var out currencydb.CreateExchangeRateTypeRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		out, e = r.q.WithTx(tx).CreateExchangeRateType(ctx, arg)
 		return e
@@ -264,7 +260,7 @@ func (r *CurrencyRepository) CreateExchangeRate(
 	correlationID uuid.UUID,
 ) (currencydb.CreateExchangeRateRow, error) {
 	var out currencydb.CreateExchangeRateRow
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		var e error
 		out, e = q.CreateExchangeRate(ctx, arg)
@@ -342,7 +338,7 @@ func (r *CurrencyRepository) UpdateExchangeRate(
 	correlationID uuid.UUID,
 ) (int32, error) {
 	var ver int32
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
 		var e error
 		ver, e = q.UpdateExchangeRate(ctx, arg)
@@ -376,7 +372,7 @@ func (r *CurrencyRepository) UpdateExchangeRate(
 
 func (r *CurrencyRepository) DeleteExchangeRate(ctx context.Context, scope []uuid.UUID, arg currencydb.DeleteExchangeRateParams) (int64, error) {
 	var n int64
-	err := r.withOrgTx(ctx, scope, func(tx pgx.Tx) error {
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
 		var e error
 		n, e = r.q.WithTx(tx).DeleteExchangeRate(ctx, arg)
 		if e != nil {

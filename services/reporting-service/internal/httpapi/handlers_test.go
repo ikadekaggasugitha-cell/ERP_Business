@@ -140,5 +140,14 @@ func TestFinancialStatementsAndCSVExport(t *testing.T) {
 	if got := httpx.SanitizeCSVCell("-500.0000"); got != "-500.0000" {
 		t.Fatalf("negative decimal should be preserved: %q", got)
 	}
+
+	// 5. Reject malformed short asOfDate without panicking
+	req = httptest.NewRequest(http.MethodGet, "/financial-statements/balance-sheet?asOfDate=2025", nil)
+	req.Header.Set("X-Organization-Id", orgID)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for malformed asOfDate, got %d (%s)", rec.Code, rec.Body.String())
+	}
 }
 

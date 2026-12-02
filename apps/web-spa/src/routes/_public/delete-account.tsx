@@ -33,6 +33,15 @@ function DeleteAccountPage() {
 
   const [publicEmail, setPublicEmail] = React.useState('');
   const [publicReason, setPublicReason] = React.useState('');
+  const redirectTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSelfServiceDelete = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +66,7 @@ function DeleteAccountPage() {
       });
       setDoneRef(`SELF-${user.id.slice(0, 8).toUpperCase()}`);
       logout();
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         void navigate({ to: '/login' });
       }, 2500);
     } catch (err: unknown) {
@@ -74,7 +83,7 @@ function DeleteAccountPage() {
   const handlePublicRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = publicEmail.trim();
-    if (!email || !email.includes('@')) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setErrorMsg(isId ? 'Masukkan alamat email terdaftar yang valid.' : 'Please enter a valid registered email address.');
       return;
     }
@@ -211,7 +220,7 @@ function DeleteAccountPage() {
                     placeholder={isId ? 'Permintaan penghapusan data sesuai UU PDP / GDPR' : 'Personal data erasure request under UU PDP / GDPR'}
                   />
                 </FormField>
-                <Button type="submit" variant="danger" leftIcon={<Trash2 className="h-4 w-4" />}>
+                <Button type="submit" variant="danger" isLoading={submitting} leftIcon={<Trash2 className="h-4 w-4" />}>
                   {isId ? 'Kirim Permintaan Penghapusan' : 'Submit Deletion Request'}
                 </Button>
               </form>

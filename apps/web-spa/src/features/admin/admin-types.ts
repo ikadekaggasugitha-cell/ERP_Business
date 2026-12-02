@@ -50,10 +50,6 @@ export interface UserRoleAssignment {
   rowVersion: number;
 }
 
-export interface AdminUserDetail extends AdminUser {
-  roles: UserRoleAssignment[];
-}
-
 export interface SecurityRole {
   id: string;
   organizationId: string;
@@ -72,10 +68,6 @@ export interface SecurityPermission {
   module: string;
   action: string;
   rowVersion?: number;
-}
-
-export interface SecurityRoleDetail extends SecurityRole {
-  permissions: SecurityPermission[];
 }
 
 export interface GatewayHealthStatus {

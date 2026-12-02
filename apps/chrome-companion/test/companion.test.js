@@ -549,6 +549,41 @@ describe('Service Worker Message Dispatch & State Persistence', () => {
     const resProto = await serviceWorker.handleMessage({ action: 'constructor' });
     assert.strictEqual(resProto.success, false);
     assert.strictEqual(resProto.error, 'Unknown action');
+
+    const resContentScript = await serviceWorker.handleMessage(
+      { action: 'SAVE_SETTINGS', payload: { apiUrl: 'https://evil.example' } },
+      { tab: { id: 42 } }
+    );
+    assert.strictEqual(resContentScript.success, false);
+    assert.strictEqual(resContentScript.error, 'Unauthorized sender');
+  });
+
+  test('OIDC PKCE rejects callback missing state (CSRF guard)', async () => {
+    const prevChrome = global.chrome;
+    try {
+      const env = createMockChrome(
+        {},
+        {},
+        {
+          async launchWebAuthFlow() {
+            return 'https://ext-id.chromiumapp.org/oidc-callback?code=auth-code-123';
+          },
+        }
+      );
+      global.chrome = env.chrome;
+      const res = await serviceWorker.handleMessage({
+        action: 'START_OIDC_PKCE',
+        payload: {
+          authUrl: 'https://idp.sinergi.example.com/oauth2/authorize',
+          tokenUrl: 'https://idp.sinergi.example.com/oauth2/token',
+          clientId: 'erp-chrome-companion',
+        },
+      });
+      assert.strictEqual(res.success, false);
+      assert.ok(res.error.includes('State OIDC'));
+    } finally {
+      global.chrome = prevChrome;
+    }
   });
 });
 

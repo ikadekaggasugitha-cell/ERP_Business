@@ -5,9 +5,7 @@ import {
   isPositiveDecimal,
   sumLineAmounts,
 } from '@/lib/decimal';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID_REGEX } from '@/lib/feature-utils';
 
 export const arInvoiceLineSchema = z.object({
   accountId: z.string().trim().regex(UUID_REGEX, 'Valid Revenue GL Account UUID is required'),
@@ -49,14 +47,16 @@ export const arInvoiceFormSchema = z
         message: 'Due date cannot be earlier than invoice date',
       });
     }
-    const total = new Decimal(data.totalAmount || '0');
-    const lineSum = new Decimal(sumLineAmounts(data.lines, 4), 4);
-    if (!total.equals(lineSum)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['totalAmount'],
-        message: `Line sum (${lineSum.toString(2)}) must equal invoice total (${total.toString(2)})`,
-      });
+    if (isPositiveDecimal(data.totalAmount) && data.lines.every((l) => isPositiveDecimal(l.amount))) {
+      const total = new Decimal(data.totalAmount);
+      const lineSum = new Decimal(sumLineAmounts(data.lines, 4), 4);
+      if (!total.equals(lineSum)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['totalAmount'],
+          message: `Line sum (${lineSum.toString(2)}) must equal invoice total (${total.toString(2)})`,
+        });
+      }
     }
   });
 

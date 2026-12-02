@@ -1,19 +1,16 @@
 import { apiClient, unwrapListResponse } from '@/lib/api';
 import { buildSearchParams } from '@/lib/feature-utils';
-import type { ListEnvelope, PageMeta } from '@/types';
+import { fetchAccountsLookup } from '@/lib/lookups';
+import type { ListEnvelope, PagedResult } from '@/types';
 import type {
   CreateTaxCodeInput,
   CreateTaxInvoiceInput,
   ReportEfakturInput,
-  TaxAccountLookupDto,
   TaxCodeDto,
   TaxInvoiceDto,
 } from './types';
 
-export interface PagedResult<T> {
-  items: T[];
-  page: PageMeta;
-}
+export const fetchTaxAccountsLookup = fetchAccountsLookup;
 
 export const taxQueryKeys = {
   invoicesAll: ['tax-invoices'] as const,
@@ -100,13 +97,4 @@ export async function createTaxCode(input: CreateTaxCodeInput): Promise<TaxCodeD
       glAccountId: input.glAccountId?.trim() ?? '',
     }),
   });
-}
-
-export async function fetchTaxAccountsLookup(): Promise<TaxAccountLookupDto[]> {
-  const query = buildSearchParams({ page: 1, size: 100 });
-  const raw = await apiClient<ListEnvelope<TaxAccountLookupDto> | TaxAccountLookupDto[]>(
-    '/accounts',
-    { query },
-  );
-  return unwrapListResponse<TaxAccountLookupDto>(raw).items;
 }

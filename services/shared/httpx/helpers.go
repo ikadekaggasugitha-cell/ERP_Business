@@ -42,6 +42,16 @@ func ParsePathUUID(r *http.Request, param string) (uuid.UUID, error) {
 	return ParseUUIDParam(param, r.PathValue(param))
 }
 
+// FirstNonEmpty returns the first trimmed non-empty string in vals, or "".
+func FirstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if s := strings.TrimSpace(v); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
 // SanitizeCSVCell neutralizes spreadsheet formula injection (=, +, -, @, tab, CR)
 // while preserving valid negative decimal numbers (e.g. -125000.00).
 func SanitizeCSVCell(v string) string {

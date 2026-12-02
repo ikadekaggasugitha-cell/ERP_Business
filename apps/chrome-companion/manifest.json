@@ -50,7 +50,7 @@
         "https://*.bni.co.id/*",
         "https://*.bankmandiri.co.id/*"
       ],
-      "js": ["content/bank-extractor.js"],
+      "js": ["content/bank-parser.js", "content/bank-extractor.js"],
       "all_frames": true,
       "run_at": "document_idle"
     },
