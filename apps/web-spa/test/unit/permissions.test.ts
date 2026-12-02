@@ -20,7 +20,7 @@ describe('RBAC Permission Helper', () => {
   it('does not bypass explicit permissions for admin roles (SoD)', () => {
     const sysAdmin = {
       roles: ['SYSTEM_ADMIN'],
-      permissions: ['org:write', 'user:write', 'security:write', 'audit:read', 'localization:write'],
+      permissions: ['org:write', 'user:write', 'security:write', 'audit:read'],
     };
     expect(hasUserPermission(sysAdmin, 'security:write')).toBe(true);
     expect(hasUserPermission(sysAdmin, 'gl.approve')).toBe(false);
@@ -31,10 +31,15 @@ describe('RBAC Permission Helper', () => {
   it('isolates pure Admin roles strictly to Admin Portal with /organizations landing', () => {
     const holdingAdmin = {
       roles: ['HOLDING_ADMIN'],
-      permissions: ['org:read', 'org:write', 'user:read', 'user:write', 'security:read', 'security:write', 'audit:read', 'localization:write'],
+      permissions: ['org:read', 'org:write', 'user:read', 'user:write', 'security:read', 'security:write', 'audit:read'],
     };
     expect(getAvailablePortals(holdingAdmin)).toEqual(['admin']);
-    expect(filterNavByPortalAndPermission('admin', holdingAdmin).some((m) => m.id === 'settings')).toBe(false);
+    expect(filterNavByPortalAndPermission('admin', holdingAdmin).map((m) => m.id)).toEqual([
+      'organizations',
+      'users',
+      'security',
+      'audit',
+    ]);
     expect(filterNavByPortalAndPermission('backoffice', holdingAdmin)).toHaveLength(0);
     expect(filterNavByPortalAndPermission('reporting', holdingAdmin)).toHaveLength(0);
     expect(getDefaultLandingRoute(holdingAdmin)).toEqual({ portal: 'admin', to: '/organizations' });
@@ -54,9 +59,7 @@ describe('RBAC Permission Helper', () => {
     expect(branchAdminNav.some((m) => m.id === 'users')).toBe(true);
     expect(branchAdminNav.some((m) => m.id === 'audit')).toBe(true);
     expect(branchAdminNav.some((m) => m.id === 'security')).toBe(true);
-    expect(branchAdminNav.some((m) => m.id === 'localization')).toBe(false);
     expect(hasUserPermission(branchAdmin, 'security:write')).toBe(false);
-    expect(canAccessRoute(branchAdmin, '/localization')).toBe(false);
 
     // Explicit dual-role (Holding Admin + Finance Manager) sees all 3 portals and lands on Backoffice Dashboard.
     const dualRoleCfo = {

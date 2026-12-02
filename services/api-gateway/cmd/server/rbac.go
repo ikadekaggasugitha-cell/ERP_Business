@@ -1,6 +1,9 @@
 package main
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // rolePermissions maps canonical role codes to explicit dot/colon permissions.
 // Admin tiers (SYSTEM_ADMIN, HOLDING_ADMIN, SUBSIDIARY_ADMIN, BRANCH_ADMIN) are strictly
@@ -13,7 +16,6 @@ var rolePermissions = map[string][]string{
 		"user:read", "user:write",
 		"security:read", "security:write",
 		"audit.read", "audit:read",
-		"localization:read", "localization:write",
 	},
 	// Tier 1: Head Office / Holding Admin (Admin Portal only; assign dual-role e.g. FINANCE_MANAGER for business access)
 	"HOLDING_ADMIN": {
@@ -21,7 +23,6 @@ var rolePermissions = map[string][]string{
 		"user:read", "user:write",
 		"security:read", "security:write",
 		"audit.read", "audit:read",
-		"localization:read", "localization:write",
 	},
 	// Tier 2: Subsidiary / Company Admin (Admin Portal only, scoped to own entity subtree)
 	"SUBSIDIARY_ADMIN": {
@@ -29,7 +30,6 @@ var rolePermissions = map[string][]string{
 		"user:read", "user:write",
 		"security:read", "security:write",
 		"audit.read", "audit:read",
-		"localization:read",
 	},
 	// Tier 3: Branch / Unit Admin (local user & audit administration + read-only RBAC catalog for role assignment)
 	"BRANCH_ADMIN": {
@@ -345,7 +345,6 @@ var rolePermissions = map[string][]string{
 		"org.read", "org:read",
 		"user:read", "security:read",
 		"audit.read", "audit:read",
-		"localization:read",
 		"reporting.read", "reporting:read",
 	},
 
@@ -368,6 +367,20 @@ var rolePermissions = map[string][]string{
 		"reporting.read", "reporting:read",
 		"org.read", "org:read",
 	},
+}
+
+func init() {
+	// DEMO_VIEWER grants read-only oversight across all modules without any mutation permissions.
+	rolePermissions["DEMO_VIEWER"] = slices.Clone(rolePermissions["AUDITOR"])
+}
+
+func isDemoViewerRoles(roles []string) bool {
+	for _, r := range roles {
+		if strings.EqualFold(strings.TrimSpace(r), "DEMO_VIEWER") {
+			return true
+		}
+	}
+	return false
 }
 
 func permissionsForRoles(roles []string) []string {

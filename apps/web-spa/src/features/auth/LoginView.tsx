@@ -1,8 +1,7 @@
 import * as React from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
-  Building2,
+  Eye,
   KeyRound,
   Lock,
   Moon,
@@ -15,18 +14,10 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
-import { Select } from '../../components/ui/Select';
 
 export interface LoginFormValues {
-  orgCode: string;
   username: string;
   password: string;
-}
-
-export interface DemoPersonaOption {
-  id: string;
-  username: string;
-  fullName: string;
 }
 
 interface LoginViewProps {
@@ -35,36 +26,13 @@ interface LoginViewProps {
   onToggleTheme: () => void;
   onToggleLocale: () => void;
   serverError: { message: string; correlationId?: string } | null;
-  orgCodeValue: string;
-  onOrgCodeChange: (v: string) => void;
   register: UseFormRegister<LoginFormValues>;
   errors: FieldErrors<LoginFormValues>;
   isSubmitting: boolean;
+  isDemoSubmitting: boolean;
   onSubmit: React.FormEventHandler<HTMLFormElement>;
-  personas: DemoPersonaOption[];
-  activePersona: DemoPersonaOption;
-  onSelectPersona: (id: string) => void;
-  onOfflineDemoLogin: () => void;
+  onDemoLogin: () => void;
 }
-
-const ORG_OPTIONS = [
-  {
-    value: 'HLD-01',
-    label: 'HLD-01 · PT Sinergi Investasi Properti (Head Office / Holding)',
-  },
-  {
-    value: 'SUB-PRO',
-    label: 'SUB-PRO · PT Sinergi Properti Jakarta (Anak Perusahaan)',
-  },
-  {
-    value: 'SUB-LOG',
-    label: 'SUB-LOG · PT Sinergi Logistik Nusantara (Anak Perusahaan)',
-  },
-  {
-    value: 'BRC-JKT',
-    label: 'BRC-JKT · Cabang Jakarta Selatan (Branch)',
-  },
-];
 
 export function LoginView({
   theme,
@@ -72,16 +40,12 @@ export function LoginView({
   onToggleTheme,
   onToggleLocale,
   serverError,
-  orgCodeValue,
-  onOrgCodeChange,
   register,
   errors,
   isSubmitting,
+  isDemoSubmitting,
   onSubmit,
-  personas,
-  activePersona,
-  onSelectPersona,
-  onOfflineDemoLogin,
+  onDemoLogin,
 }: LoginViewProps) {
   const { t } = useTranslation();
   const [logoFailed, setLogoFailed] = React.useState(false);
@@ -181,20 +145,6 @@ export function LoginView({
 
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               <FormField
-                label={t('app.orgSwitch')}
-                htmlFor="orgCode"
-                required
-                error={errors.orgCode?.message}
-              >
-                <Select
-                  id="orgCode"
-                  value={orgCodeValue}
-                  onValueChange={onOrgCodeChange}
-                  options={ORG_OPTIONS}
-                />
-              </FormField>
-
-              <FormField
                 label={t('auth.usernameLabel')}
                 htmlFor="username"
                 required
@@ -232,6 +182,7 @@ export function LoginView({
                 variant="primary"
                 size="lg"
                 isLoading={isSubmitting}
+                disabled={isSubmitting || isDemoSubmitting}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
                 className="w-full"
               >
@@ -249,45 +200,21 @@ export function LoginView({
 
             <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 space-y-3 dark:border-amber-900/50 dark:bg-amber-950/20">
               <div className="flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <Eye className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                 <span>{t('auth.demoHint')}</span>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t('auth.chooseDemoPersona')}
-                </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {personas.map((persona) => {
-                    const selected = persona.id === activePersona.id;
-                    return (
-                      <button
-                        key={persona.id}
-                        type="button"
-                        onClick={() => onSelectPersona(persona.id)}
-                        className={
-                          selected
-                            ? 'rounded-lg border border-brand-600 bg-brand-50 px-2 py-1.5 text-[11px] font-semibold text-brand-800 dark:border-brand-500 dark:bg-brand-950/60 dark:text-brand-300 cursor-pointer truncate'
-                            : 'rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer truncate'
-                        }
-                        title={persona.fullName}
-                      >
-                        <Building2 className="inline h-3 w-3 mr-1 opacity-70" />
-                        {persona.username}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
 
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={onOfflineDemoLogin}
+                isLoading={isDemoSubmitting}
+                disabled={isSubmitting || isDemoSubmitting}
+                onClick={onDemoLogin}
+                leftIcon={<Eye className="h-4 w-4" />}
                 className="w-full border-amber-300 bg-white hover:bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
               >
-                {t('auth.demoButton')} ({activePersona.username})
+                {t('auth.demoButton')}
               </Button>
             </div>
           </div>

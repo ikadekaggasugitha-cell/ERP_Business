@@ -11,7 +11,6 @@ import { CrmWorkspace } from '../../src/features/crm/CrmWorkspace';
 import { DimensionsWorkspace } from '../../src/features/dimension/DimensionsWorkspace';
 import { FinancialCloseWorkspace } from '../../src/features/financialclose/FinancialCloseWorkspace';
 import { FixedAssetsWorkspace } from '../../src/features/fixedasset/FixedAssetsWorkspace';
-import { LocalizationWorkspace } from '../../src/features/localization/LocalizationWorkspace';
 import { MaintenanceWorkspace } from '../../src/features/maintenance/MaintenanceWorkspace';
 import { ProjectsWorkspace } from '../../src/features/project/ProjectsWorkspace';
 import { ReportsWorkspace } from '../../src/features/reports/ReportsWorkspace';
@@ -94,8 +93,6 @@ const HOLDING_ADMIN_USER: User = {
     'maintenance:write',
     'crm:read',
     'crm:write',
-    'localization:read',
-    'localization:write',
     'reporting.read',
     'gl:read',
   ],
@@ -197,7 +194,7 @@ describe('Extended Services Workspaces, Financial Statements & Legal Trio', () =
     vi.unstubAllGlobals();
   });
 
-  it('renders all 10 extended service workspaces without crashing', async () => {
+  it('renders all 9 extended service workspaces without crashing', async () => {
     const workspaces: Array<{ name: string; element: React.ReactElement; heading: RegExp }> = [
       { name: 'FixedAssets', element: <FixedAssetsWorkspace />, heading: /Fixed Assets & Depreciation Register/i },
       { name: 'Dimensions', element: <DimensionsWorkspace />, heading: /Analytical Dimensions & Cost Allocation/i },
@@ -208,7 +205,6 @@ describe('Extended Services Workspaces, Financial Statements & Legal Trio', () =
       { name: 'Assets', element: <AssetsWorkspace />, heading: /Operational Asset Registry/i },
       { name: 'Maintenance', element: <MaintenanceWorkspace />, heading: /Maintenance Management \(CMMS\)/i },
       { name: 'Crm', element: <CrmWorkspace />, heading: /CRM Leads, Opportunities & Support Cases/i },
-      { name: 'Localization', element: <LocalizationWorkspace />, heading: /Languages, Translations & Locale Formats/i },
     ];
 
     for (const ws of workspaces) {

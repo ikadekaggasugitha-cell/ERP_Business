@@ -166,52 +166,14 @@ describe('SSE Real-Time Event Normalization & Query Key Invalidation', () => {
 });
 
 describe('Web SPA Contract & Route Integrity Verification', () => {
-  test('login.tsx DEMO_PERSONAS includes all 34 colon-separated backend permissions + gl.* + reporting.read', () => {
+  test('login.tsx and LoginView.tsx expose username/email, password, and single read-only demo login without org selector', () => {
     const loginSrc = fs.readFileSync(path.join(SRC_DIR, 'routes/_public/login.tsx'), 'utf8');
-    const requiredPerms = [
-      'gl.*',
-      'reporting.read',
-      'ap:read',
-      'ap:write',
-      'ar:read',
-      'ar:write',
-      'coa:read',
-      'coa:write',
-      'tax:read',
-      'tax:write',
-      'currency:read',
-      'currency:write',
-      'treasury:read',
-      'treasury:write',
-      'workflow:read',
-      'workflow:write',
-      'workflow:approve',
-      'inventory:read',
-      'inventory:write',
-      'procurement:read',
-      'procurement:write',
-      'sales:read',
-      'sales:write',
-      'manufacturing:read',
-      'manufacturing:write',
-      'hr:read',
-      'hr:write',
-      'payroll:read',
-      'payroll:write',
-      'masterdata:read',
-      'masterdata:write',
-      'org:read',
-      'org:write',
-      'user:read',
-      'user:write',
-      'security:read',
-      'security:write',
-      'audit:read',
-    ];
-    assert.ok(loginSrc.includes('DEMO_PERSONAS'), 'DEMO_PERSONAS must be defined in login.tsx');
-    for (const perm of requiredPerms) {
-      assert.ok(loginSrc.includes(`'${perm}'`), `Missing permission '${perm}' in login.tsx`);
-    }
+    const viewSrc = fs.readFileSync(path.join(SRC_DIR, 'features/auth/LoginView.tsx'), 'utf8');
+    assert.ok(loginSrc.includes("performLogin('demo', 'demo', true)"), 'login.tsx must use single demo account');
+    assert.ok(!loginSrc.includes('DEMO_PERSONAS'), 'login.tsx must not define DEMO_PERSONAS switcher');
+    assert.ok(!loginSrc.includes('orgCode'), 'login.tsx must not require orgCode field');
+    assert.ok(!viewSrc.includes('ORG_OPTIONS'), 'LoginView.tsx must not render org selector');
+    assert.ok(!viewSrc.includes('chooseDemoPersona'), 'LoginView.tsx must not render multi-persona demo picker');
   });
 
   test('journal dialogs align create/post wiring with gl-service schema and If-Match', () => {

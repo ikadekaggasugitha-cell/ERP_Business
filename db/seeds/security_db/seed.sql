@@ -11,7 +11,7 @@ FROM (VALUES
   ('org'),('user'),('security'),('masterdata'),('workflow'),('audit'),
   ('gl'),('coa'),('ap'),('ar'),('tax'),('treasury'),('currency'),('reporting'),
   ('procurement'),('inventory'),('manufacturing'),('sales'),('hr'),('payroll'),
-  ('dimension'),('localization'),('fixedasset'),('budget'),('financialclose'),
+  ('dimension'),('fixedasset'),('budget'),('financialclose'),
   ('consolidation'),('project'),('asset'),('maintenance'),('crm')
 ) mods(m)
 CROSS JOIN (VALUES ('create'),('read'),('update'),('delete'),('approve')) acts(a)
@@ -23,7 +23,7 @@ FROM (VALUES
   ('org'),('user'),('security'),('masterdata'),('workflow'),('audit'),
   ('gl'),('coa'),('ap'),('ar'),('tax'),('treasury'),('currency'),('reporting'),
   ('procurement'),('inventory'),('manufacturing'),('sales'),('hr'),('payroll'),
-  ('dimension'),('localization'),('fixedasset'),('budget'),('financialclose'),
+  ('dimension'),('fixedasset'),('budget'),('financialclose'),
   ('consolidation'),('project'),('asset'),('maintenance'),('crm')
 ) mods(m)
 CROSS JOIN (VALUES ('read'),('write'),('approve')) acts(a)
@@ -71,26 +71,15 @@ WHERE rp.role_id = r.id
   AND r.organization_id = :'org_id'
   AND r.is_system = true;
 
--- SYSTEM_ADMIN (Tier 0) & HOLDING_ADMIN (Tier 1): Admin Portal only (zero Backoffice or Reporting access)
-INSERT INTO sec.role_permission (organization_id, role_id, permission_id, created_by)
-SELECT :'org_id', r.id, p.id, :'actor'
-FROM sec.role r JOIN sec.permission p ON p.organization_id = r.organization_id
-  AND (
-    (p.module IN ('org','user','security','localization') AND p.action IN ('create','read','update','write'))
-    OR (p.module = 'audit' AND p.action = 'read')
-  )
-WHERE r.organization_id = :'org_id' AND r.code IN ('SYSTEM_ADMIN','HOLDING_ADMIN')
-ON CONFLICT (role_id, permission_id) DO NOTHING;
-
--- SUBSIDIARY_ADMIN (Tier 2): local company Admin Portal only (zero consolidation, Backoffice, or Reporting)
+-- SYSTEM_ADMIN (Tier 0), HOLDING_ADMIN (Tier 1), & SUBSIDIARY_ADMIN (Tier 2): Admin Portal only
 INSERT INTO sec.role_permission (organization_id, role_id, permission_id, created_by)
 SELECT :'org_id', r.id, p.id, :'actor'
 FROM sec.role r JOIN sec.permission p ON p.organization_id = r.organization_id
   AND (
     (p.module IN ('org','user','security') AND p.action IN ('create','read','update','write'))
-    OR (p.module IN ('audit','localization') AND p.action = 'read')
+    OR (p.module = 'audit' AND p.action = 'read')
   )
-WHERE r.organization_id = :'org_id' AND r.code = 'SUBSIDIARY_ADMIN'
+WHERE r.organization_id = :'org_id' AND r.code IN ('SYSTEM_ADMIN','HOLDING_ADMIN','SUBSIDIARY_ADMIN')
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
 -- BRANCH_ADMIN (Tier 3): local user & audit administration + read-only RBAC catalog for role assignment

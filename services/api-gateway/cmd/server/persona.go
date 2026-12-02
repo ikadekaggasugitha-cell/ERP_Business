@@ -26,6 +26,7 @@ type orgSummary struct {
 
 type dynamicUserSession struct {
 	UserID        string
+	Username      string
 	FullName      string
 	Email         string
 	Roles         []string
@@ -245,6 +246,7 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 	}
 	return dynamicUserSession{
 		UserID:        uResp.ID,
+		Username:      uResp.Username,
 		FullName:      uResp.FullName,
 		Email:         uResp.Email,
 		Roles:         roles,
@@ -255,9 +257,21 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 	}, true
 }
 
+func isDemoUsername(raw string) bool {
+	u := strings.ToLower(strings.TrimSpace(raw))
+	u = strings.TrimSuffix(u, "@sinergi.example.com")
+	return u == "demo" || u == "demo.viewer"
+}
+
 func resolveDevPersona(username string, requested orgSummary) (roles []string, orgScope []string, defaultOrg orgSummary, fullName string) {
 	u := strings.ToLower(strings.TrimSpace(username))
+	u = strings.TrimSuffix(u, "@sinergi.example.com")
 	switch u {
+	case "demo", "demo.viewer":
+		return []string{"DEMO_VIEWER"},
+			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},
+			devOrganizations[0],
+			"Akun Demo (Lihat Saja)"
 	case "admin.system":
 		return []string{"SYSTEM_ADMIN"},
 			[]string{defaultOrgID, branchOrgID, subLogOrgID, brcJktOrgID},

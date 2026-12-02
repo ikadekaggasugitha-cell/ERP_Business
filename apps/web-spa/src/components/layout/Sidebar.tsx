@@ -18,7 +18,6 @@ import {
   FileSpreadsheet,
   FolderKanban,
   FolderTree,
-  Globe,
   Handshake,
   Landmark,
   Layers,
@@ -79,7 +78,6 @@ const MODULE_ICONS: Record<string, typeof LayoutDashboard> = {
   users: UserCog,
   security: ShieldAlert,
   audit: FileSearch,
-  localization: Globe,
   reports: BarChart3,
 };
 

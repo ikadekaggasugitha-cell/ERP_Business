@@ -167,6 +167,10 @@ interface AuthState {
   hasPermission: (permission: string | string[]) => boolean;
 }
 
+function isDemoViewerUser(user: Pick<User, 'roles'> | null | undefined): boolean {
+  return Boolean(user?.roles?.some((r) => r.trim().toUpperCase() === 'DEMO_VIEWER'));
+}
+
 let inflightHydration: Promise<boolean> | null = null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -184,18 +188,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (prevUserId && prevUserId !== user.id) {
       queryClient.clear();
     }
-    const isDemo = token === 'dev-jwt-offline-token';
+    const isOfflineDemo = token === 'dev-jwt-offline-token';
     saveOrgId(activeOrg.id);
     emitErpEvent('erp:org-changed', { org: activeOrg });
     set({
       user,
-      token: isDemo ? null : token || null,
+      token: isOfflineDemo ? null : token || null,
       activeOrg,
       organizations: organizations && organizations.length > 0 ? organizations : [activeOrg],
       isAuthenticated: true,
       hasHydrated: true,
       isHydrating: false,
-      isDemoSession: isDemo,
+      isDemoSession: isOfflineDemo || isDemoViewerUser(user),
     });
   },
 
@@ -304,7 +308,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isAuthenticated: true,
           isHydrating: false,
           hasHydrated: true,
-          isDemoSession: false,
+          isDemoSession: isDemoViewerUser(data.user),
         }));
         return true;
       } catch {
@@ -327,7 +331,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
-    const wasDemo = get().isDemoSession;
+    const wasOfflineDemo = get().token === 'dev-jwt-offline-token';
     saveOrgId(null);
     queryClient.clear();
     emitErpEvent('erp:org-changed', { org: null });
@@ -341,7 +345,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isDemoSession: false,
     });
 
-    if (!wasDemo && typeof fetch === 'function') {
+    if (!wasOfflineDemo && typeof fetch === 'function') {
       void fetch(`${resolveApiBase()}/auth/logout`, {
         method: 'POST',
         credentials: 'include',

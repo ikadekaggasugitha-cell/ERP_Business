@@ -235,6 +235,11 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 			return
 		}
 
+		if !isReadMethod && isDemoViewerRoles(claims.Roles) {
+			writeErr(w, http.StatusForbidden, "DEMO_READ_ONLY", "Akun demo hanya memiliki akses lihat (read-only). Aksi tambah, ubah, dan hapus dinonaktifkan.", corrID)
+			return
+		}
+
 		requestedOrg := strings.TrimSpace(r.Header.Get("X-Organization-Id"))
 		if requestedOrg == "" {
 			requestedOrg = claims.OrgID

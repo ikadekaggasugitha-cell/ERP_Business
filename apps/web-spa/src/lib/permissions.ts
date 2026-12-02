@@ -441,17 +441,6 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     permissions: ['audit:read', 'audit.read'],
     keywords: ['audit', 'trail', 'compliance', 'jejak'],
   },
-  {
-    id: 'localization',
-    serviceId: 'SVC-030',
-    to: '/localization',
-    portal: 'admin',
-    group: 'platform',
-    labelKey: 'nav.localization',
-    defaultLabel: 'Bahasa & Lokalisasi',
-    permissions: ['localization:read', 'localization:write'],
-    keywords: ['localization', 'language', 'translation', 'locale', 'bahasa'],
-  },
   // BI Reporting Portal
   {
     id: 'reports',

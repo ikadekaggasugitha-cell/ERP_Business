@@ -10,10 +10,9 @@ const EXTENDED_ROUTES = [
   '/assets',
   '/maintenance',
   '/crm',
-  '/localization',
 ];
 
-test.describe('Public Legal Trio & 10 Extended Service Workspaces', () => {
+test.describe('Public Legal Trio & 9 Extended Service Workspaces', () => {
   test('public legal routes render without authentication', async ({ page }) => {
     await page.goto('/privacy');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

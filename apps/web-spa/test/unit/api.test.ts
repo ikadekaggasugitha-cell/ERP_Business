@@ -124,4 +124,40 @@ describe('API Client & Envelope Plumbing', () => {
     expect(applied).toBe(1);
     expect(setError).toHaveBeenCalledWith('description', { type: 'server', message: 'Required' });
   });
+
+  it('blocks mutations for DEMO_VIEWER with 403 DEMO_READ_ONLY while allowing GET and auth logout', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'demo-id',
+        username: 'demo',
+        fullName: 'Akun Demo (Lihat Saja)',
+        email: 'demo@sinergi.example.com',
+        activeOrgId: DEFAULT_HOLDING_ORG.id,
+        roles: ['DEMO_VIEWER'],
+        permissions: ['gl:read', 'org:read'],
+      },
+      token: 'demo-jwt',
+      activeOrg: DEFAULT_HOLDING_ORG,
+      isAuthenticated: true,
+    });
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: async () => ({ data: [] }),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await apiClient('/journals');
+    await apiClient('/auth/logout', { method: 'POST' });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      await expect(
+        apiClient('/journals', { method, body: JSON.stringify({}) })
+      ).rejects.toMatchObject({ status: 403, code: 'DEMO_READ_ONLY' });
+    }
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
 });

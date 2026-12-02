@@ -66,7 +66,7 @@ BEGIN
   -- child partitions: explicitly revoke direct privileges so app roles must query via parent
   FOR t IN SELECT format('%I.%I', n.nspname, c.relname)
            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-           WHERE c.relispartition
+           WHERE c.relkind IN ('r','p') AND c.relispartition
              AND n.nspname NOT LIKE 'pg\_%' AND n.nspname NOT IN ('information_schema','public') LOOP
     EXECUTE format('REVOKE ALL ON %s FROM PUBLIC, erp_app_rw, erp_app_ro', t);
   END LOOP;

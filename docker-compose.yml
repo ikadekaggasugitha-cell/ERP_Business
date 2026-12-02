@@ -375,6 +375,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8081:8080"]
 
   ap-service:
@@ -385,6 +386,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8082:8080"]
 
   audit-service:
@@ -395,6 +397,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8083:8080"]
 
   ar-service:
@@ -405,6 +408,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8084:8080"]
 
   coa-service:
@@ -415,6 +419,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8085:8080"]
 
   tax-service:
@@ -425,6 +430,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8086:8080"]
 
   treasury-service:
@@ -435,6 +441,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     networks:
       default:
         aliases:
@@ -449,6 +456,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8088:8080"]
 
   security-service:
@@ -459,6 +467,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8089:8080"]
 
   masterdata-service:
@@ -469,6 +478,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8090:8080"]
 
   org-service:
@@ -479,6 +489,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8091:8080"]
 
   workflow-service:
@@ -489,6 +500,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8092:8080"]
 
   procurement-service:
@@ -499,6 +511,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8093:8080"]
 
   inventory-service:
@@ -509,6 +522,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8094:8080"]
 
   manufacturing-service:
@@ -519,6 +533,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8095:8080"]
 
   sales-service:
@@ -529,6 +544,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8096:8080"]
 
   hr-service:
@@ -539,6 +555,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
       PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
     ports: ["8097:8080"]
 
@@ -550,6 +567,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
       PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
     ports: ["8098:8080"]
 
@@ -561,6 +579,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8099:8080"]
 
   currency-service:
@@ -571,6 +590,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8100:8080"]
 
   dimension-service:
@@ -581,6 +601,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8102:8080"]
 
   fixedasset-service:
@@ -591,6 +612,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8101:8080"]
 
   budget-service:
@@ -601,6 +623,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8103:8080"]
 
   financialclose-service:
@@ -611,6 +634,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8104:8080"]
 
   consolidation-service:
@@ -621,6 +645,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8105:8080"]
 
   project-service:
@@ -631,6 +656,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8106:8080"]
 
   asset-service:
@@ -641,6 +667,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8107:8080"]
 
   maintenance-service:
@@ -651,6 +678,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8108:8080"]
 
   crm-service:
@@ -661,6 +689,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8109:8080"]
 
   localization-service:
@@ -671,6 +700,7 @@ services:
       HTTP_ADDR: ":8080"
       KAFKA_BROKERS: broker:9092
       DATABASE_MAX_OPEN_CONNS: "5"
+      JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
     ports: ["8110:8080"]
 
   api-gateway:
@@ -682,6 +712,9 @@ services:
       DEV_AUTH_MODE: "true"
       DEV_AUTH_ALLOW_ANON: "false"
       JWT_SECRET: ${JWT_SECRET:-dev-erp-jwt-secret-change-in-prod}
+      USER_SERVICE_URL: http://user-service:8080
+      SECURITY_SERVICE_URL: http://security-service:8080
+      ORG_SERVICE_URL: http://org-service:8080
       CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
       CORS_ALLOW_CHROME_EXTENSIONS: "true"
     ports: ["8000:8000"]

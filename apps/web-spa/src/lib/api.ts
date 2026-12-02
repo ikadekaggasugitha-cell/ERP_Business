@@ -100,9 +100,34 @@ export function toSearchParams(params?: PageQueryParams | URLSearchParams): URLS
   return sp;
 }
 
+const DEMO_AUTH_ALLOWED_PATHS = new Set([
+  '/auth/login',
+  '/auth/logout',
+  '/auth/refresh',
+  '/auth/stream-ticket',
+]);
+
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { token, activeOrg, isAuthenticated } = useAuthStore.getState();
+  const { user, token, activeOrg, isAuthenticated, isDemoSession } = useAuthStore.getState();
   const correlationId = crypto.randomUUID();
+  const method = (options.method || 'GET').toUpperCase();
+  const isReadMethod = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+  const normalizedEndpoint = endpoint.startsWith('/api/v1')
+    ? endpoint.slice('/api/v1'.length)
+    : endpoint;
+
+  if (
+    !isReadMethod &&
+    user?.roles?.some((r) => r.trim().toUpperCase() === 'DEMO_VIEWER') &&
+    !DEMO_AUTH_ALLOWED_PATHS.has(normalizedEndpoint)
+  ) {
+    throw new ApiClientError(
+      'DEMO_READ_ONLY',
+      'Akun demo hanya memiliki akses lihat (read-only). Aksi tambah, ubah, dan hapus dinonaktifkan.',
+      403,
+      correlationId
+    );
+  }
 
   const headers = new Headers(options.headers);
   const isMultipartOrBinary =
@@ -191,7 +216,12 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
       etag
     );
 
-    if (response.status === 401 && isAuthenticated && !skipAuthRedirect) {
+    if (
+      response.status === 401 &&
+      isAuthenticated &&
+      !skipAuthRedirect &&
+      !(isDemoSession && token === 'dev-jwt-offline-token')
+    ) {
       emitErpEvent('erp:unauthorized', {
         status: response.status,
         correlationId: resolvedCorrelationId,

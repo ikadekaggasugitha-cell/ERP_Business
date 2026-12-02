@@ -819,5 +819,96 @@ func TestRefreshRotationLogoutRevocationAndOpenAPI(t *testing.T) {
 	}
 }
 
+func TestDemoViewerReadOnlyAndEmailLogin(t *testing.T) {
+	var upstreamHits int
+	t.Setenv("ORG_SERVICE_URL", "http://org-service.internal:8080")
+	t.Setenv("GL_SERVICE_URL", "http://gl-service.internal:8080")
+
+	router, err := proxy.NewRouter()
+	if err != nil {
+		t.Fatalf("NewRouter: %v", err)
+	}
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		upstreamHits++
+		rec := httptest.NewRecorder()
+		rec.Header().Set("Content-Type", "application/json")
+		rec.WriteHeader(http.StatusOK)
+		_, _ = rec.Write([]byte(`{"data":[]}`))
+		return rec.Result(), nil
+	})
+	for _, routePath := range []string{"/api/v1/organizations", "/api/v1/journal-entries"} {
+		rp, ok := router.Match(routePath)
+		if !ok {
+			t.Fatalf("expected %s route to match", routePath)
+		}
+		rp.Transport = transport
+	}
+	mux := newGatewayMux(router, nil, []byte("test-demo-secret-32bytes-minimum"), true, false)
+
+	// 1. Single demo account logs in without orgCode -> DEMO_VIEWER with read-only permissions.
+	loginReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"demo","password":"demo"}`))
+	loginRec := httptest.NewRecorder()
+	mux.ServeHTTP(loginRec, loginReq)
+	if loginRec.Code != http.StatusOK {
+		t.Fatalf("demo login got %d body=%s", loginRec.Code, loginRec.Body.String())
+	}
+	var demoLogin struct {
+		Token string `json:"token"`
+		User  struct {
+			Roles       []string `json:"roles"`
+			Permissions []string `json:"permissions"`
+		} `json:"user"`
+	}
+	if err := json.Unmarshal(loginRec.Body.Bytes(), &demoLogin); err != nil {
+		t.Fatalf("unmarshal demo login: %v", err)
+	}
+	if len(demoLogin.User.Roles) != 1 || demoLogin.User.Roles[0] != "DEMO_VIEWER" {
+		t.Fatalf("demo roles = %v, want [DEMO_VIEWER]", demoLogin.User.Roles)
+	}
+	for _, perm := range demoLogin.User.Permissions {
+		if strings.Contains(perm, "write") || strings.Contains(perm, "create") || strings.Contains(perm, "update") || strings.Contains(perm, "delete") || strings.Contains(perm, "approve") || strings.Contains(perm, "*") {
+			t.Fatalf("demo user must never receive mutating permission %q", perm)
+		}
+	}
+
+	// 2. DEMO_VIEWER can GET upstream resources, but POST/PUT/PATCH/DELETE are blocked 403 DEMO_READ_ONLY before upstream.
+	getReq := httptest.NewRequest(http.MethodGet, "/api/v1/organizations", nil)
+	getReq.Header.Set("Authorization", "Bearer "+demoLogin.Token)
+	getRec := httptest.NewRecorder()
+	mux.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK || upstreamHits != 1 {
+		t.Fatalf("demo GET got %d upstreamHits=%d", getRec.Code, upstreamHits)
+	}
+
+	for _, tc := range []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/v1/organizations"},
+		{http.MethodPut, "/api/v1/organizations/11111111-1111-1111-1111-111111111111"},
+		{http.MethodPatch, "/api/v1/journal-entries/11111111-1111-1111-1111-111111111111"},
+		{http.MethodDelete, "/api/v1/organizations/11111111-1111-1111-1111-111111111111"},
+	} {
+		mutReq := httptest.NewRequest(tc.method, tc.path, bytes.NewBufferString(`{}`))
+		mutReq.Header.Set("Authorization", "Bearer "+demoLogin.Token)
+		mutRec := httptest.NewRecorder()
+		mux.ServeHTTP(mutRec, mutReq)
+		if mutRec.Code != http.StatusForbidden || !bytes.Contains(mutRec.Body.Bytes(), []byte(`"DEMO_READ_ONLY"`)) {
+			t.Fatalf("demo %s %s got %d body=%s, want 403 DEMO_READ_ONLY", tc.method, tc.path, mutRec.Code, mutRec.Body.String())
+		}
+	}
+	if upstreamHits != 1 {
+		t.Fatalf("upstreamHits = %d after blocked demo mutations, want 1", upstreamHits)
+	}
+
+	// 3. Email login works without orgCode.
+	emailReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin.ho@sinergi.example.com","password":"dev"}`))
+	emailRec := httptest.NewRecorder()
+	mux.ServeHTTP(emailRec, emailReq)
+	if emailRec.Code != http.StatusOK || !bytes.Contains(emailRec.Body.Bytes(), []byte(`"HOLDING_ADMIN"`)) {
+		t.Fatalf("email login got %d body=%s", emailRec.Code, emailRec.Body.String())
+	}
+}
+
 
 

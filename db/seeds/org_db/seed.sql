@@ -19,10 +19,12 @@ ON CONFLICT (organization_id, code) DO NOTHING;
 
 -- Starter Enterprise Org Tree (seeded once under Holding tenant 11111111-1111-1111-1111-111111111111
 -- when invoked with default system org_id).
+SELECT set_config('seed.org_id', :'org_id', false), set_config('seed.actor', :'actor', false);
+
 DO $$
 DECLARE
-  v_arg_org uuid := :'org_id'::uuid;
-  v_actor   uuid := :'actor'::uuid;
+  v_arg_org uuid := current_setting('seed.org_id')::uuid;
+  v_actor   uuid := current_setting('seed.actor')::uuid;
   v_hld     uuid := '11111111-1111-1111-1111-111111111111';
   v_sub_pro uuid := '22222222-2222-2222-2222-222222222222';
   v_sub_log uuid := '33333333-3333-3333-3333-333333333333';

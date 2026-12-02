@@ -27,7 +27,6 @@ import { Route as AuthFixedAssetsRouteImport } from './routes/_auth/fixed-assets
 import { Route as AuthHrRouteImport } from './routes/_auth/hr'
 import { Route as AuthInventoryRouteImport } from './routes/_auth/inventory'
 import { Route as AuthJournalsRouteImport } from './routes/_auth/journals'
-import { Route as AuthLocalizationRouteImport } from './routes/_auth/localization'
 import { Route as AuthMaintenanceRouteImport } from './routes/_auth/maintenance'
 import { Route as AuthManufacturingRouteImport } from './routes/_auth/manufacturing'
 import { Route as AuthMasterdataRouteImport } from './routes/_auth/masterdata'
@@ -134,11 +133,6 @@ const AuthInventoryRoute = AuthInventoryRouteImport.update({
 const AuthJournalsRoute = AuthJournalsRouteImport.update({
   id: '/journals',
   path: '/journals',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthLocalizationRoute = AuthLocalizationRouteImport.update({
-  id: '/localization',
-  path: '/localization',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthMaintenanceRoute = AuthMaintenanceRouteImport.update({
@@ -254,7 +248,6 @@ export interface FileRoutesByFullPath {
   '/hr': typeof AuthHrRoute
   '/inventory': typeof AuthInventoryRoute
   '/journals': typeof AuthJournalsRoute
-  '/localization': typeof AuthLocalizationRoute
   '/maintenance': typeof AuthMaintenanceRoute
   '/manufacturing': typeof AuthManufacturingRoute
   '/masterdata': typeof AuthMasterdataRoute
@@ -292,7 +285,6 @@ export interface FileRoutesByTo {
   '/hr': typeof AuthHrRoute
   '/inventory': typeof AuthInventoryRoute
   '/journals': typeof AuthJournalsRoute
-  '/localization': typeof AuthLocalizationRoute
   '/maintenance': typeof AuthMaintenanceRoute
   '/manufacturing': typeof AuthManufacturingRoute
   '/masterdata': typeof AuthMasterdataRoute
@@ -332,7 +324,6 @@ export interface FileRoutesById {
   '/_auth/hr': typeof AuthHrRoute
   '/_auth/inventory': typeof AuthInventoryRoute
   '/_auth/journals': typeof AuthJournalsRoute
-  '/_auth/localization': typeof AuthLocalizationRoute
   '/_auth/maintenance': typeof AuthMaintenanceRoute
   '/_auth/manufacturing': typeof AuthManufacturingRoute
   '/_auth/masterdata': typeof AuthMasterdataRoute
@@ -373,7 +364,6 @@ export interface FileRouteTypes {
     | '/hr'
     | '/inventory'
     | '/journals'
-    | '/localization'
     | '/maintenance'
     | '/manufacturing'
     | '/masterdata'
@@ -411,7 +401,6 @@ export interface FileRouteTypes {
     | '/hr'
     | '/inventory'
     | '/journals'
-    | '/localization'
     | '/maintenance'
     | '/manufacturing'
     | '/masterdata'
@@ -450,7 +439,6 @@ export interface FileRouteTypes {
     | '/_auth/hr'
     | '/_auth/inventory'
     | '/_auth/journals'
-    | '/_auth/localization'
     | '/_auth/maintenance'
     | '/_auth/manufacturing'
     | '/_auth/masterdata'
@@ -606,13 +594,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthJournalsRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/localization': {
-      id: '/_auth/localization'
-      path: '/localization'
-      fullPath: '/localization'
-      preLoaderRoute: typeof AuthLocalizationRouteImport
-      parentRoute: typeof AuthRoute
-    }
     '/_auth/maintenance': {
       id: '/_auth/maintenance'
       path: '/maintenance'
@@ -765,7 +746,6 @@ interface AuthRouteChildren {
   AuthHrRoute: typeof AuthHrRoute
   AuthInventoryRoute: typeof AuthInventoryRoute
   AuthJournalsRoute: typeof AuthJournalsRoute
-  AuthLocalizationRoute: typeof AuthLocalizationRoute
   AuthMaintenanceRoute: typeof AuthMaintenanceRoute
   AuthManufacturingRoute: typeof AuthManufacturingRoute
   AuthMasterdataRoute: typeof AuthMasterdataRoute
@@ -800,7 +780,6 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthHrRoute: AuthHrRoute,
   AuthInventoryRoute: AuthInventoryRoute,
   AuthJournalsRoute: AuthJournalsRoute,
-  AuthLocalizationRoute: AuthLocalizationRoute,
   AuthMaintenanceRoute: AuthMaintenanceRoute,
   AuthManufacturingRoute: AuthManufacturingRoute,
   AuthMasterdataRoute: AuthMasterdataRoute,

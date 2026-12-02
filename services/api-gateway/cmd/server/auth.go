@@ -44,6 +44,7 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 			OrgCode        string `json:"orgCode"`
 			OrganizationID string `json:"organizationId"`
 			Username       string `json:"username"`
+			Email          string `json:"email"`
 			Password       string `json:"password"`
 			IDToken        string `json:"idToken"`
 			AccessToken    string `json:"accessToken"`
@@ -118,7 +119,7 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 			return
 		}
 
-		req.Username = strings.TrimSpace(req.Username)
+		req.Username = firstNonEmptyStr(req.Username, req.Email)
 		if req.Username == "" || strings.TrimSpace(req.Password) == "" {
 			writeErr(w, http.StatusBadRequest, "VALIDATION_ERROR", "username and password are required", "")
 			return
@@ -138,8 +139,16 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 			email        string
 			visibleOrg   []orgSummary
 		)
-		if dyn, ok := resolveDynamicUser(r.Context(), req.Username, rt.secret, req.OrganizationID); ok {
+		if dyn, ok := func() (dynamicUserSession, bool) {
+			if isDemoUsername(req.Username) {
+				return dynamicUserSession{}, false
+			}
+			return resolveDynamicUser(r.Context(), req.Username, rt.secret, req.OrganizationID)
+		}(); ok {
 			userID = dyn.UserID
+			if dyn.Username != "" {
+				req.Username = dyn.Username
+			}
 			fullName = dyn.FullName
 			email = dyn.Email
 			roles = dyn.Roles
