@@ -33,7 +33,7 @@ export function TaxCodesTab({
       accessorKey: 'code',
       width: '160px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900">{row.code}</span>
+        <span className="font-mono text-xs font-semibold text-ink">{row.code}</span>
       ),
     },
     {
@@ -41,7 +41,7 @@ export function TaxCodesTab({
       accessorKey: 'taxType',
       width: '180px',
       cell: (row) => (
-        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+        <span className="inline-flex items-center rounded-md bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-2">
           {row.taxType}
         </span>
       ),
@@ -51,7 +51,7 @@ export function TaxCodesTab({
       align: 'right',
       width: '130px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+        <span className="font-mono text-xs font-semibold text-ink tabular-nums">
           {row.rate}%
         </span>
       ),
@@ -61,15 +61,15 @@ export function TaxCodesTab({
       width: '260px',
       cell: (row) => {
         if (!row.glAccountId) {
-          return <span className="text-xs text-slate-400">-</span>;
+          return <span className="text-xs text-ink-muted">-</span>;
         }
         const acc = accountById.get(row.glAccountId);
         return acc ? (
-          <span className="text-xs text-slate-700">
-            <span className="font-mono font-semibold">{acc.code}</span> {acc.name}
+          <span className="text-xs text-ink-2">
+            <span className="font-mono font-semibold text-ink">{acc.code}</span> {acc.name}
           </span>
         ) : (
-          <span className="font-mono text-xs text-slate-600">{row.glAccountId}</span>
+          <span className="font-mono text-xs text-ink-muted">{row.glAccountId}</span>
         );
       },
     },
@@ -77,7 +77,7 @@ export function TaxCodesTab({
       header: 'Version',
       align: 'right',
       width: '100px',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
+      cell: (row) => <span className="font-mono text-xs text-ink-muted">v{row.rowVersion}</span>,
     },
   ];
 

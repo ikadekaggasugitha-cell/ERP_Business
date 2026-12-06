@@ -94,17 +94,17 @@ export function FxConverterCard({ currencies, rateTypes }: FxConverterCardProps)
   return (
     <section
       aria-label="FX Triangulation Converter"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+      className="rounded-2xl border border-border bg-surface p-5"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-brand-600" />
-            <h2 className="text-base font-semibold text-slate-900">
+            <Sparkles className="h-4 w-4 text-cool" />
+            <h2 className="text-base font-semibold text-ink">
               FX Triangulation Converter
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-ink-muted">
             Resolves Direct, Inverse, or Anchor-Triangulated rates cleanly via server precision math.
           </p>
         </div>
@@ -259,21 +259,21 @@ export function FxConverterCard({ currencies, rateTypes }: FxConverterCardProps)
       )}
 
       {convertMutation.data && (
-        <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
+        <div className="mt-4 rounded-xl border border-info-border bg-info-soft p-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-medium text-ink-muted">
                 Converted Equivalent ({convertMutation.data.fromCurrency} →{' '}
                 {convertMutation.data.toCurrency})
               </p>
-              <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
                 {formatCurrency(
                   convertMutation.data.convertedAmount,
                   convertMutation.data.toCurrency,
                   numberLocale,
                 )}
               </p>
-              <p className="mt-0.5 font-mono text-xs text-slate-600">
+              <p className="mt-0.5 font-mono text-xs text-ink-muted">
                 Raw: {convertMutation.data.convertedAmount} {convertMutation.data.toCurrency}
               </p>
             </div>
@@ -288,12 +288,12 @@ export function FxConverterCard({ currencies, rateTypes }: FxConverterCardProps)
                 }
                 tone={rateSourceTone(convertMutation.data.rateSource)}
               />
-              <p className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
+              <p className="font-mono text-xs font-semibold text-ink-2 tabular-nums">
                 1 {convertMutation.data.fromCurrency} ={' '}
                 {formatRate(convertMutation.data.rate, numberLocale)}{' '}
                 {convertMutation.data.toCurrency}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-ink-muted">
                 Effective {formatDate(convertMutation.data.effectiveDate, numberLocale)}
               </p>
             </div>

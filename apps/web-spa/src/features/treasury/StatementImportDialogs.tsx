@@ -186,9 +186,9 @@ export function StatementLinesDialog({
           </div>
         </div>
 
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="space-y-3 rounded-xl border border-border bg-surface-alt p-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-ink">
               Statement Entries ({fields.length})
             </h3>
             {batchMode && (
@@ -211,7 +211,7 @@ export function StatementLinesDialog({
             return (
               <div
                 key={item.id}
-                className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-12"
+                className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-3 lg:grid-cols-12"
               >
                 <div className="lg:col-span-3">
                   <FormField label="Statement Date" required error={lineErr?.statementDate?.message}>
@@ -276,7 +276,7 @@ export function StatementLinesDialog({
                       disabled={fields.length <= 1}
                       onClick={() => remove(idx)}
                     >
-                      <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-600" />
+                      <Trash2 className="h-4 w-4 text-ink-muted hover:text-bad" />
                     </Button>
                   </div>
                 )}

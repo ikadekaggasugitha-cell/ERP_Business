@@ -44,11 +44,11 @@ export function ArInvoiceLinesEditor({
   onMatchLineSum,
 }: ArInvoiceLinesEditorProps) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+    <div className="rounded-xl border border-border bg-surface-alt p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">Revenue Lines</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="text-sm font-semibold text-ink">Revenue Lines</h3>
+          <p className="text-xs text-ink-muted">
             Revenue lines must sum to Invoice Total Amount.
           </p>
         </div>
@@ -56,8 +56,8 @@ export function ArInvoiceLinesEditor({
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${
               linesBalanced
-                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                ? 'bg-ok-soft text-ok ring-1 ring-ok-border'
+                : 'bg-warn-soft text-warn ring-1 ring-warn-border'
             }`}
           >
             Lines:{' '}
@@ -95,7 +95,7 @@ export function ArInvoiceLinesEditor({
           return (
             <div
               key={fieldItem.id}
-              className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-12"
+              className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-3 lg:grid-cols-12"
             >
               <div className="lg:col-span-5">
                 <FormField
@@ -178,7 +178,7 @@ export function ArInvoiceLinesEditor({
                   disabled={fields.length <= 1}
                   onClick={() => onRemove(idx)}
                 >
-                  <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-600" />
+                  <Trash2 className="h-4 w-4 text-ink-muted hover:text-bad" />
                 </Button>
               </div>
             </div>

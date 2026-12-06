@@ -49,7 +49,7 @@ export function TaxInvoicesTab({
       accessorKey: 'sourceDocumentRef',
       width: '185px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900">
+        <span className="font-mono text-xs font-semibold text-ink">
           {row.sourceDocumentRef}
         </span>
       ),
@@ -59,9 +59,9 @@ export function TaxInvoicesTab({
       width: '185px',
       cell: (row) =>
         row.efakturNo ? (
-          <span className="font-mono text-xs text-slate-800">{row.efakturNo}</span>
+          <span className="font-mono text-xs text-ink-2">{row.efakturNo}</span>
         ) : (
-          <span className="text-xs italic text-slate-400">Unassigned</span>
+          <span className="text-xs italic text-ink-muted">Unassigned</span>
         ),
     },
     {
@@ -71,13 +71,13 @@ export function TaxInvoicesTab({
         const code = taxCodeById.get(row.taxCodeId);
         return code ? (
           <div>
-            <p className="text-xs font-semibold text-slate-900">{code.code}</p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs font-semibold text-ink">{code.code}</p>
+            <p className="text-[11px] text-ink-muted">
               {code.taxType} · {code.rate}%
             </p>
           </div>
         ) : (
-          <span className="font-mono text-xs text-slate-500">{row.taxCodeId.slice(0, 13)}…</span>
+          <span className="font-mono text-xs text-ink-muted">{row.taxCodeId.slice(0, 13)}…</span>
         );
       },
     },
@@ -86,7 +86,7 @@ export function TaxInvoicesTab({
       align: 'right',
       width: '160px',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-700 tabular-nums">
+        <span className="font-mono text-xs text-ink-2 tabular-nums">
           {formatCurrency(row.baseAmount, 'IDR', numberLocale)}
         </span>
       ),
@@ -96,7 +96,7 @@ export function TaxInvoicesTab({
       align: 'right',
       width: '155px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+        <span className="font-mono text-xs font-semibold text-ink tabular-nums">
           {formatCurrency(row.taxAmount, 'IDR', numberLocale)}
         </span>
       ),

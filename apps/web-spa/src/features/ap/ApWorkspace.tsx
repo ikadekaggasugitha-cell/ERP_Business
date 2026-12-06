@@ -128,7 +128,7 @@ export function ApWorkspace() {
       accessorKey: 'invoiceNo',
       width: '140px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900">{row.invoiceNo}</span>
+        <span className="font-mono text-xs font-semibold text-ink">{row.invoiceNo}</span>
       ),
     },
     {
@@ -138,11 +138,11 @@ export function ApWorkspace() {
         const party = partyById.get(row.vendorId);
         return party ? (
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-900">{party.name}</p>
-            <p className="truncate font-mono text-[11px] text-slate-500">{party.code}</p>
+            <p className="truncate text-sm font-medium text-ink">{party.name}</p>
+            <p className="truncate font-mono text-[11px] text-ink-muted">{party.code}</p>
           </div>
         ) : (
-          <span className="font-mono text-xs text-slate-600">{row.vendorId.slice(0, 13)}…</span>
+          <span className="font-mono text-xs text-ink-muted">{row.vendorId.slice(0, 13)}…</span>
         );
       },
     },
@@ -150,14 +150,14 @@ export function ApWorkspace() {
       header: 'Invoice Date',
       width: '106px',
       cell: (row) => (
-        <span className="text-xs text-slate-600">{formatDate(row.invoiceDate, numberLocale)}</span>
+        <span className="text-xs text-ink-muted">{formatDate(row.invoiceDate, numberLocale)}</span>
       ),
     },
     {
       header: 'Due Date',
       width: '106px',
       cell: (row) => (
-        <span className="text-xs text-slate-600">{formatDate(row.dueDate, numberLocale)}</span>
+        <span className="text-xs text-ink-muted">{formatDate(row.dueDate, numberLocale)}</span>
       ),
     },
     {
@@ -165,7 +165,7 @@ export function ApWorkspace() {
       align: 'right',
       width: '136px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+        <span className="font-mono text-xs font-semibold text-ink tabular-nums">
           {formatCurrency(row.totalAmount, row.currencyCode, numberLocale)}
         </span>
       ),
@@ -175,7 +175,7 @@ export function ApWorkspace() {
       align: 'right',
       width: '136px',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-700 tabular-nums">
+        <span className="font-mono text-xs text-ink-2 tabular-nums">
           {formatCurrency(row.outstandingAmount, row.currencyCode, numberLocale)}
         </span>
       ),
@@ -231,10 +231,10 @@ export function ApWorkspace() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-ink">
               {t('nav.ap')} · Vendor Bills
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-2">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   listQuery.isError
@@ -247,7 +247,7 @@ export function ApWorkspace() {
               SVC-003 · AP
             </span>
           </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-ink-muted">
             Supplier invoice intake, multi-line GL cost distribution, and General Ledger posting.
           </p>
         </div>

@@ -96,41 +96,41 @@ export function BankAccountDetailDrawer({
     >
       {bankAccount ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <p className="text-xs font-medium text-slate-500">Account Code</p>
-              <p className="mt-1 font-mono font-semibold text-slate-900">{bankAccount.code}</p>
+              <p className="text-xs font-medium text-ink-muted">Account Code</p>
+              <p className="mt-1 font-mono font-semibold text-ink">{bankAccount.code}</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Currency</p>
-              <p className="mt-1 font-mono font-semibold text-slate-900">
+              <p className="text-xs font-medium text-ink-muted">Currency</p>
+              <p className="mt-1 font-mono font-semibold text-ink">
                 {bankAccount.currencyCode}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Bank & Number</p>
-              <p className="mt-1 text-slate-800">{bankAccount.bankName}</p>
-              <p className="font-mono text-xs text-slate-500">{bankAccount.accountNo}</p>
+              <p className="text-xs font-medium text-ink-muted">Bank & Number</p>
+              <p className="mt-1 text-ink-2">{bankAccount.bankName}</p>
+              <p className="font-mono text-xs text-ink-muted">{bankAccount.accountNo}</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">GL Account</p>
-              <p className="mt-1 text-slate-800">
+              <p className="text-xs font-medium text-ink-muted">GL Account</p>
+              <p className="mt-1 text-ink-2">
                 {coaById.get(bankAccount.glAccountId)?.name ?? bankAccount.glAccountId}
               </p>
             </div>
           </div>
 
           {reconcileResult && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <p className="text-sm font-semibold text-emerald-900">
+            <div className="rounded-xl border border-ok-border bg-ok-soft p-4">
+              <p className="text-sm font-semibold text-ok">
                 Reconciliation Summary: {reconcileResult.matchedCount} match(es) found
               </p>
               {reconcileResult.matches.length > 0 ? (
-                <ul className="mt-2 space-y-1.5 text-xs text-emerald-900">
+                <ul className="mt-2 space-y-1.5 text-xs text-ink">
                   {reconcileResult.matches.map((match) => (
                     <li
                       key={`${match.statementLineId}-${match.paymentId}`}
-                      className="flex items-center justify-between rounded-md bg-white px-3 py-1.5 ring-1 ring-emerald-200"
+                      className="flex items-center justify-between rounded-md bg-surface px-3 py-1.5 ring-1 ring-ok-border"
                     >
                       <span className="font-mono font-semibold">{match.paymentNo}</span>
                       <span className="font-mono tabular-nums">
@@ -140,7 +140,7 @@ export function BankAccountDetailDrawer({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-emerald-800">
+                <p className="mt-1 text-xs text-ok">
                   No matching settled payments and unreconciled statement lines found.
                 </p>
               )}
@@ -289,7 +289,7 @@ export function PaymentDetailDrawer({
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-xs text-slate-500">Approval review only</span>
+                  <span className="text-xs text-ink-muted">Approval review only</span>
                 )}
                 {canApprove && (
                   <Button
@@ -304,7 +304,7 @@ export function PaymentDetailDrawer({
                 )}
               </>
             ) : (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 Settled payments are locked for bank reconciliation integrity.
               </p>
             )}
@@ -314,9 +314,9 @@ export function PaymentDetailDrawer({
     >
       {activePaymentDetail ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <p className="text-xs font-medium text-slate-500">Status</p>
+              <p className="text-xs font-medium text-ink-muted">Status</p>
               <div className="mt-1">
                 <StatusBadge
                   status={activePaymentDetail.status}
@@ -326,8 +326,8 @@ export function PaymentDetailDrawer({
               </div>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Amount</p>
-              <p className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
+              <p className="text-xs font-medium text-ink-muted">Amount</p>
+              <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
                 {formatCurrency(
                   activePaymentDetail.amount,
                   bankById.get(activePaymentDetail.bankAccountId)?.currencyCode || 'IDR',
@@ -336,21 +336,21 @@ export function PaymentDetailDrawer({
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Bank Account</p>
-              <p className="mt-1 text-slate-800">
+              <p className="text-xs font-medium text-ink-muted">Bank Account</p>
+              <p className="mt-1 text-ink-2">
                 {bankById.get(activePaymentDetail.bankAccountId)?.code ??
                   activePaymentDetail.bankAccountId}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Payment Date</p>
-              <p className="mt-1 text-slate-800">
+              <p className="text-xs font-medium text-ink-muted">Payment Date</p>
+              <p className="mt-1 text-ink-2">
                 {formatDate(activePaymentDetail.paymentDate, numberLocale)}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Counterparty</p>
-              <p className="mt-1 text-slate-800">
+              <p className="text-xs font-medium text-ink-muted">Counterparty</p>
+              <p className="mt-1 text-ink-2">
                 {activePaymentDetail.partyId
                   ? partyById.get(activePaymentDetail.partyId)?.name ??
                     activePaymentDetail.partyId
@@ -358,35 +358,35 @@ export function PaymentDetailDrawer({
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">External Ref</p>
-              <p className="mt-1 font-mono text-xs text-slate-700">
+              <p className="text-xs font-medium text-ink-muted">External Ref</p>
+              <p className="mt-1 font-mono text-xs text-ink-2">
                 {activePaymentDetail.externalRef || '—'}
               </p>
             </div>
           </div>
 
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Document Allocations</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Document Allocations</h3>
             {paymentDetailQuery.isLoading ? (
-              <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-4 text-xs text-ink-muted">
                 Loading allocations…
               </div>
             ) : activePaymentDetail.allocations && activePaymentDetail.allocations.length > 0 ? (
-              <div className="overflow-hidden rounded-xl border border-slate-200">
+              <div className="overflow-hidden rounded-xl border border-border">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600">
+                  <thead className="bg-surface-alt text-ink-muted">
                     <tr>
                       <th className="px-3 py-2 font-semibold">Document Reference</th>
                       <th className="px-3 py-2 text-right font-semibold">Allocated Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border-subtle">
                     {activePaymentDetail.allocations.map((alloc, idx) => (
                       <tr key={alloc.id ?? idx}>
-                        <td className="px-3 py-2 font-mono font-semibold text-slate-800">
+                        <td className="px-3 py-2 font-mono font-semibold text-ink-2">
                           {alloc.targetDocumentRef}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-slate-900 tabular-nums">
+                        <td className="px-3 py-2 text-right font-mono text-ink tabular-nums">
                           {formatCurrency(
                             alloc.allocatedAmount,
                             bankById.get(activePaymentDetail.bankAccountId)?.currencyCode || 'IDR',
@@ -399,7 +399,7 @@ export function PaymentDetailDrawer({
                 </table>
               </div>
             ) : (
-              <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-4 text-xs text-ink-muted">
                 No invoice/bill allocations linked to this payment.
               </div>
             )}

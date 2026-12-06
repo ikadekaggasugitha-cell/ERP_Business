@@ -354,13 +354,13 @@ export function PaymentFormDialog({
           </FormField>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="rounded-xl border border-border bg-surface-alt p-4">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-ink">
                 Document Allocations (Optional)
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 Link bill/invoice document numbers to settle alongside this payment.
               </p>
             </div>
@@ -382,7 +382,7 @@ export function PaymentFormDialog({
                 return (
                   <div
                     key={item.id}
-                    className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-12"
+                    className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-3 sm:grid-cols-12"
                   >
                     <div className="sm:col-span-6">
                       <FormField
@@ -425,7 +425,7 @@ export function PaymentFormDialog({
                         aria-label={`Remove allocation ${idx + 1}`}
                         onClick={() => remove(idx)}
                       >
-                        <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-600" />
+                        <Trash2 className="h-4 w-4 text-ink-muted hover:text-bad" />
                       </Button>
                     </div>
                   </div>
@@ -433,7 +433,7 @@ export function PaymentFormDialog({
               })}
             </div>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-muted">
               No document allocations added yet. You may allocate later or leave unallocated.
             </p>
           )}

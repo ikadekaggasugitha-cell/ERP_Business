@@ -81,21 +81,21 @@ export function CurrencyDetailDrawer({
       }
     >
       {currency && (
-        <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+        <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-alt p-4 text-sm">
           <div>
-            <p className="text-xs font-medium text-slate-500">ISO Code</p>
-            <p className="mt-1 font-mono font-bold text-slate-900">{currency.code}</p>
+            <p className="text-xs font-medium text-ink-muted">ISO Code</p>
+            <p className="mt-1 font-mono font-bold text-ink">{currency.code}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Numeric Code</p>
-            <p className="mt-1 font-mono text-slate-800">{currency.numericCode || '—'}</p>
+            <p className="text-xs font-medium text-ink-muted">Numeric Code</p>
+            <p className="mt-1 font-mono text-ink-2">{currency.numericCode || '—'}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Precision</p>
-            <p className="mt-1 font-mono text-slate-800">{currency.precision} decimals</p>
+            <p className="text-xs font-medium text-ink-muted">Precision</p>
+            <p className="mt-1 font-mono text-ink-2">{currency.precision} decimals</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Status</p>
+            <p className="text-xs font-medium text-ink-muted">Status</p>
             <div className="mt-1">
               <StatusBadge
                 status={currency.isActive ? 'ACTIVE' : 'INACTIVE'}
@@ -188,26 +188,26 @@ export function ExchangeRateDetailDrawer({
       }
     >
       {rate && (
-        <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+        <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-alt p-4 text-sm">
           <div>
-            <p className="text-xs font-medium text-slate-500">Pair</p>
-            <p className="mt-1 font-mono font-bold text-slate-900">
+            <p className="text-xs font-medium text-ink-muted">Pair</p>
+            <p className="mt-1 font-mono font-bold text-ink">
               {rate.fromCurrency} → {rate.toCurrency}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Rate Type</p>
-            <p className="mt-1 font-mono font-semibold text-brand-700">{rate.rateTypeCode}</p>
+            <p className="text-xs font-medium text-ink-muted">Rate Type</p>
+            <p className="mt-1 font-mono font-semibold text-cool">{rate.rateTypeCode}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Spot / Applied Rate</p>
-            <p className="mt-1 font-mono font-bold text-slate-900 tabular-nums">
+            <p className="text-xs font-medium text-ink-muted">Spot / Applied Rate</p>
+            <p className="mt-1 font-mono font-bold text-ink tabular-nums">
               {formatRate(rate.rate, numberLocale)}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Effective Window</p>
-            <p className="mt-1 text-xs text-slate-800">
+            <p className="text-xs font-medium text-ink-muted">Effective Window</p>
+            <p className="mt-1 text-xs text-ink-2">
               {formatDate(rate.validFrom, numberLocale)} →{' '}
               {rate.validTo ? formatDate(rate.validTo, numberLocale) : 'Open'}
             </p>

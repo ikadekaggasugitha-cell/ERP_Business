@@ -78,9 +78,9 @@ export function TaxInvoiceDetailDrawer({
     >
       {activeDetail ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <p className="text-xs font-medium text-slate-500">e-Faktur Status</p>
+              <p className="text-xs font-medium text-ink-muted">e-Faktur Status</p>
               <div className="mt-1">
                 <StatusBadge
                   status={activeDetail.efakturStatus}
@@ -90,35 +90,35 @@ export function TaxInvoiceDetailDrawer({
               </div>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">e-Faktur NSFP</p>
-              <p className="mt-1 font-mono text-xs font-semibold text-slate-900">
+              <p className="text-xs font-medium text-ink-muted">e-Faktur NSFP</p>
+              <p className="mt-1 font-mono text-xs font-semibold text-ink">
                 {activeDetail.efakturNo || 'Not assigned yet'}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Tax Code</p>
-              <p className="mt-1 font-medium text-slate-900">
+              <p className="text-xs font-medium text-ink-muted">Tax Code</p>
+              <p className="mt-1 font-medium text-ink">
                 {taxCode?.code ?? activeDetail.taxCodeId}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 {taxCode ? `${taxCode.taxType} · ${taxCode.rate}%` : ''}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Source Reference</p>
-              <p className="mt-1 font-mono text-xs font-semibold text-slate-900">
+              <p className="text-xs font-medium text-ink-muted">Source Reference</p>
+              <p className="mt-1 font-mono text-xs font-semibold text-ink">
                 {activeDetail.sourceDocumentRef}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Base Amount (DPP)</p>
-              <p className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
+              <p className="text-xs font-medium text-ink-muted">Base Amount (DPP)</p>
+              <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
                 {formatCurrency(activeDetail.baseAmount, 'IDR', numberLocale)}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Tax Amount</p>
-              <p className="mt-1 font-mono font-semibold text-brand-700 tabular-nums">
+              <p className="text-xs font-medium text-ink-muted">Tax Amount</p>
+              <p className="mt-1 font-mono font-semibold text-cool tabular-nums">
                 {formatCurrency(activeDetail.taxAmount, 'IDR', numberLocale)}
               </p>
             </div>

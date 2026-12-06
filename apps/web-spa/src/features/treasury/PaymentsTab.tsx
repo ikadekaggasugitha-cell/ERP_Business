@@ -63,7 +63,7 @@ export function PaymentsTab({
       accessorKey: 'paymentNo',
       width: '165px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900">{row.paymentNo}</span>
+        <span className="font-mono text-xs font-semibold text-ink">{row.paymentNo}</span>
       ),
     },
     {
@@ -74,7 +74,7 @@ export function PaymentsTab({
         return (
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-              incoming ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+              incoming ? 'bg-ok-soft text-ok ring-1 ring-ok-border' : 'bg-warn-soft text-warn ring-1 ring-warn-border'
             }`}
           >
             {incoming ? (
@@ -94,11 +94,11 @@ export function PaymentsTab({
         const bank = bankById.get(row.bankAccountId);
         return bank ? (
           <div>
-            <p className="text-xs font-semibold text-slate-900">{bank.code}</p>
-            <p className="text-[11px] text-slate-500">{bank.bankName}</p>
+            <p className="text-xs font-semibold text-ink">{bank.code}</p>
+            <p className="text-[11px] text-ink-muted">{bank.bankName}</p>
           </div>
         ) : (
-          <span className="font-mono text-xs text-slate-500">
+          <span className="font-mono text-xs text-ink-muted">
             {row.bankAccountId.slice(0, 12)}…
           </span>
         );
@@ -108,12 +108,12 @@ export function PaymentsTab({
       header: 'Counterparty',
       width: '190px',
       cell: (row) => {
-        if (!row.partyId) return <span className="text-xs text-slate-400">-</span>;
+        if (!row.partyId) return <span className="text-xs text-ink-muted">-</span>;
         const party = partyById.get(row.partyId);
         return party ? (
-          <span className="text-xs font-medium text-slate-800">{party.name}</span>
+          <span className="text-xs font-medium text-ink-2">{party.name}</span>
         ) : (
-          <span className="font-mono text-xs text-slate-500">{row.partyId.slice(0, 12)}…</span>
+          <span className="font-mono text-xs text-ink-muted">{row.partyId.slice(0, 12)}…</span>
         );
       },
     },
@@ -121,7 +121,7 @@ export function PaymentsTab({
       header: 'Date',
       width: '120px',
       cell: (row) => (
-        <span className="text-xs text-slate-600">{formatDate(row.paymentDate, numberLocale)}</span>
+        <span className="text-xs text-ink-muted">{formatDate(row.paymentDate, numberLocale)}</span>
       ),
     },
     {
@@ -131,7 +131,7 @@ export function PaymentsTab({
       cell: (row) => {
         const currency = bankById.get(row.bankAccountId)?.currencyCode || 'IDR';
         return (
-          <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+          <span className="font-mono text-xs font-semibold text-ink tabular-nums">
             {formatCurrency(row.amount, currency, numberLocale)}
           </span>
         );

@@ -231,13 +231,13 @@ export function CreateTaxInvoiceDialog({
           </FormField>
         </div>
 
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="space-y-3 rounded-xl border border-border bg-surface-alt p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-slate-700">
+              <p className="text-xs font-semibold text-ink-2">
                 Estimated Tax ({selectedCode ? `${selectedCode.rate}%` : '—'})
               </p>
-              <p className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+              <p className="font-mono text-sm font-bold text-ink tabular-nums">
                 {formatCurrency(previewTax, 'IDR', locale === 'id' ? 'id-ID' : 'en-US')}
               </p>
             </div>

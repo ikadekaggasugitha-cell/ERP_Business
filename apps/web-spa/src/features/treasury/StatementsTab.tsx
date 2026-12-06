@@ -59,7 +59,7 @@ export function StatementsTab({
       header: 'Statement Date',
       width: '130px',
       cell: (row) => (
-        <span className="text-xs text-slate-700">
+        <span className="text-xs text-ink-2">
           {formatDate(row.statementDate, numberLocale)}
         </span>
       ),
@@ -70,7 +70,7 @@ export function StatementsTab({
       cell: (row) => {
         const bank = bankById.get(row.bankAccountId);
         return (
-          <span className="font-mono text-xs font-medium text-slate-800">
+          <span className="font-mono text-xs font-medium text-ink-2">
             {bank ? bank.code : `${row.bankAccountId.slice(0, 12)}…`}
           </span>
         );
@@ -80,13 +80,13 @@ export function StatementsTab({
       header: 'Description',
       accessorKey: 'description',
       width: '270px',
-      cell: (row) => <span className="text-xs text-slate-800">{row.description}</span>,
+      cell: (row) => <span className="text-xs text-ink-2">{row.description}</span>,
     },
     {
       header: 'External Ref',
       width: '150px',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-500">{row.externalRef || '—'}</span>
+        <span className="font-mono text-xs text-ink-muted">{row.externalRef || '—'}</span>
       ),
     },
     {
@@ -99,7 +99,7 @@ export function StatementsTab({
         return (
           <span
             className={`font-mono text-xs font-semibold tabular-nums ${
-              isNegative ? 'text-rose-700' : 'text-emerald-700'
+              isNegative ? 'text-bad' : 'text-ok'
             }`}
           >
             {formatCurrency(row.amount, currency, numberLocale)}

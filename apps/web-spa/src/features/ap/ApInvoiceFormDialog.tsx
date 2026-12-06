@@ -386,7 +386,7 @@ export function ApInvoiceFormDialog({
         />
 
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+          <div className="rounded-lg border border-border bg-surface-alt px-4 py-3 text-xs text-ink-muted">
             All totals use exact fixed-point string arithmetic (`decimal.ts`) matching Go backend
             4-decimal validation.
           </div>

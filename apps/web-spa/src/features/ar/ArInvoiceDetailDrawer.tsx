@@ -132,10 +132,10 @@ export function ArInvoiceDetailDrawer({
                   )}
                 </div>
               ) : (
-                <span className="text-xs text-slate-500">Approval review only</span>
+                <span className="text-xs text-ink-muted">Approval review only</span>
               )
             ) : (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 {activeDetail.status.toUpperCase() === 'PAID'
                   ? 'Receivable fully settled.'
                   : 'Issued invoice ready for payment collection.'}
@@ -159,9 +159,9 @@ export function ArInvoiceDetailDrawer({
     >
       {activeDetail ? (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <p className="text-xs font-medium text-slate-500">Status</p>
+              <p className="text-xs font-medium text-ink-muted">Status</p>
               <div className="mt-1">
                 <StatusBadge
                   status={activeDetail.status}
@@ -171,27 +171,27 @@ export function ArInvoiceDetailDrawer({
               </div>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Customer</p>
-              <p className="mt-1 font-medium text-slate-900">
+              <p className="text-xs font-medium text-ink-muted">Customer</p>
+              <p className="mt-1 font-medium text-ink">
                 {partyById.get(activeDetail.customerId)?.name ?? activeDetail.customerId}
               </p>
-              <p className="font-mono text-[11px] text-slate-500">{activeDetail.customerId}</p>
+              <p className="font-mono text-[11px] text-ink-muted">{activeDetail.customerId}</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Invoice Date</p>
-              <p className="mt-1 text-slate-800">
+              <p className="text-xs font-medium text-ink-muted">Invoice Date</p>
+              <p className="mt-1 text-ink-2">
                 {formatDate(activeDetail.invoiceDate, numberLocale)}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Due Date</p>
-              <p className="mt-1 text-slate-800">
+              <p className="text-xs font-medium text-ink-muted">Due Date</p>
+              <p className="mt-1 text-ink-2">
                 {formatDate(activeDetail.dueDate, numberLocale)}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Total Amount</p>
-              <p className="mt-1 font-mono font-semibold text-slate-900 tabular-nums">
+              <p className="text-xs font-medium text-ink-muted">Total Amount</p>
+              <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
                 {formatCurrency(
                   activeDetail.totalAmount,
                   activeDetail.currencyCode,
@@ -200,8 +200,8 @@ export function ArInvoiceDetailDrawer({
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Outstanding</p>
-              <p className="mt-1 font-mono font-semibold text-amber-700 tabular-nums">
+              <p className="text-xs font-medium text-ink-muted">Outstanding</p>
+              <p className="mt-1 font-mono font-semibold text-warn tabular-nums">
                 {formatCurrency(
                   activeDetail.outstandingAmount,
                   activeDetail.currencyCode,
@@ -212,15 +212,15 @@ export function ArInvoiceDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Revenue Lines</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Revenue Lines</h3>
             {detailQuery.isLoading ? (
-              <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-4 text-xs text-ink-muted">
                 Loading invoice lines…
               </div>
             ) : activeDetail.lines && activeDetail.lines.length > 0 ? (
-              <div className="overflow-hidden rounded-xl border border-slate-200">
+              <div className="overflow-hidden rounded-xl border border-border">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600">
+                  <thead className="bg-surface-alt text-ink-muted">
                     <tr>
                       <th className="px-3 py-2 font-semibold">#</th>
                       <th className="px-3 py-2 font-semibold">GL Account</th>
@@ -228,26 +228,26 @@ export function ArInvoiceDetailDrawer({
                       <th className="px-3 py-2 text-right font-semibold">Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border-subtle">
                     {activeDetail.lines.map((line, index) => {
                       const acc = accountById.get(line.accountId);
                       return (
                         <tr key={line.id ?? index}>
-                          <td className="px-3 py-2 font-mono text-slate-500">{line.lineNo}</td>
+                          <td className="px-3 py-2 font-mono text-ink-muted">{line.lineNo}</td>
                           <td className="px-3 py-2">
                             {acc ? (
                               <span>
-                                <span className="font-mono font-semibold text-slate-900">
+                                <span className="font-mono font-semibold text-ink">
                                   {acc.code}
                                 </span>{' '}
                                 {acc.name}
                               </span>
                             ) : (
-                              <span className="font-mono text-slate-600">{line.accountId}</span>
+                              <span className="font-mono text-ink-muted">{line.accountId}</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-slate-700">{line.description}</td>
-                          <td className="px-3 py-2 text-right font-mono font-medium text-slate-900 tabular-nums">
+                          <td className="px-3 py-2 text-ink-2">{line.description}</td>
+                          <td className="px-3 py-2 text-right font-mono font-medium text-ink tabular-nums">
                             {formatCurrency(
                               line.amount,
                               activeDetail.currencyCode,
@@ -261,7 +261,7 @@ export function ArInvoiceDetailDrawer({
                 </table>
               </div>
             ) : (
-              <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-4 text-xs text-ink-muted">
                 No revenue lines attached.
               </div>
             )}

@@ -51,9 +51,9 @@ export function CurrenciesTab({
       width: '140px',
       cell: (row) => (
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-bold text-slate-900">{row.code}</span>
+          <span className="font-mono text-xs font-bold text-ink">{row.code}</span>
           {CORE_ISO_CODES.has(row.code) && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">
               ISO
             </span>
           )}
@@ -64,21 +64,21 @@ export function CurrenciesTab({
       header: 'Numeric',
       width: '100px',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-600">{row.numericCode || '—'}</span>
+        <span className="font-mono text-xs text-ink-muted">{row.numericCode || '—'}</span>
       ),
     },
     {
       header: 'Currency Name',
       accessorKey: 'name',
       width: '260px',
-      cell: (row) => <span className="text-sm font-medium text-slate-900">{row.name}</span>,
+      cell: (row) => <span className="text-sm font-medium text-ink">{row.name}</span>,
     },
     {
       header: 'Precision',
       align: 'right',
       width: '110px',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-700">{row.precision} decimals</span>
+        <span className="font-mono text-xs text-ink-2">{row.precision} decimals</span>
       ),
     },
     {
@@ -96,7 +96,7 @@ export function CurrenciesTab({
 
   return (
     <>
-      <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+      <div className="mb-3 rounded-xl border border-border bg-surface-alt px-4 py-2.5 text-xs text-ink-muted">
         Global ISO-4217 currencies are transparently shared alongside your organization&apos;s
         custom currencies via system-scope resolution.
       </div>
@@ -191,7 +191,7 @@ export function ExchangeRatesTab({
       header: 'Currency Pair',
       width: '170px',
       cell: (row) => (
-        <span className="font-mono text-xs font-bold text-slate-900">
+        <span className="font-mono text-xs font-bold text-ink">
           {row.fromCurrency} → {row.toCurrency}
         </span>
       ),
@@ -201,7 +201,7 @@ export function ExchangeRatesTab({
       width: '150px',
       cell: (row) => (
         <div>
-          <span className="inline-flex items-center rounded bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700">
+          <span className="inline-flex items-center rounded bg-cool-soft px-2 py-0.5 font-mono text-xs font-semibold text-cool">
             {row.rateTypeCode}
           </span>
         </div>
@@ -212,7 +212,7 @@ export function ExchangeRatesTab({
       align: 'right',
       width: '180px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+        <span className="font-mono text-xs font-semibold text-ink tabular-nums">
           {formatRate(row.rate, numberLocale)}
         </span>
       ),
@@ -221,14 +221,14 @@ export function ExchangeRatesTab({
       header: 'Valid From',
       width: '130px',
       cell: (row) => (
-        <span className="text-xs text-slate-700">{formatDate(row.validFrom, numberLocale)}</span>
+        <span className="text-xs text-ink-2">{formatDate(row.validFrom, numberLocale)}</span>
       ),
     },
     {
       header: 'Valid To',
       width: '130px',
       cell: (row) => (
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-ink-muted">
           {row.validTo ? formatDate(row.validTo, numberLocale) : 'Open-ended'}
         </span>
       ),
@@ -237,7 +237,7 @@ export function ExchangeRatesTab({
       header: 'Version',
       align: 'right',
       width: '90px',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
+      cell: (row) => <span className="font-mono text-xs text-ink-muted">v{row.rowVersion}</span>,
     },
   ];
 
@@ -259,20 +259,20 @@ export function ExchangeRatesTab({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
-        <span className="text-xs font-semibold text-slate-600">Rate Types:</span>
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
+        <span className="text-xs font-semibold text-ink-muted">Rate Types:</span>
         {rateTypes.length > 0 ? (
           rateTypes.map((rt) => (
             <span
               key={rt.id}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-2"
             >
-              <span className="font-mono font-bold">{rt.code}</span>
-              <span className="text-slate-500">{rt.name}</span>
+              <span className="font-mono font-bold text-ink">{rt.code}</span>
+              <span className="text-ink-muted">{rt.name}</span>
             </span>
           ))
         ) : (
-          <span className="text-xs text-slate-400">No rate types loaded</span>
+          <span className="text-xs text-ink-muted">No rate types loaded</span>
         )}
       </div>
 
