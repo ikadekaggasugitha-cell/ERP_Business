@@ -44,7 +44,7 @@ export function JournalLinesTable({
         <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-border bg-surface-muted/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+              <tr className="border-b border-border bg-surface-alt text-xs font-medium text-ink-muted">
                 <th scope="col" className="px-3 py-2.5">
                   #
                 </th>
@@ -145,24 +145,24 @@ export function JournalLinesTable({
         </div>
         <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {isId ? '1. MATA UANG TRANSAKSI' : '1. TRANSACTION CURRENCY'}
+            <dt className="text-xs font-medium text-ink-muted">
+              {isId ? '1. Mata uang transaksi' : '1. Transaction currency'}
             </dt>
             <dd className="mt-1 font-money font-bold text-slate-900 dark:text-slate-100">
               {formatCurrency(entry.totalDebit, entry.currencyCode, locale)}
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {isId ? '2. FUNGSIONAL ENTITAS' : '2. FUNCTIONAL CURRENCY'}
+            <dt className="text-xs font-medium text-ink-muted">
+              {isId ? '2. Fungsional entitas' : '2. Functional currency'}
             </dt>
             <dd className="mt-1 font-money font-bold text-slate-900 dark:text-slate-100">
               {formatCurrency(functionalTotal, ledgerInfo?.currencyCode || 'IDR', locale)}
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {isId ? '3. AUDIT KONKURENSI' : '3. CONCURRENCY & AUDIT'}
+            <dt className="text-xs font-medium text-ink-muted">
+              {isId ? '3. Audit konkurensi' : '3. Concurrency & audit'}
             </dt>
             <dd className="mt-1 font-mono font-bold text-slate-900 dark:text-slate-100">
               If-Match v{entry.rowVersion}

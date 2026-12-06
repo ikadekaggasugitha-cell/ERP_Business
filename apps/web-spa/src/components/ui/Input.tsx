@@ -11,12 +11,11 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, error, numeric, leftIcon, rightAdornment, type = 'text', ...props }, ref) => {
     const baseInputClass = cn(
-      'w-full h-9 rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition-colors',
-      'dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500',
+      'w-full h-9 rounded border bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors',
       error
-        ? 'border-rose-500 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/20'
-        : 'border-slate-200 dark:border-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
-      'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:disabled:bg-slate-800/50',
+        ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'
+        : 'border-border-strong focus-visible:outline-2 focus-visible:outline-focus',
+      'disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-muted disabled:text-ink-muted',
       numeric && 'font-money text-right',
       leftIcon ? 'pl-9' : '',
       rightAdornment ? 'pr-10' : '',
@@ -30,13 +29,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="relative flex items-center w-full">
         {leftIcon ? (
-          <span className="pointer-events-none absolute left-3 text-slate-400 dark:text-slate-500 flex items-center">
+          <span className="pointer-events-none absolute left-3 text-ink-muted flex items-center">
             {leftIcon}
           </span>
         ) : null}
         <input ref={ref} type={type} className={baseInputClass} aria-invalid={error || undefined} {...props} />
         {rightAdornment ? (
-          <span className="absolute right-2.5 flex items-center text-slate-500 dark:text-slate-400">
+          <span className="absolute right-2.5 flex items-center text-ink-muted">
             {rightAdornment}
           </span>
         ) : null}

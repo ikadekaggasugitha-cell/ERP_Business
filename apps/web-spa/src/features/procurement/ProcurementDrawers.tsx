@@ -14,6 +14,7 @@ export interface PurchaseOrderDetailDrawerProps {
   selectedPoId: string | null;
   onClose: () => void;
   canWrite: boolean;
+  canApprove: boolean;
   locale: 'id' | 'en';
   formatVendor: (id: string) => string;
   formatItem: (id: string) => string;
@@ -29,6 +30,7 @@ export function PurchaseOrderDetailDrawer({
   selectedPoId,
   onClose,
   canWrite,
+  canApprove,
   locale,
   formatVendor,
   formatItem,
@@ -54,27 +56,33 @@ export function PurchaseOrderDetailDrawer({
       description="Supplier commitment header and line items."
       size="lg"
       footer={
-        poDetailQuery.data && canWrite ? (
+        poDetailQuery.data && (canWrite || canApprove) ? (
           <>
             {poDetailQuery.data.status === 'Draft' ? (
               <>
-                <Button variant="danger" size="sm" onClick={() => onDeletePo(poDetailQuery.data)}>
-                  Delete
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => onEditPo(poDetailQuery.data)}>
-                  Edit Draft
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  isLoading={isApprovingPo}
-                  onClick={() => onApprovePo(poDetailQuery.data)}
-                >
-                  Approve PO
-                </Button>
+                {canWrite ? (
+                  <>
+                    <Button variant="danger" size="sm" onClick={() => onDeletePo(poDetailQuery.data)}>
+                      Delete
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => onEditPo(poDetailQuery.data)}>
+                      Edit Draft
+                    </Button>
+                  </>
+                ) : null}
+                {canApprove ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    isLoading={isApprovingPo}
+                    onClick={() => onApprovePo(poDetailQuery.data)}
+                  >
+                    Approve PO
+                  </Button>
+                ) : null}
               </>
             ) : null}
-            {poDetailQuery.data.status === 'Approved' ? (
+            {canWrite && poDetailQuery.data.status === 'Approved' ? (
               <Button variant="primary" size="sm" onClick={() => onReceivePo(poDetailQuery.data)}>
                 Receive Goods
               </Button>
@@ -84,7 +92,7 @@ export function PurchaseOrderDetailDrawer({
       }
     >
       {poDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading purchase order details...</p>
+        <p className="text-sm text-slate-500">Loading purchase order details…</p>
       ) : poDetailQuery.error ? (
         <ErrorState error={poDetailQuery.error} onRetry={() => void poDetailQuery.refetch()} />
       ) : poDetailQuery.data ? (
@@ -124,7 +132,7 @@ export function PurchaseOrderDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Purchase Order Lines
             </h3>
             <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
@@ -168,6 +176,7 @@ export interface RequisitionDetailDrawerProps {
   selectedPrId: string | null;
   onClose: () => void;
   canWrite: boolean;
+  canApprove: boolean;
   locale: 'id' | 'en';
   formatItem: (id: string) => string;
   isSubmittingPr: boolean;
@@ -181,6 +190,7 @@ export function RequisitionDetailDrawer({
   selectedPrId,
   onClose,
   canWrite,
+  canApprove,
   locale,
   formatItem,
   isSubmittingPr,
@@ -203,9 +213,9 @@ export function RequisitionDetailDrawer({
       title={prDetailQuery.data ? `Requisition ${prDetailQuery.data.prNo}` : 'Requisition Details'}
       description="Requested items and approval status."
       footer={
-        prDetailQuery.data && canWrite ? (
+        prDetailQuery.data && (canWrite || canApprove) ? (
           <>
-            {prDetailQuery.data.status === 'Draft' ? (
+            {canWrite && prDetailQuery.data.status === 'Draft' ? (
               <Button
                 variant="primary"
                 size="sm"
@@ -215,7 +225,7 @@ export function RequisitionDetailDrawer({
                 Submit Requisition
               </Button>
             ) : null}
-            {prDetailQuery.data.status === 'Submitted' ? (
+            {canApprove && prDetailQuery.data.status === 'Submitted' ? (
               <Button
                 variant="primary"
                 size="sm"
@@ -230,7 +240,7 @@ export function RequisitionDetailDrawer({
       }
     >
       {prDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading requisition...</p>
+        <p className="text-sm text-slate-500">Loading requisition…</p>
       ) : prDetailQuery.error ? (
         <ErrorState error={prDetailQuery.error} onRetry={() => void prDetailQuery.refetch()} />
       ) : prDetailQuery.data ? (
@@ -304,7 +314,7 @@ export function GoodsReceiptDetailDrawer({
       description="Warehouse receiving confirmation lines."
     >
       {grDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading goods receipt...</p>
+        <p className="text-sm text-slate-500">Loading goods receipt…</p>
       ) : grDetailQuery.error ? (
         <ErrorState error={grDetailQuery.error} onRetry={() => void grDetailQuery.refetch()} />
       ) : grDetailQuery.data ? (

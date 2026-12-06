@@ -95,8 +95,8 @@ function useIsSmallViewport(): boolean {
 export function VirtualizedTable<T>({
   data,
   columns,
-  rowHeight = 46,
-  tableHeight = 'calc(100vh - 300px)',
+  rowHeight = 42,
+  tableHeight = 'calc(100vh - 280px)',
   onRowClick,
   isLoading = false,
   error,
@@ -176,20 +176,21 @@ export function VirtualizedTable<T>({
   return (
     <div
       className={cn(
-        'w-full rounded-xl border border-border bg-surface overflow-hidden shadow-[var(--shadow-card)]',
+        'w-full rounded-md border border-border bg-surface overflow-hidden',
         className
       )}
     >
       {toolbar ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border bg-surface-alt/80 dark:bg-slate-900/60 px-4 py-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border bg-surface-alt px-3.5 py-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             {toolbar.onSearchChange ? (
-              <div className="w-full sm:w-72">
+              <div className="w-full sm:w-64">
                 <Input
                   value={toolbar.searchValue ?? ''}
                   onChange={(e) => toolbar.onSearchChange?.(e.target.value)}
                   placeholder={toolbar.searchPlaceholder ?? t('table.searchPlaceholder')}
                   leftIcon={<Search className="h-3.5 w-3.5" />}
+                  className="h-8"
                 />
               </div>
             ) : null}
@@ -225,7 +226,7 @@ export function VirtualizedTable<T>({
           onResetFilters={onResetFilters}
         />
       ) : isMobile ? (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[70vh] overflow-y-auto">
+        <div className="divide-y divide-border-subtle max-h-[70vh] overflow-y-auto">
           {data.map((row, idx) => (
             <div
               key={resolveRowKey(row, idx)}
@@ -239,14 +240,14 @@ export function VirtualizedTable<T>({
                 }
               }}
               className={cn(
-                'p-4 space-y-2 text-sm text-slate-700 dark:text-slate-200',
-                onRowClick && 'cursor-pointer active:bg-brand-50/50 dark:active:bg-slate-800',
+                'p-3.5 space-y-1.5 text-[13px] text-ink',
+                onRowClick && 'cursor-pointer active:bg-surface-muted',
                 rowClassName?.(row)
               )}
             >
               {columns.map((col, colIdx) => (
                 <div key={colIdx} className="flex items-start justify-between gap-3 text-xs">
-                  <span className="font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                  <span className="font-medium text-ink-muted shrink-0">
                     {col.header}
                   </span>
                   <span className={cn('text-right truncate', col.className)}>
@@ -269,7 +270,7 @@ export function VirtualizedTable<T>({
           {/* Sticky Table Header */}
           <div
             role="row"
-            className="flex bg-surface-muted/80 dark:bg-slate-800/75 border-b border-border text-[10.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider py-2.5 px-4"
+            className="flex bg-surface-alt border-b border-border text-xs font-medium text-ink-muted py-2 px-3.5"
           >
             {columns.map((col, index) => {
               const isSorted = Boolean(col.sortKey && sort?.key === col.sortKey);
@@ -298,14 +299,14 @@ export function VirtualizedTable<T>({
                     <button
                       type="button"
                       onClick={() => handleSortClick(col)}
-                      className="inline-flex items-center gap-1 hover:text-brand-700 dark:hover:text-brand-400 cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 hover:text-ink cursor-pointer transition-colors"
                     >
                       <span className="truncate">{col.header}</span>
                       {isSorted ? (
                         sort?.direction === 'asc' ? (
-                          <ArrowUp className="h-3.5 w-3.5 text-brand-600 shrink-0" />
+                          <ArrowUp className="h-3.5 w-3.5 text-cool shrink-0" />
                         ) : (
-                          <ArrowDown className="h-3.5 w-3.5 text-brand-600 shrink-0" />
+                          <ArrowDown className="h-3.5 w-3.5 text-cool shrink-0" />
                         )
                       ) : (
                         <ArrowUpDown className="h-3 w-3 opacity-45 shrink-0" />
@@ -352,12 +353,10 @@ export function VirtualizedTable<T>({
                       onRowClick?.(row);
                     }}
                     className={cn(
-                      'flex items-center px-4 border-b border-border-subtle dark:border-slate-800/80 text-sm text-slate-700 dark:text-slate-200 transition-colors',
-                      onRowClick &&
-                        'cursor-pointer hover:bg-brand-50/60 dark:hover:bg-slate-800/70',
-                      isFocused && 'bg-brand-50/70 dark:bg-slate-800/90',
-                      isSelected &&
-                        'bg-brand-50/75 border-l-2 border-l-brand-600 dark:bg-brand-950/35 dark:border-l-brand-400',
+                      'flex items-center px-3.5 border-b border-border-subtle text-[13px] text-ink transition-colors',
+                      onRowClick && 'cursor-pointer hover:bg-surface-alt',
+                      isFocused && 'bg-surface-alt',
+                      isSelected && 'bg-cool-soft/65 font-medium',
                       rowClassName?.(row)
                     )}
                     style={{
@@ -401,7 +400,7 @@ export function VirtualizedTable<T>({
             const isFirstPage = pageBase === 0 ? pagination.page <= 0 : pagination.page <= 1;
             const isLastPage = displayPage >= safeTotalPages;
             return (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-alt px-3.5 py-2 text-xs text-ink-muted">
                 <span>
                   {t('table.rowsCount', {
                     shown: data.length,

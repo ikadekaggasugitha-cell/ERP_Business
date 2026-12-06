@@ -108,7 +108,7 @@ export function PaymentsTab({
       header: 'Counterparty',
       width: '190px',
       cell: (row) => {
-        if (!row.partyId) return <span className="text-xs text-slate-400">—</span>;
+        if (!row.partyId) return <span className="text-xs text-slate-400">-</span>;
         const party = partyById.get(row.partyId);
         return party ? (
           <span className="text-xs font-medium text-slate-800">{party.name}</span>

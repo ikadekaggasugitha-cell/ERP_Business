@@ -7,6 +7,7 @@ import type { StatusTone } from './StatusBadge';
 export interface KpiCardProps {
   label: string;
   value: string | React.ReactNode;
+  serviceId?: string;
   subtitle?: string;
   delta?: string;
   deltaDirection?: 'up' | 'down' | 'flat';
@@ -20,37 +21,19 @@ export interface KpiCardProps {
   className?: string;
 }
 
-const ACCENT_ICON_BG = {
-  brand:
-    'border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-900 dark:bg-brand-950/70 dark:text-brand-400',
-  emerald:
-    'border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-400',
-  amber:
-    'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-900 dark:bg-amber-950/70 dark:text-amber-400',
-  rose:
-    'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900 dark:bg-rose-950/70 dark:text-rose-400',
-  sky:
-    'border-sky-200 bg-sky-50 text-sky-600 dark:border-sky-900 dark:bg-sky-950/70 dark:text-sky-400',
-};
-
 const BADGE_TONE_CLASSES: Record<StatusTone, string> = {
-  neutral:
-    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  success:
-    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300',
-  warning:
-    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300',
-  danger:
-    'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300',
-  info:
-    'border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-800/70 dark:bg-brand-950/60 dark:text-brand-300',
-  brand:
-    'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/60 dark:text-indigo-300',
+  neutral: 'border-border bg-surface-muted text-ink-2',
+  success: 'border-ok-border bg-ok-soft text-ok',
+  warning: 'border-warn-border bg-warn-soft text-warn',
+  danger: 'border-bad-border bg-bad-soft text-bad',
+  info: 'border-info-border bg-info-soft text-info',
+  brand: 'border-sys-border bg-sys-soft text-sys',
 };
 
 export function KpiCard({
   label,
   value,
+  serviceId,
   subtitle,
   delta,
   deltaDirection = 'flat',
@@ -58,7 +41,6 @@ export function KpiCard({
   badgeTone = 'neutral',
   freshness,
   icon,
-  accent = 'brand',
   isLoading = false,
   onClick,
   className,
@@ -74,34 +56,37 @@ export function KpiCard({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'w-full text-left rounded-xl border border-border bg-surface p-4.5 sm:p-5 shadow-[var(--shadow-card)] transition-all',
-        onClick &&
-          'cursor-pointer hover:border-brand-300 hover:shadow-sm dark:hover:border-brand-700',
+        'w-full text-left rounded-md border border-border bg-surface px-4 py-3.5 transition-colors',
+        onClick && 'cursor-pointer hover:bg-surface-alt',
         className
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-ink-muted truncate">
           {label}
         </span>
-        {icon ? (
-          <div className={cn('p-1.5 rounded-lg border shrink-0', ACCENT_ICON_BG[accent])}>
+        {serviceId ? (
+          <span className="font-mono text-[10px] text-ink-muted shrink-0">
+            {serviceId}
+          </span>
+        ) : icon ? (
+          <span className="text-ink-muted shrink-0" aria-hidden="true">
             {icon}
-          </div>
+          </span>
         ) : null}
       </div>
 
-      <div className="mt-2 text-xl sm:text-[22px] font-bold tracking-tight text-slate-900 dark:text-slate-100 font-money truncate">
+      <div className="mt-2 text-[17px] sm:text-[18px] 2xl:text-[20px] font-semibold tracking-tight text-ink tabular-nums truncate">
         {value}
       </div>
 
-      {(delta || badge || subtitle || freshness) ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-1.5 min-w-0">
+      {delta || badge || subtitle || freshness ? (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
             {badge ? (
               <span
                 className={cn(
-                  'inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold tracking-tight whitespace-nowrap shrink-0',
+                  'inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0',
                   BADGE_TONE_CLASSES[badgeTone]
                 )}
               >
@@ -111,10 +96,10 @@ export function KpiCard({
             {delta ? (
               <span
                 className={cn(
-                  'inline-flex items-center gap-0.5 font-semibold font-money',
-                  deltaDirection === 'up' && 'text-emerald-600 dark:text-emerald-400',
-                  deltaDirection === 'down' && 'text-rose-600 dark:text-rose-400',
-                  deltaDirection === 'flat' && 'text-slate-500 dark:text-slate-400'
+                  'inline-flex items-center gap-0.5 font-medium font-money',
+                  deltaDirection === 'up' && 'text-ok',
+                  deltaDirection === 'down' && 'text-bad',
+                  deltaDirection === 'flat' && 'text-ink-muted'
                 )}
               >
                 {deltaDirection === 'up' ? (
@@ -128,12 +113,12 @@ export function KpiCard({
               </span>
             ) : null}
             {subtitle ? (
-              <span className="text-slate-500 dark:text-slate-400 truncate">{subtitle}</span>
+              <span className="text-[11px] text-ink-muted truncate">{subtitle}</span>
             ) : null}
           </div>
 
           {freshness ? (
-            <span className="text-[10.5px] text-slate-500 dark:text-slate-400 shrink-0 font-mono">
+            <span className="text-[11px] text-ink-muted shrink-0 font-mono">
               {freshness}
             </span>
           ) : null}

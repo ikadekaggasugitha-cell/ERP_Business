@@ -30,6 +30,7 @@ interface PayrollRunDrawerProps {
   orgId: string | undefined;
   currencyCode: string;
   canWrite: boolean;
+  canApprove: boolean;
 }
 
 const LIFECYCLE_STEPS = ['DRAFT', 'CALCULATED', 'APPROVED', 'POSTED'] as const;
@@ -41,6 +42,7 @@ export function PayrollRunDrawer({
   orgId,
   currencyCode,
   canWrite,
+  canApprove,
 }: PayrollRunDrawerProps) {
   const txt = usePayrollText();
   const detailQuery = usePayrollRunDetailQuery(orgId, open ? runId : null);
@@ -212,9 +214,9 @@ export function PayrollRunDrawer({
                   )}
                 </div>
 
-                {canWrite && (
+                {(canWrite || canApprove) && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {statusUpper === 'DRAFT' && (
+                    {canWrite && statusUpper === 'DRAFT' && (
                       <>
                         <Button size="sm" onClick={openCalculateDialog} disabled={anyMutating}>
                           <Calculator className="mr-1.5 h-3.5 w-3.5" />
@@ -231,13 +233,13 @@ export function PayrollRunDrawer({
                         </Button>
                       </>
                     )}
-                    {statusUpper === 'CALCULATED' && (
+                    {canApprove && statusUpper === 'CALCULATED' && (
                       <Button size="sm" onClick={() => void handleApprove()} disabled={anyMutating}>
                         <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                         {txt.approve}
                       </Button>
                     )}
-                    {statusUpper === 'APPROVED' && (
+                    {canWrite && statusUpper === 'APPROVED' && (
                       <Button
                         size="sm"
                         onClick={() => {

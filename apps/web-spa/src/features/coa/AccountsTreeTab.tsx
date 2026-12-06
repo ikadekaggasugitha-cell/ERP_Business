@@ -232,7 +232,7 @@ export function AccountsTreeTab({
               </Button>
             </div>
           ) : (
-            <span className="text-xs text-slate-400">—</span>
+            <span className="text-xs text-slate-400">-</span>
           ),
       },
     ],

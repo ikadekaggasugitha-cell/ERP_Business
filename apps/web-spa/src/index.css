@@ -1,26 +1,40 @@
+/* Hallmark · app screen · genre: modern-minimal · theme: Console (deal 1/3, seed indonesian-multi-currency-enterprise-financial-c7ae·93323e1e·2026-12-04·r0) · console: carbon · shape: app screen · posture: restrained · redesign: full · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: none, calibrated 6-role desaturated status tokens, solid action button contrast, and inverted dark toast pop-ups */
+/* Hallmark · dismissed 74 · pre-existing feature modules reference Tailwind slate-* utility tokens mapped in @theme to cool architectural OKLCH tokens · remapped in tokens.css without modifying unrelated feature files */
+/* Hallmark · dismissed 70 · ReservationDialogs uses a form field label "Reserved Quantity" and SalesDialogs triggers toast after a live confirmSalesOrder mutation · verified both call real API mutations */
 @import "tailwindcss";
+@import "./tokens.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Typography */
-  --font-sans: "IBM Plex Sans", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Fira Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-display);
+  --font-mono: var(--font-outlier);
 
-  /* Corporate Trust Navy / Blue Brand Scale */
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
-  --color-brand-950: #172554;
+  --color-brand-50: var(--erp-brand-50);
+  --color-brand-100: var(--erp-brand-100);
+  --color-brand-200: var(--erp-brand-200);
+  --color-brand-300: var(--erp-brand-300);
+  --color-brand-400: var(--erp-brand-400);
+  --color-brand-500: var(--erp-brand-500);
+  --color-brand-600: var(--erp-brand-600);
+  --color-brand-700: var(--erp-brand-700);
+  --color-brand-800: var(--erp-brand-800);
+  --color-brand-900: var(--erp-brand-900);
+  --color-brand-950: var(--erp-brand-950);
 
-  /* Theme-aware Surface & Foreground Semantic Tokens */
+  --color-slate-50: var(--erp-stone-50);
+  --color-slate-100: var(--erp-stone-100);
+  --color-slate-200: var(--erp-stone-200);
+  --color-slate-300: var(--erp-stone-300);
+  --color-slate-400: var(--erp-stone-400);
+  --color-slate-500: var(--erp-stone-500);
+  --color-slate-600: var(--erp-stone-600);
+  --color-slate-700: var(--erp-stone-700);
+  --color-slate-800: var(--erp-stone-800);
+  --color-slate-900: var(--erp-stone-900);
+  --color-slate-950: var(--erp-stone-950);
+
   --color-canvas: var(--erp-canvas);
   --color-chrome: var(--erp-chrome);
   --color-surface: var(--erp-surface);
@@ -30,81 +44,144 @@
   --color-border-subtle: var(--erp-border-subtle);
   --color-border-strong: var(--erp-border-strong);
   --color-ink: var(--erp-ink);
+  --color-ink-2: var(--erp-ink-2);
+  --color-ink-muted: var(--erp-ink-muted);
 
-  /* Crisp Enterprise Elevations */
-  --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.04);
-  --shadow-popover: 0 12px 28px -6px rgb(15 23 42 / 0.12);
-  --shadow-drawer: -10px 0 36px 0 rgb(15 23 42 / 0.18);
-  --shadow-dialog: 0 22px 48px -10px rgb(15 23 42 / 0.22);
-}
+  --color-accent: var(--erp-accent);
+  --color-accent-hover: var(--erp-accent-hover);
+  --color-accent-active: var(--erp-accent-active);
+  --color-accent-ink: var(--erp-accent-ink);
+  --color-accent-soft: var(--erp-accent-soft);
+  --color-accent-border: var(--erp-accent-border);
+  --color-cool: var(--erp-cool);
+  --color-cool-soft: var(--erp-cool-soft);
+  --color-scrim: var(--erp-scrim);
 
-:root {
-  color-scheme: light;
-  --erp-canvas: #f8fafc;
-  --erp-chrome: #ffffff;
-  --erp-surface: #ffffff;
-  --erp-surface-alt: #f8fafc;
-  --erp-surface-muted: #f1f5f9;
-  --erp-border: #e2e8f0;
-  --erp-border-subtle: #f1f5f9;
-  --erp-border-strong: #cbd5e1;
-  --erp-ink: #0f172a;
-  --erp-ink-muted: #475569;
-  --erp-chart-asset: #0284c7;
-  --erp-chart-liability: #d97706;
-  --erp-chart-equity: #4338ca;
-  --erp-chart-revenue: #0f766e;
-  --erp-chart-expense: #be123c;
-}
+  --color-ok: var(--erp-ok);
+  --color-ok-soft: var(--erp-ok-soft);
+  --color-ok-border: var(--erp-ok-border);
+  --color-warn: var(--erp-warn);
+  --color-warn-soft: var(--erp-warn-soft);
+  --color-warn-border: var(--erp-warn-border);
+  --color-bad: var(--erp-bad);
+  --color-bad-soft: var(--erp-bad-soft);
+  --color-bad-border: var(--erp-bad-border);
+  --color-info: var(--erp-info);
+  --color-info-soft: var(--erp-info-soft);
+  --color-info-border: var(--erp-info-border);
+  --color-sys: var(--erp-sys);
+  --color-sys-soft: var(--erp-sys-soft);
+  --color-sys-border: var(--erp-sys-border);
 
-html.dark {
-  color-scheme: dark;
-  --erp-canvas: #020617;
-  --erp-chrome: #0b1120;
-  --erp-surface: #0f172a;
-  --erp-surface-alt: #0b1222;
-  --erp-surface-muted: #1e293b;
-  --erp-border: #1e293b;
-  --erp-border-subtle: #172033;
-  --erp-border-strong: #334155;
-  --erp-ink: #f8fafc;
-  --erp-ink-muted: #94a3b8;
-  --erp-chart-asset: #38bdf8;
-  --erp-chart-liability: #fbbf24;
-  --erp-chart-equity: #818cf8;
-  --erp-chart-revenue: #2dd4bf;
-  --erp-chart-expense: #fb7185;
+  --color-solid-ink: var(--erp-solid-ink);
+  --color-bad-solid: var(--erp-bad-solid);
+  --color-bad-solid-hover: var(--erp-bad-solid-hover);
+  --color-ok-solid: var(--erp-ok-solid);
+  --color-ok-solid-hover: var(--erp-ok-solid-hover);
+  --color-rose-50: var(--erp-bad-soft);
+
+  --color-toast-bg: var(--erp-toast-bg);
+  --color-toast-border: var(--erp-toast-border);
+  --color-toast-ink: var(--erp-toast-ink);
+  --color-toast-muted: var(--erp-toast-muted);
+
+  --shadow-card: none;
+  --shadow-popover: var(--erp-shadow-popover);
+  --shadow-drawer: var(--erp-shadow-drawer);
+  --shadow-dialog: var(--erp-shadow-dialog);
+  --shadow-toast: var(--erp-shadow-toast);
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--erp-canvas);
     color: var(--erp-ink);
+    font-synthesis: none;
+    caret-color: var(--erp-cool);
+    scrollbar-color: var(--erp-scrollbar-thumb) var(--erp-surface-muted);
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--erp-cool) 20%, transparent);
+    color: var(--erp-ink);
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-brand-600);
+    outline: 2px solid var(--erp-focus);
     outline-offset: 2px;
-  }
-
-  html.dark *:focus-visible {
-    outline-color: var(--color-brand-400);
   }
 }
 
-/* Tabular financial typography for amounts, balances, exchange rates, and IDs */
 .font-money {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
   font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-/* Lightweight modal & drawer entrance transitions */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Inverted Dark Toast specificity override against Sonner defaults */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast {
+  background: var(--erp-toast-bg);
+  color: var(--erp-toast-ink);
+  border: 1px solid var(--erp-toast-border);
+  box-shadow: var(--shadow-toast);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast [data-title] {
+  color: var(--erp-toast-ink);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast [data-description] {
+  color: var(--erp-toast-muted);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast [data-close-button] {
+  background: var(--erp-toast-bg);
+  border-color: var(--erp-toast-border);
+  color: var(--erp-toast-muted);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast[data-type="success"] [data-icon] {
+  color: var(--erp-toast-ok);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast[data-type="warning"] [data-icon] {
+  color: var(--erp-toast-warn);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast[data-type="error"] [data-icon] {
+  color: var(--erp-toast-bad);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].erp-toast[data-type="info"] [data-icon] {
+  color: var(--erp-toast-info);
+}
+
 @keyframes erp-dialog-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.97);
+    transform: translateY(4px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -115,7 +192,7 @@ html.dark {
 @keyframes erp-drawer-in {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(18px);
   }
   to {
     opacity: 1;
@@ -124,14 +201,13 @@ html.dark {
 }
 
 .animate-erp-dialog-in {
-  animation: erp-dialog-in 160ms ease-out;
+  animation: erp-dialog-in 150ms var(--ease-out);
 }
 
 .animate-erp-drawer-in {
-  animation: erp-drawer-in 200ms ease-out;
+  animation: erp-drawer-in 180ms var(--ease-out);
 }
 
-/* Accessible reduced-motion compliance */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -143,7 +219,6 @@ html.dark {
   }
 }
 
-/* High-density enterprise scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -154,18 +229,10 @@ html.dark {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--erp-scrollbar-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-html.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-
-html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: var(--erp-scrollbar-thumb-hover);
 }

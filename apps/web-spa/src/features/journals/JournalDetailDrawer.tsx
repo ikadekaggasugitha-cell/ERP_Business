@@ -315,7 +315,7 @@ export function JournalDetailDrawer({
 
           <dl className="grid grid-cols-2 gap-3.5 rounded-xl border border-border bg-surface-alt/80 p-4 text-xs sm:grid-cols-3 dark:bg-slate-800/40">
             <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Periode Fiskal' : 'Fiscal Period'}
               </dt>
               <dd className="mt-1 font-mono font-semibold text-slate-900 dark:text-slate-100">
@@ -323,7 +323,7 @@ export function JournalDetailDrawer({
               </dd>
             </div>
             <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Tgl Posting' : 'Posting Date'}
               </dt>
               <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
@@ -331,7 +331,7 @@ export function JournalDetailDrawer({
               </dd>
             </div>
             <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Sumber Jurnal' : 'Source'}
               </dt>
               <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
@@ -339,7 +339,7 @@ export function JournalDetailDrawer({
               </dd>
             </div>
             <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Buku Besar' : 'Ledger'}
               </dt>
               <dd className="mt-1 font-mono font-semibold text-slate-900 dark:text-slate-100">
@@ -347,7 +347,7 @@ export function JournalDetailDrawer({
               </dd>
             </div>
             <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Mata Uang & Kurs' : 'Currency & Rate'}
               </dt>
               <dd className="mt-1 font-money font-semibold text-slate-900 dark:text-slate-100">
@@ -355,7 +355,7 @@ export function JournalDetailDrawer({
               </dd>
             </div>
             <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Versi & Status' : 'Version & Status'}
               </dt>
               <dd className="mt-1 flex items-center gap-2 font-mono font-semibold text-slate-800 dark:text-slate-200">
@@ -367,7 +367,7 @@ export function JournalDetailDrawer({
           </dl>
 
           <div className="rounded-xl border border-border bg-surface p-3.5 text-xs">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-ink-muted">
               {isId ? 'Memo & Referensi Dokumen Sumber' : 'Memo & Source Document Ref'}
             </p>
             <p className="mt-1 text-slate-800 dark:text-slate-200 font-medium">

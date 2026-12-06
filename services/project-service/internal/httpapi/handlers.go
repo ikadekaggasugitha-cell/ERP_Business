@@ -48,6 +48,26 @@ func NewServer(store ProjectStore) *Server {
 	return &Server{store: store, idem: httpx.NewIdemStore()}
 }
 
+func requireProjectApprove(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
+	scope, err := httpx.RequireScope(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	user, err := httpx.RequireUser(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	if err := httpx.RequirePermission(r, "project:approve"); err != nil {
+		if httpx.RequirePermission(r, "project.approve") != nil {
+			httpx.WriteError(w, r, err)
+			return nil, uuid.Nil, false
+		}
+	}
+	return scope, user, true
+}
+
 func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /projects", s.listProjects)
 	mux.HandleFunc("POST /projects", s.createProject)

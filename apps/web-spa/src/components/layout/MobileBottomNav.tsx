@@ -53,7 +53,7 @@ export function MobileBottomNav() {
             },
             {
               to: '/',
-              label: t('nav.dashboard'),
+              label: t('nav.dashboardShort'),
               icon: LayoutDashboard,
               permissions: [],
             },
@@ -61,7 +61,7 @@ export function MobileBottomNav() {
         : [
             {
               to: '/',
-              label: t('nav.dashboard'),
+              label: t('nav.dashboardShort'),
               icon: LayoutDashboard,
               permissions: [],
             },
@@ -92,7 +92,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label={t('nav.mobileQuickLabel')}
-      className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-border bg-chrome/95 backdrop-blur-md px-1 py-1 md:hidden"
+      className="fixed bottom-0 inset-x-0 z-30 flex h-14 items-center justify-around border-t border-border bg-chrome px-1 md:hidden"
     >
       {quickLinks.map((item) => {
         const Icon = item.icon;
@@ -103,14 +103,12 @@ export function MobileBottomNav() {
             to={item.to as '/'}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors',
-              active
-                ? 'text-brand-700 dark:text-brand-400 font-semibold'
-                : 'text-slate-500 dark:text-slate-400'
+              'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded px-1 py-1 text-[10.5px] font-medium transition-colors',
+              active ? 'text-cool font-semibold' : 'text-ink-muted hover:text-ink'
             )}
           >
-            <Icon className="h-4 w-4" />
-            <span className="truncate max-w-16">{item.label}</span>
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate max-w-full">{item.label}</span>
           </Link>
         );
       })}
@@ -119,9 +117,9 @@ export function MobileBottomNav() {
         type="button"
         onClick={() => setMobileDrawerOpen(true)}
         aria-label={t('app.openMenu')}
-        className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer"
+        className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded px-1 py-1 text-[10.5px] font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors"
       >
-        <Menu className="h-4 w-4" />
+        <Menu className="h-4 w-4 shrink-0" />
         <span>{t('app.menu')}</span>
       </button>
     </nav>

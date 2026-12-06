@@ -119,8 +119,8 @@ export function PermissionMatrixTab({
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                      Module: {modName}
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                      Module: <span className="font-mono">{modName}</span>
                     </span>
                     <span className="text-xs text-[var(--text-muted)]">
                       {perms.filter((p) => grantedSet.has(p.id)).length} / {perms.length}

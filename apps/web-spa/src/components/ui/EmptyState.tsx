@@ -36,18 +36,16 @@ export function EmptyState({
           src={imageSrc}
           alt=""
           onError={() => setImgFailed(true)}
-          className="h-24 w-24 object-contain mb-3 opacity-90"
+          className="h-20 w-20 object-contain mb-3 opacity-85"
         />
       ) : (
-        <div className="mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
-          <FolderOpen className="h-7 w-7" />
-        </div>
+        <FolderOpen className="mb-3 h-8 w-8 text-ink-muted" aria-hidden="true" />
       )}
 
-      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <h3 className="text-sm font-medium text-ink">
         {title ?? t('table.emptyTitle')}
       </h3>
-      <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+      <p className="mt-1 max-w-md text-xs text-ink-muted leading-relaxed">
         {description ?? t('table.emptyDescription')}
       </p>
 

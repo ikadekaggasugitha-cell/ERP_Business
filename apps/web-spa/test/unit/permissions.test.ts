@@ -80,6 +80,18 @@ describe('RBAC Permission Helper', () => {
     expect(canAccessRoute(reportingOnlyViewer, '/reports')).toBe(true);
     expect(canAccessRoute(reportingOnlyViewer, '/settings')).toBe(true);
 
+    const viewerWithCurrencyOnly = {
+      roles: ['VIEWER'],
+      permissions: ['currency:read', 'gl:read', 'org:read'],
+    };
+    expect(
+      filterNavByPortalAndPermission('backoffice', viewerWithCurrencyOnly).some(
+        (m) => m.id === 'treasury'
+      )
+    ).toBe(false);
+    expect(canAccessRoute(viewerWithCurrencyOnly, '/treasury')).toBe(false);
+    expect(canAccessRoute(viewerWithCurrencyOnly, '/currency')).toBe(true);
+
     const procurementStaff = {
       roles: ['PROCUREMENT_STAFF'],
       permissions: ['procurement:read', 'procurement:write', 'inventory:read', 'org:read'],

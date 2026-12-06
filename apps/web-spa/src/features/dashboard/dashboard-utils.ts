@@ -121,7 +121,7 @@ const CATEGORY_METADATA: Record<
   Equity: { labelId: 'Ekuitas', labelEn: 'Equity', color: 'var(--erp-chart-equity)' },
   Revenue: { labelId: 'Pendapatan', labelEn: 'Revenue', color: 'var(--erp-chart-revenue)' },
   Expense: { labelId: 'Beban', labelEn: 'Expense', color: 'var(--erp-chart-expense)' },
-  Other: { labelId: 'Lainnya', labelEn: 'Other', color: '#64748b' },
+  Other: { labelId: 'Lainnya', labelEn: 'Other', color: 'var(--erp-chart-other)' },
 };
 
 /**
@@ -314,4 +314,26 @@ export function summarizeSalesAndInventory(
     warehouseSeries,
     lastRefreshedAt,
   };
+}
+
+/** Formats Recharts Y-axis coordinates compactly for chart ticks only (display-only). */
+export function formatCompactAxisTick(value: number, locale: 'id' | 'en'): string {
+  if (!Number.isFinite(value) || value === 0) return '0';
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  const fmt = (scaled: number, suffix: string) => {
+    const rounded = Math.round(scaled * 10) / 10;
+    const str = Number.isInteger(rounded)
+      ? String(rounded)
+      : locale === 'id'
+        ? String(rounded).replace('.', ',')
+        : String(rounded);
+    return `${sign}${str}${suffix}`;
+  };
+
+  if (abs >= 1e12) return fmt(abs / 1e12, 'T');
+  if (abs >= 1e9) return fmt(abs / 1e9, locale === 'id' ? 'M' : 'B');
+  if (abs >= 1e6) return fmt(abs / 1e6, locale === 'id' ? 'Jt' : 'M');
+  if (abs >= 1e3) return fmt(abs / 1e3, locale === 'id' ? 'Rb' : 'K');
+  return `${sign}${Math.round(abs)}`;
 }

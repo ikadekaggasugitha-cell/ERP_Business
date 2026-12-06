@@ -622,7 +622,7 @@ describe('Wave 2C Operations & SCM Modules', () => {
         return jsonResponse({}, 404);
       });
 
-      setAuthPermissions(['procurement:read', 'procurement:write']);
+      setAuthPermissions(['procurement:read', 'procurement:write', 'procurement:approve']);
       renderWorkspace(<ProcurementWorkspace />);
 
       expect(await screen.findByText('PO-2026-001')).toBeInTheDocument();
@@ -677,6 +677,64 @@ describe('Wave 2C Operations & SCM Modules', () => {
       const grRow = await screen.findByText('GR-2026-009');
       await user.click(grRow);
       expect(await screen.findByText(/Goods Receipt GR-2026-009/i)).toBeInTheDocument();
+    });
+
+    it('separates Procurement write vs approve actions for EXECUTIVE and Maker L1', async () => {
+      const user = userEvent.setup();
+      const orders = [
+        {
+          id: 'po-sod',
+          poNo: 'PO-2026-SOD',
+          vendorId: 'vnd-1',
+          orderDate: '2026-11-10',
+          currencyCode: 'IDR',
+          totalAmount: '1000000.0000',
+          status: 'Draft',
+          rowVersion: 1,
+        },
+      ];
+      const requisitions = [
+        {
+          id: 'pr-sod',
+          prNo: 'PR-2026-SOD',
+          neededDate: '2026-11-20',
+          status: 'Submitted',
+          rowVersion: 1,
+        },
+      ];
+      createFetchRouter((req) => {
+        if (req.method === 'GET' && req.path === '/purchase-orders') {
+          return jsonResponse(listEnvelope(orders));
+        }
+        if (req.method === 'GET' && req.path === '/purchase-requisitions') {
+          return jsonResponse(listEnvelope(requisitions));
+        }
+        return jsonResponse(listEnvelope([]));
+      });
+
+      // EXECUTIVE: approve-only
+      setAuthPermissions(['procurement:read', 'procurement:approve']);
+      const { unmount } = renderWorkspace(<ProcurementWorkspace />);
+      expect(await screen.findByText('PO-2026-SOD')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /New Purchase Order/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Approve PO PO-2026-SOD' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Edit PO PO-2026-SOD' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete PO PO-2026-SOD' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('tab', { name: /Purchase Requisitions/i }));
+      expect(await screen.findByRole('button', { name: 'Approve PR PR-2026-SOD' })).toBeInTheDocument();
+      unmount();
+
+      // Maker L1: write-only
+      setAuthPermissions(['procurement:read', 'procurement:write']);
+      renderWorkspace(<ProcurementWorkspace />);
+      expect(await screen.findByText('PO-2026-SOD')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /New Purchase Order/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Edit PO PO-2026-SOD' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete PO PO-2026-SOD' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Approve PO PO-2026-SOD' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('tab', { name: /Purchase Requisitions/i }));
+      expect(await screen.findByText('PR-2026-SOD')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Approve PR PR-2026-SOD' })).not.toBeInTheDocument();
     });
   });
 

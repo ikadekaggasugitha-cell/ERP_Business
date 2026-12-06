@@ -41,6 +41,7 @@ export function ConsolidationWorkspace() {
   }, [user]);
 
   const canWrite = !isSubEntityAdmin && hasUserPermission(user, ['consolidation:write', 'consolidation.create']);
+  const canApprove = !isSubEntityAdmin && hasUserPermission(user, ['consolidation:approve', 'consolidation.approve']);
 
   const [tab, setTab] = React.useState('groups');
   const [selectedGroup, setSelectedGroup] = React.useState<ConsolidationGroupDto | null>(null);
@@ -88,7 +89,7 @@ export function ConsolidationWorkspace() {
       header: 'Action',
       width: '120px',
       cell: (r) =>
-        canWrite && r.status !== 'Finalized' ? (
+        canApprove && r.status !== 'Finalized' ? (
           <Button
             size="sm"
             variant="primary"
@@ -192,7 +193,7 @@ export function ConsolidationWorkspace() {
         title={selectedGroup ? `${selectedGroup.code} · ${selectedGroup.name}` : 'Group Members'}
       >
         <div className="space-y-3 text-xs">
-          <h3 className="font-bold uppercase tracking-wider text-slate-500">Group Members & Ownership</h3>
+          <h3 className="font-medium text-ink-muted">Group Members & Ownership</h3>
           {(membersQ.data ?? []).length === 0 ? (
             <p className="text-slate-500">No subsidiary members assigned yet.</p>
           ) : (

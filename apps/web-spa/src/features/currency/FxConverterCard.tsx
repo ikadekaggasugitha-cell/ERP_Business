@@ -262,7 +262,7 @@ export function FxConverterCard({ currencies, rateTypes }: FxConverterCardProps)
         <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              <p className="text-xs font-medium text-ink-muted">
                 Converted Equivalent ({convertMutation.data.fromCurrency} →{' '}
                 {convertMutation.data.toCurrency})
               </p>

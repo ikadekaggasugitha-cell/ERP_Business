@@ -1,5 +1,4 @@
 import { BookOpen, ChevronRight, Coins, FileSpreadsheet, FolderTree } from 'lucide-react';
-import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatDateTime } from '../../lib/decimal';
 
 export interface QuickActionsSyncPanelProps {
@@ -20,7 +19,6 @@ export function QuickActionsSyncPanel({
   activeCurrencyCodes,
   baseCurrency,
   draftJournalCount,
-  isRealtimeConnected,
   lastRefreshedIso,
   locale,
   isId,
@@ -29,115 +27,118 @@ export function QuickActionsSyncPanel({
 }: QuickActionsSyncPanelProps) {
   return (
     <aside className="space-y-4">
-      <div className="rounded-xl border border-border bg-surface p-4.5 shadow-[var(--shadow-card)]">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-          {isId ? 'Aksi Cepat & Pintasan Modul' : 'Quick Actions & Module Shortcuts'}
-        </h2>
-        <div className="mt-3 space-y-2">
+      <div className="rounded-md border border-border bg-surface overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border bg-surface-alt px-4 py-2.5">
+          <h2 className="text-[13px] font-semibold text-ink">
+            {isId ? 'Aksi Cepat & Pintasan Modul' : 'Quick Actions & Module Shortcuts'}
+          </h2>
+          <span className="font-mono text-[10px] text-ink-muted">GW-000</span>
+        </div>
+        <div className="divide-y divide-border-subtle">
           <button
             type="button"
             onClick={() => (canCreateGl ? onOpenJournalDialog() : onNavigate('/journals'))}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-alt/80 dark:border-slate-800 dark:bg-slate-800/40 px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40 dark:hover:bg-slate-800 cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-900 dark:bg-brand-950/60 dark:text-brand-400">
-                <BookOpen className="h-3.5 w-3.5" />
-              </span>
+              <BookOpen className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Entri Jurnal GL' : 'GL Journal Entry'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {isId ? 'Posting multi-valas ADR-014' : 'Multi-currency ADR-014 posting'}
+                <p className="text-[11px] text-ink-muted truncate">
+                  {isId ? 'Posting jurnal multi-valas' : 'Multi-currency journal posting'}
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-[10px] text-ink-muted">SVC-001</span>
+              <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('/coa')}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-alt/80 dark:border-slate-800 dark:bg-slate-800/40 px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40 dark:hover:bg-slate-800 cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-600 dark:border-sky-900 dark:bg-sky-950/60 dark:text-sky-400">
-                <FolderTree className="h-3.5 w-3.5" />
-              </span>
+              <FolderTree className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Bagan Akun & Periode' : 'Chart of Accounts & Periods'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-[11px] text-ink-muted truncate">
                   {isId ? 'Struktur akun & tutup buku' : 'Account tree & fiscal periods'}
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-[10px] text-ink-muted">SVC-002</span>
+              <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('/currency')}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-alt/80 dark:border-slate-800 dark:bg-slate-800/40 px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40 dark:hover:bg-slate-800 cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-400">
-                <Coins className="h-3.5 w-3.5" />
-              </span>
+              <Coins className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Mata Uang & Kurs FX' : 'Currencies & FX Rates'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {activeCurrencyCodes.join(' · ')}
+                <p className="text-[11px] text-ink-muted font-mono truncate">
+                  {activeCurrencyCodes.join(', ')}
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-[10px] text-ink-muted">SVC-007</span>
+              <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('/reports')}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-alt/80 dark:border-slate-800 dark:bg-slate-800/40 px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40 dark:hover:bg-slate-800 cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-              </span>
+              <FileSpreadsheet className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Laporan BI & Ekspor' : 'BI Reporting & Exports'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-[11px] text-ink-muted truncate">
                   {isId ? 'Neraca, Laba Rugi, Neraca Saldo' : 'Balance Sheet, P&L, Trial Balance'}
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-[10px] text-ink-muted">SVC-020</span>
+              <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
+            </div>
           </button>
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-surface p-4.5 shadow-[var(--shadow-card)] space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+      <div className="rounded-md border border-border bg-surface overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border bg-surface-alt px-4 py-2.5">
+          <h3 className="text-[13px] font-semibold text-ink">
             {isId ? 'Status Sinkronisasi & BI' : 'Synchronization & BI Status'}
           </h3>
-          <StatusBadge
-            status={isRealtimeConnected ? 'POSTED' : 'OPEN'}
-            tone={isRealtimeConnected ? 'success' : 'neutral'}
-            label={isRealtimeConnected ? (isId ? 'Tersinkron' : 'Synced') : 'Polling'}
-          />
+          <span className="font-mono text-[10px] text-ink-muted">SVC-020</span>
         </div>
 
-        <dl className="space-y-1.5 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-slate-500 dark:text-slate-400">
+        <dl className="divide-y divide-border-subtle px-4 text-xs">
+          <div className="flex items-center justify-between gap-2 py-2.5">
+            <dt className="text-ink-muted">
               {isId ? 'Snapshot BI Terakhir' : 'Latest BI Snapshot'}
             </dt>
-            <dd className="font-money font-semibold text-slate-800 dark:text-slate-200">
+            <dd className="font-money font-medium text-ink">
               {lastRefreshedIso
                 ? formatDateTime(lastRefreshedIso, locale)
                 : isId
@@ -145,19 +146,19 @@ export function QuickActionsSyncPanel({
                   : 'Pending'}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between gap-2 py-2.5">
+            <dt className="text-ink-muted">
               {isId ? 'Entri Jurnal Draf' : 'Draft Journal Queue'}
             </dt>
-            <dd className="font-money font-semibold text-slate-800 dark:text-slate-200">
+            <dd className="font-money font-medium text-ink">
               {draftJournalCount} {isId ? 'draf' : 'drafts'}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between gap-2 py-2.5">
+            <dt className="text-ink-muted">
               {isId ? 'Mata Uang Entitas' : 'Entity Currency'}
             </dt>
-            <dd className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+            <dd className="font-money font-medium text-ink">
               {baseCurrency} ({activeCurrencyCodes.length} {isId ? 'aktif' : 'active'})
             </dd>
           </div>

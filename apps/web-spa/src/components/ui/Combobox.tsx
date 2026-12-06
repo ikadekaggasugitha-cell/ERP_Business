@@ -103,26 +103,25 @@ export function Combobox({
             aria-invalid={error || undefined}
             disabled={disabled}
             className={cn(
-              'flex h-9 w-full items-center justify-between gap-2 rounded-lg border bg-white pl-3 text-sm text-left shadow-2xs transition-colors cursor-pointer',
+              'flex h-9 w-full items-center justify-between gap-2 rounded border bg-surface pl-3 text-[13px] text-ink text-left transition-colors cursor-pointer',
               showClear ? 'pr-8' : 'pr-3',
-              'dark:bg-slate-900 dark:text-slate-100',
               error
-                ? 'border-rose-500 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/20'
-                : 'border-slate-200 dark:border-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
-              'disabled:cursor-not-allowed disabled:opacity-50',
+                ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'
+                : 'border-border-strong focus-visible:outline-2 focus-visible:outline-focus',
+              'disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-muted',
               className
             )}
           >
             <span
               className={cn(
                 'truncate',
-                !selectedOption && 'text-slate-400 dark:text-slate-500',
+                !selectedOption && 'text-ink-muted',
                 showClear && 'pr-6'
               )}
             >
               {selectedOption ? selectedOption.label : resolvedPlaceholder}
             </span>
-            <ChevronsUpDown className="h-4 w-4 text-slate-400 shrink-0" />
+            <ChevronsUpDown className="h-4 w-4 text-ink-muted shrink-0" />
           </button>
         </PopoverPrimitive.Trigger>
         {showClear ? (
@@ -130,7 +129,7 @@ export function Combobox({
             type="button"
             aria-label={t('actions.clearSelection')}
             onClick={() => onValueChange('')}
-            className="absolute right-8 inline-flex h-6 w-6 items-center justify-center rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="absolute right-8 inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-muted text-ink-muted hover:text-ink cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -141,13 +140,10 @@ export function Combobox({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={4}
-          className={cn(
-            'z-50 w-(--radix-popover-trigger-width) min-w-60 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-lg',
-            'dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
-          )}
+          className="z-50 w-(--radix-popover-trigger-width) min-w-60 overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
         >
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 px-3 py-2">
-            <Search className="h-4 w-4 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+            <Search className="h-4 w-4 text-ink-muted shrink-0" />
             <input
               type="text"
               value={query}
@@ -155,13 +151,13 @@ export function Combobox({
               onKeyDown={handleKeyDown}
               placeholder={resolvedSearchPlaceholder}
               autoFocus
-              className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+              className="w-full bg-transparent text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
             />
           </div>
 
           <div role="listbox" className="max-h-60 overflow-y-auto p-1">
             {filtered.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="py-6 text-center text-xs text-ink-muted">
                 {resolvedEmptyMessage}
               </div>
             ) : (
@@ -178,22 +174,22 @@ export function Combobox({
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => handleSelect(opt)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors cursor-pointer',
-                      isHighlighted && 'bg-brand-50 dark:bg-slate-800',
-                      isSelected && 'font-medium text-brand-700 dark:text-brand-400',
+                      'flex w-full items-center justify-between gap-2 rounded px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer',
+                      isHighlighted && 'bg-surface-muted',
+                      isSelected && 'font-medium text-ink',
                       opt.disabled && 'opacity-40 cursor-not-allowed'
                     )}
                   >
                     <div className="min-w-0">
                       <div className="truncate">{opt.label}</div>
                       {opt.subtitle ? (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        <div className="text-[11px] text-ink-muted truncate">
                           {opt.subtitle}
                         </div>
                       ) : null}
                     </div>
                     {isSelected ? (
-                      <Check className="h-4 w-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                      <Check className="h-3.5 w-3.5 text-cool shrink-0" />
                     ) : null}
                   </button>
                 );

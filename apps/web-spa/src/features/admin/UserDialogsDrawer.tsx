@@ -275,7 +275,7 @@ export function UserDialogsDrawer({
           {!editingUser && (
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <span className="text-xs font-medium text-ink-muted">
                   {isId ? 'Penugasan Divisi / Site & Peran' : 'Division / Site & Role Assignments'}
                 </span>
                 <Button

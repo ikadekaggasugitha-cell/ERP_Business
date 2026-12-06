@@ -41,7 +41,7 @@ export function AppDialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
           <DialogPrimitive.Content
             asChild
@@ -49,19 +49,19 @@ export function AppDialog({
           >
             <div
               className={cn(
-                'animate-erp-dialog-in relative w-full rounded-2xl border border-border bg-surface text-ink shadow-[var(--shadow-dialog)] focus:outline-none',
+                'animate-erp-dialog-in relative w-full rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-dialog)] focus:outline-none',
                 'flex flex-col max-h-[88vh]',
                 SIZE_MAP[size],
                 className
               )}
             >
-              <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 px-6 py-4">
+              <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5">
                 <div className="min-w-0">
-                  <DialogPrimitive.Title className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <DialogPrimitive.Title className="text-[15px] font-semibold text-ink">
                     {title}
                   </DialogPrimitive.Title>
                   {hasDescription ? (
-                    <DialogPrimitive.Description className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <DialogPrimitive.Description className="mt-0.5 text-xs text-ink-muted">
                       {description}
                     </DialogPrimitive.Description>
                   ) : null}
@@ -69,16 +69,16 @@ export function AppDialog({
 
                 <DialogPrimitive.Close
                   aria-label={t('app.closeDialog')}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer transition-colors"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </DialogPrimitive.Close>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+              <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
               {footer ? (
-                <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-6 py-3.5 rounded-b-2xl">
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-alt px-5 py-3 rounded-b-md">
                   {footer}
                 </div>
               ) : null}

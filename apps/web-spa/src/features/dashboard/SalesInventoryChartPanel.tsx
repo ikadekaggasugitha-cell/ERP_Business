@@ -1,4 +1,4 @@
-import { Boxes, Table2 } from 'lucide-react';
+import { Table2 } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -14,10 +14,11 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { formatCurrency, formatNumber } from '../../lib/decimal';
-import type {
-  SalesInventorySummary,
-  SalesPeriodDatum,
-  WarehouseStockDatum,
+import {
+  formatCompactAxisTick,
+  type SalesInventorySummary,
+  type SalesPeriodDatum,
+  type WarehouseStockDatum,
 } from './dashboard-utils';
 
 interface TooltipPayloadEntry<T> {
@@ -40,14 +41,14 @@ function SalesTooltip({
   if (!active || !payload?.length || !payload[0]?.payload) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-xs text-slate-50 shadow-[var(--shadow-popover)]">
+    <div className="rounded border border-border bg-surface px-3 py-2 text-xs text-ink shadow-[var(--shadow-popover)]">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-mono font-semibold text-slate-300">{item.periodKey}</span>
-        <span className="font-semibold text-emerald-400">
+        <span className="font-mono font-medium text-ink-2">{item.periodKey}</span>
+        <span className="font-medium text-ok">
           {item.orderCount} {locale === 'id' ? 'pesanan' : 'orders'}
         </span>
       </div>
-      <p className="mt-1 font-money text-sm font-bold text-white">
+      <p className="mt-1 font-money text-sm font-semibold text-ink">
         {formatCurrency(item.totalSalesAmount, currency, locale)}
       </p>
     </div>
@@ -62,17 +63,17 @@ function InventoryTooltip({
   if (!active || !payload?.length || !payload[0]?.payload) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-xs text-slate-50 shadow-[var(--shadow-popover)]">
-      <p className="font-mono font-semibold text-white">{item.warehouseCode}</p>
-      <p className="mt-1 text-slate-300">
+    <div className="rounded border border-border bg-surface px-3 py-2 text-xs text-ink shadow-[var(--shadow-popover)]">
+      <p className="font-mono font-medium text-ink">{item.warehouseCode}</p>
+      <p className="mt-1 text-ink-2">
         {locale === 'id' ? 'Fisik' : 'On Hand'}:{' '}
-        <span className="font-money font-semibold text-white">
+        <span className="font-money font-medium text-ink">
           {formatNumber(item.onHandQty, 2, locale)}
         </span>
       </p>
-      <p className="text-emerald-400">
+      <p className="text-ok">
         {locale === 'id' ? 'Tersedia' : 'Available'}:{' '}
-        <span className="font-money font-semibold">
+        <span className="font-money font-medium">
           {formatNumber(item.availableQty, 2, locale)}
         </span>
       </p>
@@ -106,38 +107,42 @@ export function SalesInventoryChartPanel({
   isId,
 }: SalesInventoryChartPanelProps) {
   return (
-    <article className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-            <Boxes className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+    <article className="rounded-md border border-border bg-surface overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-alt px-4 py-2.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[13px] font-semibold text-ink truncate">
+              {opsChartMode === 'sales'
+                ? isId
+                  ? 'Tren Penjualan per Periode'
+                  : 'Sales Revenue by Period'
+                : isId
+                  ? 'Posisi Stok per Gudang'
+                  : 'Inventory Position by Warehouse'}
+            </h2>
+            <span className="font-mono text-[10px] text-ink-muted shrink-0">
+              {opsChartMode === 'sales' ? 'SVC-011' : 'SVC-008'}
+            </span>
+          </div>
+          <p className="text-[11px] text-ink-muted truncate">
             {opsChartMode === 'sales'
               ? isId
-                ? 'Tren Penjualan per Periode'
-                : 'Sales Revenue by Period'
+                ? 'Pendapatan penjualan per periode'
+                : 'Sales revenue trend by period'
               : isId
-                ? 'Posisi Stok per Gudang'
-                : 'Inventory Position by Warehouse'}
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {opsChartMode === 'sales'
-              ? isId
-                ? 'Pendapatan penjualan live dari /sales-summaries'
-                : 'Live sales summary trend from /sales-summaries'
-              : isId
-                ? 'Perbandingan stok fisik vs tersedia dari /inventory-positions'
-                : 'On-hand vs available stock from /inventory-positions'}
+                ? 'Perbandingan stok fisik dan stok tersedia'
+                : 'On-hand vs available stock by warehouse'}
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex items-center rounded-lg border border-border bg-surface-muted p-0.5">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="inline-flex items-center rounded border border-border bg-surface-muted p-0.5">
             <button
               type="button"
               onClick={() => onOpsChartModeChange('sales')}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                 opsChartMode === 'sales'
-                  ? 'bg-surface text-slate-900 shadow-2xs dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-surface text-ink border border-border'
+                  : 'border border-transparent text-ink-muted hover:text-ink'
               }`}
             >
               {isId ? 'Penjualan' : 'Sales'}
@@ -145,10 +150,10 @@ export function SalesInventoryChartPanel({
             <button
               type="button"
               onClick={() => onOpsChartModeChange('inventory')}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                 opsChartMode === 'inventory'
-                  ? 'bg-surface text-slate-900 shadow-2xs dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-surface text-ink border border-border'
+                  : 'border border-transparent text-ink-muted hover:text-ink'
               }`}
             >
               {isId ? 'Persediaan' : 'Inventory'}
@@ -172,9 +177,9 @@ export function SalesInventoryChartPanel({
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="p-4">
         {isLoading ? (
-          <CardSkeleton />
+          <CardSkeleton className="border-0 p-0" />
         ) : !canReadReporting ? (
           <EmptyState
             title={isId ? 'Izin Pelaporan Diperlukan' : 'Reporting Permission Required'}
@@ -201,14 +206,14 @@ export function SalesInventoryChartPanel({
                 aria-label={isId ? 'Tabel Ringkasan Penjualan' : 'Sales Summary Table'}
               >
                 <thead>
-                  <tr className="border-b border-border text-slate-500 dark:text-slate-400">
-                    <th scope="col" className="py-2 pr-3 font-semibold">
+                  <tr className="border-b border-border text-ink-muted">
+                    <th scope="col" className="py-2 pr-3 font-medium">
                       {isId ? 'Periode' : 'Period'}
                     </th>
-                    <th scope="col" className="py-2 px-3 text-right font-semibold">
+                    <th scope="col" className="py-2 px-3 text-right font-medium">
                       {isId ? 'Pesanan' : 'Orders'}
                     </th>
-                    <th scope="col" className="py-2 pl-3 text-right font-semibold">
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
                       {isId ? 'Total Penjualan' : 'Total Sales'}
                     </th>
                   </tr>
@@ -217,15 +222,15 @@ export function SalesInventoryChartPanel({
                   {salesInvSummary.salesSeries.map((row) => (
                     <tr
                       key={row.periodKey}
-                      className="border-b border-border-subtle last:border-b-0 dark:border-slate-800/70"
+                      className="border-b border-border-subtle last:border-b-0"
                     >
-                      <td className="py-2.5 pr-3 font-mono font-medium text-slate-800 dark:text-slate-200">
+                      <td className="py-2 pr-3 font-mono font-medium text-ink">
                         {row.periodKey}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-money text-slate-600 dark:text-slate-400">
+                      <td className="py-2 px-3 text-right font-money text-ink-muted">
                         {row.orderCount}
                       </td>
-                      <td className="py-2.5 pl-3 text-right font-money font-semibold text-slate-900 dark:text-slate-100">
+                      <td className="py-2 pl-3 text-right font-money font-medium text-ink">
                         {formatCurrency(row.totalSalesAmount, baseCurrency, locale)}
                       </td>
                     </tr>
@@ -234,27 +239,22 @@ export function SalesInventoryChartPanel({
               </table>
             </div>
           ) : (
-            <div className="h-[252px] w-full">
-              <ResponsiveContainer width="100%" height={252} minWidth={220}>
+            <div className="h-[220px] w-full">
+              <ResponsiveContainer width="100%" height={220} minWidth={220}>
                 <AreaChart
                   data={salesInvSummary.salesSeries}
-                  margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 2 }}
                 >
-                  <defs>
-                    <linearGradient id="erpSalesAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="#14b8a6" stopOpacity={0.01} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.35} vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" opacity={0.7} vertical={false} />
                   <XAxis
                     dataKey="periodKey"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: 'var(--erp-ink-muted)' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: 'var(--erp-ink-muted)' }}
+                    tickFormatter={(v: number) => formatCompactAxisTick(v, locale)}
                     axisLine={false}
                     tickLine={false}
                     width={56}
@@ -263,10 +263,16 @@ export function SalesInventoryChartPanel({
                   <Area
                     type="monotone"
                     dataKey="chartSales"
-                    stroke="#0f766e"
-                    strokeWidth={2.5}
-                    activeDot={{ r: 5, fill: '#0f766e', stroke: '#ffffff', strokeWidth: 2 }}
-                    fill="url(#erpSalesAreaGrad)"
+                    stroke="var(--erp-chart-revenue)"
+                    strokeWidth={2}
+                    activeDot={{
+                      r: 4,
+                      fill: 'var(--erp-chart-revenue)',
+                      stroke: 'var(--erp-surface)',
+                      strokeWidth: 2,
+                    }}
+                    fill="var(--erp-chart-revenue)"
+                    fillOpacity={0.12}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -288,14 +294,14 @@ export function SalesInventoryChartPanel({
               aria-label={isId ? 'Tabel Stok per Gudang' : 'Warehouse Stock Summary Table'}
             >
               <thead>
-                <tr className="border-b border-border text-slate-500 dark:text-slate-400">
-                  <th scope="col" className="py-2 pr-3 font-semibold">
+                <tr className="border-b border-border text-ink-muted">
+                  <th scope="col" className="py-2 pr-3 font-medium">
                     {isId ? 'Gudang' : 'Warehouse'}
                   </th>
-                  <th scope="col" className="py-2 px-3 text-right font-semibold">
+                  <th scope="col" className="py-2 px-3 text-right font-medium">
                     {isId ? 'Stok Fisik' : 'On Hand'}
                   </th>
-                  <th scope="col" className="py-2 pl-3 text-right font-semibold">
+                  <th scope="col" className="py-2 pl-3 text-right font-medium">
                     {isId ? 'Tersedia' : 'Available'}
                   </th>
                 </tr>
@@ -304,15 +310,15 @@ export function SalesInventoryChartPanel({
                 {salesInvSummary.warehouseSeries.map((row) => (
                   <tr
                     key={row.warehouseCode}
-                    className="border-b border-border-subtle last:border-b-0 dark:border-slate-800/70"
+                    className="border-b border-border-subtle last:border-b-0"
                   >
-                    <td className="py-2.5 pr-3 font-mono font-medium text-slate-800 dark:text-slate-200">
+                    <td className="py-2 pr-3 font-mono font-medium text-ink">
                       {row.warehouseCode}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-money text-slate-700 dark:text-slate-300">
+                    <td className="py-2 px-3 text-right font-money text-ink-2">
                       {formatNumber(row.onHandQty, 2, locale)}
                     </td>
-                    <td className="py-2.5 pl-3 text-right font-money font-semibold text-emerald-700 dark:text-emerald-400">
+                    <td className="py-2 pl-3 text-right font-money font-medium text-ok">
                       {formatNumber(row.availableQty, 2, locale)}
                     </td>
                   </tr>
@@ -321,37 +327,38 @@ export function SalesInventoryChartPanel({
             </table>
           </div>
         ) : (
-          <div className="h-[252px] w-full">
-            <ResponsiveContainer width="100%" height={252} minWidth={220}>
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height={220} minWidth={220}>
               <BarChart
                 data={salesInvSummary.warehouseSeries}
-                margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
+                margin={{ top: 8, right: 8, left: 0, bottom: 2 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.35} vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" opacity={0.7} vertical={false} />
                 <XAxis
                   dataKey="warehouseCode"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: 'var(--erp-ink-muted)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: 'var(--erp-ink-muted)' }}
+                  tickFormatter={(v: number) => formatCompactAxisTick(v, locale)}
                   axisLine={false}
                   tickLine={false}
-                  width={52}
+                  width={56}
                 />
                 <Tooltip content={<InventoryTooltip locale={locale} />} />
                 <Bar
                   dataKey="chartOnHand"
                   name={isId ? 'Stok Fisik' : 'On Hand'}
-                  fill="#0284c7"
-                  radius={[5, 5, 0, 0]}
+                  fill="var(--erp-chart-asset)"
+                  radius={[3, 3, 0, 0]}
                 />
                 <Bar
                   dataKey="chartAvailable"
                   name={isId ? 'Tersedia' : 'Available'}
-                  fill="#0f766e"
-                  radius={[5, 5, 0, 0]}
+                  fill="var(--erp-chart-revenue)"
+                  radius={[3, 3, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>

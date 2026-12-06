@@ -118,8 +118,45 @@ func (s *Server) deleteBudget(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func requireBudgetApprove(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
+	scope, user, err := requireScopeAndUser(w, r)
+	if err != nil {
+		return nil, uuid.Nil, false
+	}
+	if err := httpx.RequirePermission(r, "budget:approve"); err != nil {
+		if httpx.RequirePermission(r, "budget.approve") != nil {
+			httpx.WriteError(w, r, err)
+			return nil, uuid.Nil, false
+		}
+	}
+	return scope, user, true
+}
+
+func requireScopeAndUser(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, error) {
+	scope, err := httpx.RequireScope(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, err
+	}
+	user, err := httpx.RequireUser(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, err
+	}
+	return scope, user, nil
+}
+
 func (s *Server) transitionBudget(w http.ResponseWriter, r *http.Request, target string) {
-	scope, user, ok := httpx.RequireWrite(w, r, "budget:write")
+	var (
+		scope []uuid.UUID
+		user  uuid.UUID
+		ok    bool
+	)
+	if target == "Approved" || target == "Closed" {
+		scope, user, ok = requireBudgetApprove(w, r)
+	} else {
+		scope, user, ok = httpx.RequireWrite(w, r, "budget:write")
+	}
 	if !ok {
 		return
 	}

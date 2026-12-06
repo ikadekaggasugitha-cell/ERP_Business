@@ -69,7 +69,7 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
       role="tablist"
       aria-label={t('app.portalSwitch')}
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-xl bg-surface-muted p-1 border border-border',
+        'inline-flex items-center gap-0.5 rounded bg-surface-muted p-0.5 border border-border shrink-0',
         compact && 'w-full',
         className
       )}
@@ -86,15 +86,15 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
             onClick={() => handleSelect(item.id)}
             title={t(item.labelKey)}
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer',
-              compact && 'flex-1 px-2',
+              'inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[3px] px-2.5 text-xs font-medium transition-colors cursor-pointer',
+              compact && 'flex-1 px-1.5 text-[11px]',
               active
-                ? 'bg-surface text-brand-700 border border-border shadow-2xs dark:text-brand-300'
-                : 'border border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-surface text-ink border border-border'
+                : 'border border-transparent text-ink-muted hover:text-ink'
             )}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0" />
-            <span>{compact ? t(item.shortKey) : t(item.shortKey)}</span>
+            {!compact ? <Icon className={cn('h-3.5 w-3.5 shrink-0', active && 'text-cool')} /> : null}
+            <span>{t(item.shortKey)}</span>
           </button>
         );
       })}

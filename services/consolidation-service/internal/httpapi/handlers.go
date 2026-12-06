@@ -73,17 +73,45 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /consolidation-runs/{id}/finalize", s.finalizeRun)
 }
 
-func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
-	scope, user, ok := httpx.RequireWrite(w, r, "consolidation:write")
-	if !ok {
+func requireMutation(w http.ResponseWriter, r *http.Request, perms ...string) ([]uuid.UUID, uuid.UUID, bool) {
+	scope, err := httpx.RequireScope(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
 		return nil, uuid.Nil, false
 	}
-	// Block sub-entity admins (SUBSIDIARY_ADMIN / BRANCH_ADMIN) even if misconfigured with consolidation:write,
-	// while allowing Head Office Finance roles (tier 99) or dual-role Holding Admins carrying consolidation:write.
+	user, err := httpx.RequireUser(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	var lastErr error
+	allowed := false
+	for _, perm := range perms {
+		if err := httpx.RequirePermission(r, perm); err == nil {
+			allowed = true
+			break
+		} else {
+			lastErr = err
+		}
+	}
+	if !allowed && lastErr != nil {
+		httpx.WriteError(w, r, lastErr)
+		return nil, uuid.Nil, false
+	}
+	// Block sub-entity admins (SUBSIDIARY_ADMIN / BRANCH_ADMIN) even if misconfigured with consolidation:write/approve,
+	// while allowing Head Office Finance roles (tier 99) or dual-role Holding Admins carrying consolidation permissions.
 	tier := httpx.CallerAdminTier(r.Context())
 	if tier == httpx.AdminTierSubsidiary || tier == httpx.AdminTierBranch {
 		httpx.WriteError(w, r, httpx.Forbidden("konsolidasi grup tidak dapat dimodifikasi oleh admin anak perusahaan/cabang"))
 		return nil, uuid.Nil, false
 	}
 	return scope, user, true
+}
+
+func requireWrite(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
+	return requireMutation(w, r, "consolidation:write")
+}
+
+func requireApprove(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
+	return requireMutation(w, r, "consolidation:approve", "consolidation.approve")
 }

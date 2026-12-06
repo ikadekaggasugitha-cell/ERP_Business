@@ -253,7 +253,7 @@ export function PurchaseOrderFormDialog({
 
         <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <h3 className="text-xs font-medium text-ink-muted">
               Line Items
             </h3>
             <Button

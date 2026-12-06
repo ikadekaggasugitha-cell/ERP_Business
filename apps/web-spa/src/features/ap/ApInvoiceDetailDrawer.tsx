@@ -22,6 +22,7 @@ interface ApInvoiceDetailDrawerProps {
   partyById: Map<string, PartyLookupDto>;
   accountById: Map<string, CoaAccountLookupDto>;
   canWrite: boolean;
+  canApprove: boolean;
   numberLocale: SupportedLocale;
   onClose: () => void;
   onEdit: (invoice: VendorInvoiceDto) => void;
@@ -33,6 +34,7 @@ export function ApInvoiceDetailDrawer({
   partyById,
   accountById,
   canWrite,
+  canApprove,
   numberLocale,
   onClose,
   onEdit,
@@ -97,57 +99,63 @@ export function ApInvoiceDetailDrawer({
           : undefined
       }
       footer={
-        activeDetail && canWrite ? (
+        activeDetail && (canWrite || canApprove) ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             {(activeDetail.status ?? '').toUpperCase() === 'DRAFT' ? (
               <>
-                <div className="flex items-center gap-2">
-                  {!confirmDelete ? (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                      onClick={() => setConfirmDelete(true)}
-                    >
-                      Delete
-                    </Button>
-                  ) : (
-                    <>
+                {canWrite ? (
+                  <div className="flex items-center gap-2">
+                    {!confirmDelete ? (
                       <Button
                         variant="danger"
                         size="sm"
-                        isLoading={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(activeDetail)}
+                        leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                        onClick={() => setConfirmDelete(true)}
                       >
-                        Confirm Delete
+                        Delete
                       </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setConfirmDelete(false)}
-                      >
-                        Cancel
-                      </Button>
-                    </>
-                  )}
+                    ) : (
+                      <>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          isLoading={deleteMutation.isPending}
+                          onClick={() => deleteMutation.mutate(activeDetail)}
+                        >
+                          Confirm Delete
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setConfirmDelete(false)}
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                      onClick={() => onEdit(activeDetail)}
+                    >
+                      Edit Draft
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-500">Approval review only</span>
+                )}
+                {canApprove && (
                   <Button
-                    variant="outline"
+                    variant="success"
                     size="sm"
-                    leftIcon={<Pencil className="h-3.5 w-3.5" />}
-                    onClick={() => onEdit(activeDetail)}
+                    leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                    isLoading={recordMutation.isPending}
+                    onClick={() => recordMutation.mutate(activeDetail)}
                   >
-                    Edit Draft
+                    Record / Post
                   </Button>
-                </div>
-                <Button
-                  variant="success"
-                  size="sm"
-                  leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                  isLoading={recordMutation.isPending}
-                  onClick={() => recordMutation.mutate(activeDetail)}
-                >
-                  Record / Post
-                </Button>
+                )}
               </>
             ) : (
               <p className="text-xs text-slate-500">
@@ -216,7 +224,7 @@ export function ApInvoiceDetailDrawer({
             <h3 className="mb-2 text-sm font-semibold text-slate-900">Distribution Lines</h3>
             {detailQuery.isLoading ? (
               <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
-                Loading invoice lines...
+                Loading invoice lines…
               </div>
             ) : activeDetail.lines && activeDetail.lines.length > 0 ? (
               <div className="overflow-hidden rounded-xl border border-slate-200">

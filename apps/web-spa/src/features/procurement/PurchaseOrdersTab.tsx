@@ -28,6 +28,7 @@ export interface PurchaseOrdersTabProps {
   error: unknown;
   onRetry: () => void;
   canWrite: boolean;
+  canApprove: boolean;
   locale: 'id' | 'en';
   warehouseOptions: SelectOption[];
   defaultWarehouseId: string;
@@ -50,6 +51,7 @@ export function PurchaseOrdersTab({
   error,
   onRetry,
   canWrite,
+  canApprove,
   locale,
   warehouseOptions,
   defaultWarehouseId,
@@ -139,35 +141,41 @@ export function PurchaseOrdersTab({
           className="inline-flex items-center justify-end gap-1"
           onClick={(e) => e.stopPropagation()}
         >
-          {canWrite && row.status === 'Draft' ? (
+          {(canWrite || canApprove) && row.status === 'Draft' ? (
             <>
-              <Button
-                variant="outline"
-                size="xs"
-                aria-label={`Approve PO ${row.poNo}`}
-                isLoading={approvePoMutation.isPending}
-                onClick={() => approvePoMutation.mutate(row)}
-              >
-                Approve
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-label={`Edit PO ${row.poNo}`}
-                isLoading={loadingEditPoId === row.id}
-                onClick={() => onEditPo(row)}
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-label={`Delete PO ${row.poNo}`}
-                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                onClick={() => setDeletingPo(row)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+              {canApprove ? (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  aria-label={`Approve PO ${row.poNo}`}
+                  isLoading={approvePoMutation.isPending}
+                  onClick={() => approvePoMutation.mutate(row)}
+                >
+                  Approve
+                </Button>
+              ) : null}
+              {canWrite ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    aria-label={`Edit PO ${row.poNo}`}
+                    isLoading={loadingEditPoId === row.id}
+                    onClick={() => onEditPo(row)}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    aria-label={`Delete PO ${row.poNo}`}
+                    className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                    onClick={() => setDeletingPo(row)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </>
+              ) : null}
             </>
           ) : canWrite && row.status === 'Approved' ? (
             <Button
@@ -288,6 +296,7 @@ export function PurchaseOrdersTab({
         selectedPoId={selectedPoId}
         onClose={() => setSelectedPoId(null)}
         canWrite={canWrite}
+        canApprove={canApprove}
         locale={locale}
         formatVendor={formatVendor}
         formatItem={formatItem}

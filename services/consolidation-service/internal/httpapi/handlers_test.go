@@ -178,4 +178,41 @@ func TestConsolidationEliminationBalanceAndFinalize(t *testing.T) {
 	if stmtRec.Code != http.StatusOK || !strings.Contains(stmtRec.Body.String(), `"ctaReserve":"500000.0000"`) {
 		t.Fatalf("unexpected consolidated statements: %d %s", stmtRec.Code, stmtRec.Body.String())
 	}
+
+	// POST /consolidation-runs/{id}/finalize enforces consolidation:approve and Head Office tier
+	finWrite := httptest.NewRequest("POST", "/consolidation-runs/"+runID+"/finalize", nil)
+	finWrite.Header.Set("X-Organization-Id", orgID)
+	finWrite.Header.Set("X-User-Id", uuid.NewString())
+	finWrite.Header.Set("X-Roles", "FINANCE_MANAGER")
+	finWrite.Header.Set("X-Permissions", "consolidation:write")
+	finWrite.Header.Set("If-Match", `"1"`)
+	finWriteRec := httptest.NewRecorder()
+	h.ServeHTTP(finWriteRec, finWrite)
+	if finWriteRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for consolidation:write on finalize, got %d %s", finWriteRec.Code, finWriteRec.Body.String())
+	}
+
+	finSub := httptest.NewRequest("POST", "/consolidation-runs/"+runID+"/finalize", nil)
+	finSub.Header.Set("X-Organization-Id", orgID)
+	finSub.Header.Set("X-User-Id", uuid.NewString())
+	finSub.Header.Set("X-Roles", "SUBSIDIARY_ADMIN")
+	finSub.Header.Set("X-Permissions", "consolidation:approve")
+	finSub.Header.Set("If-Match", `"1"`)
+	finSubRec := httptest.NewRecorder()
+	h.ServeHTTP(finSubRec, finSub)
+	if finSubRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for SUBSIDIARY_ADMIN on finalize, got %d %s", finSubRec.Code, finSubRec.Body.String())
+	}
+
+	finOk := httptest.NewRequest("POST", "/consolidation-runs/"+runID+"/finalize", nil)
+	finOk.Header.Set("X-Organization-Id", orgID)
+	finOk.Header.Set("X-User-Id", uuid.NewString())
+	finOk.Header.Set("X-Roles", "EXECUTIVE")
+	finOk.Header.Set("X-Permissions", "consolidation:approve")
+	finOk.Header.Set("If-Match", `"1"`)
+	finOkRec := httptest.NewRecorder()
+	h.ServeHTTP(finOkRec, finOk)
+	if finOkRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for EXECUTIVE with consolidation:approve on finalize, got %d %s", finOkRec.Code, finOkRec.Body.String())
+	}
 }

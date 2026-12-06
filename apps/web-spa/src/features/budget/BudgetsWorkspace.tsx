@@ -254,7 +254,7 @@ export function BudgetsWorkspace() {
         }
       >
         <div className="space-y-4 text-xs">
-          <h3 className="font-bold uppercase tracking-wider text-slate-500">Budget Lines</h3>
+          <h3 className="font-medium text-ink-muted">Budget Lines</h3>
           {(detailQ.data?.lines ?? []).length === 0 ? (
             <p className="text-slate-500">No budget lines added yet.</p>
           ) : (

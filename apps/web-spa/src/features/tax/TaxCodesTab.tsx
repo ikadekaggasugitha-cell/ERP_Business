@@ -61,7 +61,7 @@ export function TaxCodesTab({
       width: '260px',
       cell: (row) => {
         if (!row.glAccountId) {
-          return <span className="text-xs text-slate-400">—</span>;
+          return <span className="text-xs text-slate-400">-</span>;
         }
         const acc = accountById.get(row.glAccountId);
         return acc ? (

@@ -12,7 +12,7 @@ function PrivacyPolicyPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-border bg-chrome">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link
             to="/login"
@@ -43,7 +43,7 @@ function PrivacyPolicyPage() {
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
-            <span>UU PDP No. 27/2022 · GDPR Art. 13–17</span>
+            <span>UU PDP No. 27/2022 · GDPR Art. 13-17</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">
             {isId ? 'Kebijakan Privasi Platform ERP Enterprise' : 'Enterprise ERP Platform Privacy Policy'}

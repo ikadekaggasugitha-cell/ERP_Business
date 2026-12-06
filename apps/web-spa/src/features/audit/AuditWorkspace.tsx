@@ -60,8 +60,13 @@ function AuditWorkspaceInner({
   const isId = locale === 'id';
 
   const [filters, setFilters] = useState<AuditFilterState>({
-    ...DEFAULT_FILTERS,
-    ...initialFilters,
+    entityType: initialFilters?.entityType ?? DEFAULT_FILTERS.entityType,
+    action: initialFilters?.action ?? DEFAULT_FILTERS.action,
+    actor: initialFilters?.actor ?? DEFAULT_FILTERS.actor,
+    dateFrom: initialFilters?.dateFrom ?? DEFAULT_FILTERS.dateFrom,
+    dateTo: initialFilters?.dateTo ?? DEFAULT_FILTERS.dateTo,
+    page: initialFilters?.page ?? DEFAULT_FILTERS.page,
+    size: initialFilters?.size ?? DEFAULT_FILTERS.size,
   });
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
@@ -86,7 +91,7 @@ function AuditWorkspaceInner({
   const meta = eventsQuery.data?.page;
 
   const filteredEvents = useMemo(() => {
-    const actorQ = filters.actor.trim().toLowerCase();
+    const actorQ = (filters.actor ?? '').trim().toLowerCase();
     const fromTs = filters.dateFrom ? Date.parse(`${filters.dateFrom}T00:00:00.000Z`) : null;
     const toTs = filters.dateTo ? Date.parse(`${filters.dateTo}T23:59:59.999Z`) : null;
 

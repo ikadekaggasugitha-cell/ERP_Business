@@ -45,6 +45,7 @@ function ProcurementContent() {
   const activeOrgId = activeOrg?.id ?? 'default-org';
   const defaultCurrency = activeOrg?.functionalCurrency ?? 'IDR';
   const canWrite = hasUserPermission(user, 'procurement:write');
+  const canApprove = hasUserPermission(user, ['procurement:approve', 'procurement.approve']);
 
   const [activeTab, setActiveTab] = useState<'orders' | 'requisitions' | 'receipts'>('orders');
   const [poPage, setPoPage] = useState(1);
@@ -226,7 +227,7 @@ function ProcurementContent() {
               <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 Procurement &amp; Purchasing
               </h1>
-              {!canWrite ? (
+              {!canWrite && !canApprove ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   <ShieldAlert className="h-3 w-3" /> Read-only
                 </span>
@@ -338,6 +339,7 @@ function ProcurementContent() {
             error={ordersQuery.error}
             onRetry={() => void ordersQuery.refetch()}
             canWrite={canWrite}
+            canApprove={canApprove}
             locale={locale}
             warehouseOptions={warehouseOptions}
             defaultWarehouseId={(warehousesLookupQuery.data ?? [])[0]?.id ?? ''}
@@ -362,6 +364,7 @@ function ProcurementContent() {
             error={requisitionsQuery.error}
             onRetry={() => void requisitionsQuery.refetch()}
             canWrite={canWrite}
+            canApprove={canApprove}
             locale={locale}
             formatItem={formatItem}
             onMutated={invalidateProcurement}

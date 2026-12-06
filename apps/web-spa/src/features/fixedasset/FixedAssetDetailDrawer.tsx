@@ -91,7 +91,7 @@ export function FixedAssetDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Depreciation Schedule</h3>
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">Depreciation Schedule</h3>
             {(depQ.data ?? []).length === 0 ? (
               <p className="text-slate-500">No depreciation entries posted yet.</p>
             ) : (
@@ -108,7 +108,7 @@ export function FixedAssetDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Transactions</h3>
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">Transactions</h3>
             {(txnQ.data ?? []).length === 0 ? (
               <p className="text-slate-500">No asset transactions recorded.</p>
             ) : (

@@ -72,10 +72,10 @@ export function CommandPalette() {
   return (
     <DialogPrimitive.Root open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
         <DialogPrimitive.Content
           aria-label={t('commandPalette.title')}
-          className="fixed left-1/2 top-[14%] z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-dialog)]"
+          className="fixed left-1/2 top-[14%] z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden rounded-md border border-border bg-surface shadow-[var(--shadow-dialog)]"
         >
           <DialogPrimitive.Title className="sr-only">
             {t('commandPalette.title')}
@@ -87,67 +87,65 @@ export function CommandPalette() {
             label={t('commandPalette.title')}
             className="flex flex-col text-ink"
           >
-            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-              <Search className="h-4 w-4 text-brand-600 dark:text-brand-400 shrink-0" />
+            <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
+              <Search className="h-4 w-4 text-ink-muted shrink-0" />
               <Command.Input
                 autoFocus
                 placeholder={t('commandPalette.placeholder')}
-                className="w-full bg-transparent text-sm text-ink placeholder:text-slate-400 focus:outline-none"
+                className="w-full bg-transparent text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
               />
-              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-surface-alt px-1.5 py-0.5 text-[10px] font-mono text-slate-500">
+              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-surface-alt px-1.5 py-0.5 text-[10px] font-mono text-ink-muted">
                 ESC
               </kbd>
             </div>
 
-            <Command.List className="max-h-96 overflow-y-auto p-2.5">
-              <Command.Empty className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+            <Command.List className="max-h-96 overflow-y-auto p-1.5">
+              <Command.Empty className="py-10 text-center text-xs text-ink-muted">
                 {t('commandPalette.noResults')}
               </Command.Empty>
 
               <Command.Group
                 heading={t('commandPalette.groupNavigation')}
-                className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"
+                className="px-2 py-1 text-[11px] font-medium text-ink-muted"
               >
                 {permittedModules.map((mod) => (
                   <Command.Item
                     key={mod.id}
                     value={`${t(mod.labelKey, mod.defaultLabel)} ${mod.serviceId} ${mod.keywords.join(' ')}`}
                     onSelect={() => navigateModule(mod.to, mod.portal)}
-                    className="flex items-center justify-between rounded-xl border border-transparent px-2.5 py-2 text-sm font-normal text-slate-700 dark:text-slate-200 cursor-pointer aria-selected:border-brand-200 aria-selected:bg-brand-50/80 aria-selected:text-brand-800 dark:aria-selected:border-brand-800/70 dark:aria-selected:bg-slate-800 dark:aria-selected:text-brand-300"
+                    className="flex items-center justify-between rounded border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-ink cursor-pointer aria-selected:border-border aria-selected:bg-surface-alt"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-alt text-slate-500 dark:text-slate-400">
-                        <Compass className="h-3.5 w-3.5" />
-                      </span>
+                      <Compass className="h-3.5 w-3.5 text-ink-muted shrink-0" aria-hidden="true" />
                       <span className="truncate font-medium">
                         {t(mod.labelKey, mod.defaultLabel)}
                       </span>
-                      <span className="rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      <span className="rounded-[3px] border border-border bg-surface-alt px-1.5 py-0.5 text-[10.5px] font-mono text-ink-muted">
                         {mod.serviceId}
                       </span>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <ArrowRight className="h-3.5 w-3.5 text-ink-muted shrink-0" />
                   </Command.Item>
                 ))}
               </Command.Group>
 
-              <Command.Separator className="my-1.5 h-px bg-slate-100 dark:bg-slate-800" />
+              <Command.Separator className="my-1.5 h-px bg-border-subtle" />
 
               <Command.Group
                 heading={t('commandPalette.groupQuickActions')}
-                className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                className="px-2 py-1 text-[11px] font-medium text-ink-muted"
               >
                 <Command.Item
                   value="toggle theme light dark mode tema terang gelap"
                   onSelect={() =>
                     runAndClose(() => setTheme(theme === 'dark' ? 'light' : 'dark'))
                   }
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer aria-selected:bg-brand-50 dark:aria-selected:bg-slate-800"
+                  className="flex items-center gap-2.5 rounded px-2.5 py-1.5 text-[13px] text-ink cursor-pointer aria-selected:bg-surface-alt"
                 >
                   {theme === 'dark' ? (
-                    <Sun className="h-4 w-4 text-amber-500" />
+                    <Sun className="h-3.5 w-3.5 text-warn" />
                   ) : (
-                    <Moon className="h-4 w-4 text-slate-500" />
+                    <Moon className="h-3.5 w-3.5 text-ink-muted" />
                   )}
                   <span>
                     {theme === 'dark'
@@ -161,9 +159,9 @@ export function CommandPalette() {
                   onSelect={() =>
                     runAndClose(() => setLocale(locale === 'id' ? 'en' : 'id'))
                   }
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer aria-selected:bg-brand-50 dark:aria-selected:bg-slate-800"
+                  className="flex items-center gap-2.5 rounded px-2.5 py-1.5 text-[13px] text-ink cursor-pointer aria-selected:bg-surface-alt"
                 >
-                  <Languages className="h-4 w-4 text-brand-600" />
+                  <Languages className="h-3.5 w-3.5 text-cool" />
                   <span>
                     {locale === 'id'
                       ? t('commandPalette.switchToEn')
@@ -185,9 +183,9 @@ export function CommandPalette() {
                         }
                       })
                     }
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer aria-selected:bg-brand-50 dark:aria-selected:bg-slate-800"
+                    className="flex items-center gap-2.5 rounded px-2.5 py-1.5 text-[13px] text-ink cursor-pointer aria-selected:bg-surface-alt"
                   >
-                    <Layers className="h-4 w-4 text-slate-400" />
+                    <Layers className="h-3.5 w-3.5 text-ink-muted" />
                     <span>
                       {t('commandPalette.switchPortalPrefix')}: {t(`portals.${p}`)}
                     </span>
@@ -199,17 +197,17 @@ export function CommandPalette() {
                     key={org.id}
                     value={`org entity branch holding ${org.code} ${org.name}`}
                     onSelect={() => runAndClose(() => setActiveOrg(org))}
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer aria-selected:bg-brand-50 dark:aria-selected:bg-slate-800"
+                    className="flex items-center justify-between rounded px-2.5 py-1.5 text-[13px] text-ink cursor-pointer aria-selected:bg-surface-alt"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
+                      <Building2 className="h-3.5 w-3.5 text-ink-muted shrink-0" />
                       <span className="truncate">
-                        {org.code} — {org.name}
+                        {org.code}: {org.name}
                       </span>
                     </div>
                     {activeOrg?.id === org.id ? (
-                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        ACTIVE
+                      <span className="text-[11px] font-medium text-ok">
+                        Active
                       </span>
                     ) : null}
                   </Command.Item>
@@ -217,9 +215,9 @@ export function CommandPalette() {
               </Command.Group>
             </Command.List>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border-subtle dark:border-slate-800 bg-surface-alt px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-2 border-t border-border bg-surface-alt px-3.5 py-2 text-[11px] text-ink-muted">
               <span>{t('commandPalette.footerNavHint')}</span>
-              <span className="font-semibold text-brand-700 dark:text-brand-400">
+              <span className="font-medium text-ink">
                 Portal: {t(`portals.${portal}Short`)}
               </span>
             </div>

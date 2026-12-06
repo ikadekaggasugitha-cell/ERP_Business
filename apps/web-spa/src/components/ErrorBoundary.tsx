@@ -26,21 +26,24 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-lg shadow-md p-6">
-            <h1 className="text-2xl font-bold text-red-600 mb-4">Application Error</h1>
-            <p className="text-gray-700 mb-4">
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-surface border border-border rounded-lg p-6">
+            <h1 className="text-xl font-medium text-bad mb-3">Application Error</h1>
+            <p className="text-sm text-ink-2 mb-4">
               An unexpected error occurred. Please try refreshing the page.
             </p>
             {this.state.error && (
-              <details className="mt-4 p-3 bg-gray-100 rounded text-sm font-mono whitespace-pre-wrap break-words">
-                <summary className="cursor-pointer font-semibold">Error Details</summary>
-                <pre className="mt-2">{this.state.error.toString()}</pre>
+              <details className="mt-4 p-3 bg-surface-muted border border-border rounded-md text-xs">
+                <summary className="cursor-pointer font-medium text-ink">Error Details</summary>
+                <pre className="mt-2 font-mono whitespace-pre-wrap break-words text-ink-2">
+                  {this.state.error.toString()}
+                </pre>
               </details>
             )}
             <button
+              type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+              className="mt-6 w-full h-9 px-4 bg-accent text-accent-ink text-sm font-medium rounded-md hover:bg-accent-hover transition-colors cursor-pointer"
             >
               Reload Page
             </button>

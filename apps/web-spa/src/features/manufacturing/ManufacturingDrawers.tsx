@@ -113,11 +113,11 @@ export function WorkOrderDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Required Material Breakdown (BOM)
             </h3>
             {bomDetailQuery.isLoading ? (
-              <p className="text-xs text-slate-500">Loading BOM components...</p>
+              <p className="text-xs text-slate-500">Loading BOM components…</p>
             ) : bomDetailQuery.data ? (
               <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                 {bomDetailQuery.data.lines.map((line) => {
@@ -178,7 +178,7 @@ export function BomDetailDrawer({
       size="lg"
     >
       {bomDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading BOM components...</p>
+        <p className="text-sm text-slate-500">Loading BOM components…</p>
       ) : bomDetailQuery.error ? (
         <ErrorState error={bomDetailQuery.error} onRetry={() => void bomDetailQuery.refetch()} />
       ) : bomDetailQuery.data ? (
@@ -203,7 +203,7 @@ export function BomDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Components ({bomDetailQuery.data.lines.length})
             </h3>
             <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">

@@ -68,7 +68,7 @@ export function PartyDetailDrawer({
       }
     >
       {partyDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading partner details...</p>
+        <p className="text-sm text-slate-500">Loading partner details…</p>
       ) : partyDetailQuery.error ? (
         <ErrorState
           error={partyDetailQuery.error}
@@ -106,7 +106,7 @@ export function PartyDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
               <MapPin className="h-3.5 w-3.5" /> Registered Addresses
             </h3>
             {partyDetailQuery.data.addresses.length === 0 ? (
@@ -209,7 +209,7 @@ export function ItemDetailDrawer({
       }
     >
       {itemDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading item details...</p>
+        <p className="text-sm text-slate-500">Loading item details…</p>
       ) : itemDetailQuery.error ? (
         <ErrorState error={itemDetailQuery.error} onRetry={() => void itemDetailQuery.refetch()} />
       ) : itemDetailQuery.data ? (
@@ -236,7 +236,7 @@ export function ItemDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">
               UOM Conversions
             </h3>
             {itemDetailQuery.data.uoms.length === 0 ? (

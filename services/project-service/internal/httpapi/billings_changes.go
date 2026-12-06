@@ -82,7 +82,7 @@ func (s *Server) createBilling(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) approveBilling(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
+	scope, user, ok := requireProjectApprove(w, r)
 	if !ok {
 		return
 	}
@@ -186,7 +186,7 @@ func (s *Server) createChangeOrder(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) decideChangeOrder(status string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		scope, user, ok := httpx.RequireWrite(w, r, "project:write")
+		scope, user, ok := requireProjectApprove(w, r)
 		if !ok {
 			return
 		}

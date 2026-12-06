@@ -185,7 +185,7 @@ func (s *Server) completeTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) transitionRun(w http.ResponseWriter, r *http.Request, target string) {
-	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
+	scope, user, ok := requireFinancialCloseApprove(w, r)
 	if !ok {
 		return
 	}

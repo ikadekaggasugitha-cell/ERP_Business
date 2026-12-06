@@ -8,13 +8,22 @@ export function Toaster() {
     <SonnerToaster
       theme={theme}
       position="bottom-right"
-      richColors
       closeButton
       duration={4500}
       toastOptions={{
+        style: {
+          background: 'var(--erp-toast-bg)',
+          color: 'var(--erp-toast-ink)',
+          borderColor: 'var(--erp-toast-border)',
+          boxShadow: 'var(--shadow-toast)',
+        },
         classNames: {
           toast:
-            'font-sans border border-slate-200 dark:border-slate-800 shadow-lg rounded-xl',
+            'erp-toast font-sans rounded-md border border-toast-border bg-toast-bg text-toast-ink shadow-[var(--shadow-toast)] text-xs',
+          title: 'font-medium text-toast-ink',
+          description: 'text-toast-muted',
+          closeButton:
+            'border border-toast-border bg-toast-bg text-toast-muted hover:text-toast-ink',
         },
       }}
     />

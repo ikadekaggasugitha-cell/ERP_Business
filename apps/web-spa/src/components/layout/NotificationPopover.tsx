@@ -15,26 +15,10 @@ import { useUiStore, type UiNotification } from '../../store/ui-store';
 import { Button } from '../ui/Button';
 
 const TYPE_ICON: Record<UiNotification['type'], React.ReactNode> = {
-  success: (
-    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-400 shrink-0">
-      <CheckCircle2 className="h-3.5 w-3.5" />
-    </span>
-  ),
-  warning: (
-    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-400 shrink-0">
-      <AlertTriangle className="h-3.5 w-3.5" />
-    </span>
-  ),
-  error: (
-    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-400 shrink-0">
-      <AlertCircle className="h-3.5 w-3.5" />
-    </span>
-  ),
-  info: (
-    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-600 dark:border-brand-800/70 dark:bg-brand-950/60 dark:text-brand-400 shrink-0">
-      <Info className="h-3.5 w-3.5" />
-    </span>
-  ),
+  success: <CheckCircle2 className="h-4 w-4 text-ok shrink-0" aria-hidden="true" />,
+  warning: <AlertTriangle className="h-4 w-4 text-warn shrink-0" aria-hidden="true" />,
+  error: <AlertCircle className="h-4 w-4 text-bad shrink-0" aria-hidden="true" />,
+  info: <Info className="h-4 w-4 text-info shrink-0" aria-hidden="true" />,
 };
 
 export function NotificationPopover() {
@@ -49,11 +33,11 @@ export function NotificationPopover() {
         <button
           type="button"
           aria-label={t('app.notifications')}
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-surface-muted hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 cursor-pointer transition-colors"
+          className="relative inline-flex h-8 w-8 items-center justify-center rounded text-ink-2 hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
         >
-          <Bell className="h-4.5 w-4.5" />
+          <Bell className="h-4 w-4" />
           {unreadCount > 0 ? (
-            <span className="absolute right-1 top-1 inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white leading-none">
+            <span className="absolute right-0.5 top-0.5 inline-flex min-w-4 h-4 items-center justify-center rounded-[3px] bg-cool px-1 text-[10px] font-semibold text-accent-ink leading-none">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           ) : null}
@@ -63,14 +47,14 @@ export function NotificationPopover() {
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           align="end"
-          sideOffset={8}
-          className="z-50 w-80 sm:w-96 overflow-hidden rounded-2xl border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
+          sideOffset={6}
+          className="z-50 w-80 sm:w-96 overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
         >
-          <div className="flex items-center justify-between border-b border-border-subtle dark:border-slate-800 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5 bg-surface-alt">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold">{t('app.notifications')}</span>
+              <span className="text-xs font-semibold text-ink">{t('app.notifications')}</span>
               {unreadCount > 0 ? (
-                <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300">
+                <span className="rounded-[3px] border border-bad-border bg-bad-soft px-1.5 py-0.5 text-[11px] font-medium text-bad">
                   {t('app.newCount', { count: unreadCount })}
                 </span>
               ) : null}
@@ -83,7 +67,6 @@ export function NotificationPopover() {
                   size="xs"
                   leftIcon={<CheckCheck className="h-3.5 w-3.5" />}
                   onClick={markAllAsRead}
-                  className="text-brand-700 dark:text-brand-400"
                 >
                   {t('app.markAllRead')}
                 </Button>
@@ -95,15 +78,15 @@ export function NotificationPopover() {
                   aria-label={t('app.clearAll')}
                   onClick={clearNotifications}
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-slate-400 hover:text-rose-600" />
+                  <Trash2 className="h-3.5 w-3.5 text-ink-muted hover:text-bad" />
                 </Button>
               ) : null}
             </div>
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-border-subtle dark:divide-slate-800">
+          <div className="max-h-80 overflow-y-auto divide-y divide-border-subtle">
             {notifications.length === 0 ? (
-              <div className="py-10 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="py-10 px-4 text-center text-xs text-ink-muted">
                 {t('app.noNotifications')}
               </div>
             ) : (
@@ -113,28 +96,26 @@ export function NotificationPopover() {
                   type="button"
                   onClick={() => markAsRead(item.id)}
                   className={cn(
-                    'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors cursor-pointer hover:bg-surface-alt dark:hover:bg-slate-800/60',
-                    !item.read && 'bg-brand-50/40 dark:bg-brand-950/20'
+                    'flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer hover:bg-surface-alt',
+                    !item.read && 'bg-info-soft/50'
                   )}
                 >
                   <div className="mt-0.5">{TYPE_ICON[item.type]}</div>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      <span className="text-xs font-semibold text-ink truncate">
                         {item.title}
                       </span>
                       <span className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                        <span className="text-[11px] font-mono text-ink-muted">
                           {formatDateTime(item.timestamp, locale)}
                         </span>
                         {!item.read ? (
-                          <span className="h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-400" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-info" />
                         ) : null}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                      {item.message}
-                    </p>
+                    <p className="text-xs text-ink-2 leading-snug">{item.message}</p>
                   </div>
                 </button>
               ))

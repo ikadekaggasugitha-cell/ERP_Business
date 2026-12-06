@@ -81,7 +81,7 @@ func (s *Server) createBudget(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) approveBudget(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := httpx.RequireWrite(w, r, "project:write")
+	scope, user, ok := requireProjectApprove(w, r)
 	if !ok {
 		return
 	}

@@ -51,88 +51,87 @@ export function Navbar() {
   const homeRoute = getDefaultLandingRoute(user).to;
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-border bg-chrome/95 backdrop-blur-md">
-      <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-5">
-        {/* Left: Mobile Drawer Button + Brand + Portal Mode Switcher */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="sticky top-0 z-30 h-12 border-b border-border bg-chrome">
+      <div className="flex h-full items-center justify-between gap-2 px-2.5 sm:px-4">
+        {/* Left: Mobile Menu + Brand + Portal Switcher */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label={t('app.openMenu')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-surface-muted md:hidden dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-ink-2 hover:bg-surface-muted md:hidden cursor-pointer transition-colors"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-4.5 w-4.5" />
           </button>
 
-          <Link to={homeRoute as '/'} className="flex items-center gap-2.5 shrink-0">
-            <BrandLogo size="md" />
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                {t('app.title')}
-              </span>
-              <span className="inline-flex items-center rounded-md border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-brand-700 dark:border-brand-800/70 dark:bg-brand-950/60 dark:text-brand-300">
-                v2.4
-              </span>
-            </div>
+          <Link to={homeRoute as '/'} className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+            <BrandLogo size="sm" />
+            <span className="hidden sm:inline whitespace-nowrap text-[13px] font-semibold tracking-tight text-ink">
+              {t('app.title')}
+            </span>
           </Link>
 
-          <div className="hidden lg:block ml-2">
+          <span className="hidden lg:inline-block h-4 w-px bg-border mx-1" aria-hidden="true" />
+
+          <div className="hidden lg:block">
             <PortalSwitcher />
           </div>
         </div>
 
-        {/* Center/Right Utilities */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Right Control-Plane Utilities */}
+        <div className="flex items-center gap-1 sm:gap-1.5">
           {/* Command Palette Trigger */}
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={t('app.searchTrigger')}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-alt px-2.5 text-xs text-slate-500 hover:border-border-strong hover:bg-surface-muted dark:bg-slate-800/70 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+            className="inline-flex h-8 shrink-0 items-center gap-2 rounded border border-border bg-surface px-2.5 text-xs text-ink-muted hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
           >
-            <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden xl:inline max-w-44 truncate">
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden 2xl:inline max-w-44 truncate">
               {t('app.searchTrigger')}
             </span>
-            <kbd className="hidden md:inline-flex rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+            <kbd className="hidden md:inline-flex rounded border border-border bg-surface-alt px-1.5 py-0.5 text-[10px] font-mono text-ink-muted whitespace-nowrap">
               ⌘K
             </kbd>
           </button>
 
-          {/* Organization Switcher */}
+          {/* Organization / Tenant RLS Switcher */}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
                 type="button"
                 aria-label={t('app.orgSwitch')}
-                className="inline-flex h-9 max-w-40 sm:max-w-56 md:max-w-64 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-slate-700 hover:bg-surface-alt dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                className="inline-flex h-8 max-w-36 lg:max-w-52 items-center gap-1.5 rounded border border-border bg-surface px-2 sm:px-2.5 text-xs font-medium text-ink hover:border-border-strong hover:bg-surface-alt cursor-pointer transition-colors shrink-0"
               >
-                <Building2 className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
-                <span className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                <Building2 className="h-3.5 w-3.5 text-ink-muted shrink-0" aria-hidden="true" />
+                <span className="whitespace-nowrap font-mono font-medium text-ink">
                   {activeOrg?.code ?? 'ORG'}
                 </span>
-                <span className="hidden md:inline truncate text-slate-500 dark:text-slate-400">
-                  {activeOrg?.name ? `· ${activeOrg.name}` : ''}
-                </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                {activeOrg?.name ? (
+                  <span className="hidden lg:inline max-w-32 2xl:max-w-44 truncate text-ink-muted">
+                    {activeOrg.name}
+                  </span>
+                ) : null}
+                <ChevronDown className="h-3.5 w-3.5 text-ink-muted shrink-0" aria-hidden="true" />
               </button>
             </DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>
               <DropdownMenu.Content
                 align="end"
-                sideOffset={8}
-                className="z-50 w-80 rounded-2xl border border-border bg-surface p-2 text-ink shadow-[var(--shadow-popover)]"
+                sideOffset={6}
+                className="z-50 w-80 overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
               >
-                <div className="px-2.5 pt-1.5 pb-2 border-b border-border-subtle dark:border-slate-800 mb-1.5">
-                  <DropdownMenu.Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <div className="px-3.5 py-2.5 border-b border-border bg-surface-alt">
+                  <DropdownMenu.Label className="text-xs font-semibold text-ink">
                     {t('app.orgSwitchTitle')}
                   </DropdownMenu.Label>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  <p className="mt-0.5 text-[11px] text-ink-muted leading-snug">
                     {t('app.orgSwitchSubtitle')}
                   </p>
                 </div>
-                <div className="space-y-1">
+                <div className="divide-y divide-border-subtle max-h-72 overflow-y-auto">
                   {organizations.map((org) => {
                     const selected = activeOrg?.id === org.id;
                     return (
@@ -140,36 +139,24 @@ export function Navbar() {
                         key={org.id}
                         onSelect={() => setActiveOrg(org)}
                         className={cn(
-                          'flex items-center justify-between gap-2.5 rounded-xl border px-2.5 py-2 text-xs outline-none cursor-pointer transition-colors',
+                          'flex items-center justify-between gap-2.5 px-3.5 py-2 text-xs outline-none cursor-pointer transition-colors',
                           selected
-                            ? 'border-brand-500 bg-brand-50/75 dark:border-brand-500/70 dark:bg-brand-950/40'
-                            : 'border-border-subtle bg-surface-alt/60 hover:bg-surface-muted focus:bg-brand-50/60 dark:border-slate-800 dark:bg-slate-800/40 dark:focus:bg-slate-800'
+                            ? 'bg-cool-soft text-ink'
+                            : 'hover:bg-surface-alt focus:bg-surface-alt'
                         )}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={cn(
-                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
-                              selected
-                                ? 'border-brand-600 bg-brand-600 text-white'
-                                : 'border-border bg-surface text-slate-500 dark:text-slate-400'
-                            )}
-                          >
-                            <Building2 className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="truncate font-semibold text-slate-900 dark:text-slate-100">
-                              {org.code} · {org.name}
-                            </div>
-                            <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400">
-                              <span className="font-mono">{org.functionalCurrency}</span>
-                              <span>·</span>
-                              <span className="truncate">{org.type}</span>
-                            </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-medium text-ink">
+                            <span className="font-mono text-[11px] text-cool">{org.code}</span>
+                            <span className="truncate">{org.name}</span>
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink-muted">
+                            <span className="font-mono">{org.functionalCurrency}</span>
+                            <span className="truncate">{org.type}</span>
                           </div>
                         </div>
                         {selected ? (
-                          <Check className="h-4 w-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-cool shrink-0" aria-hidden="true" />
                         ) : null}
                       </DropdownMenu.Item>
                     );
@@ -179,30 +166,21 @@ export function Navbar() {
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
 
-          {/* Live SSE Connection Indicator */}
+          {/* Gateway Event Bus Readout */}
           <div
             aria-live="polite"
             title={isOffline ? t('app.demoBannerTitle') : isRealtimeConnected ? t('app.liveSse') : t('app.offlineSse')}
-            className={cn(
-              'hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold',
-              isOffline
-                ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300'
-                : isRealtimeConnected
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'border-border bg-surface-muted text-slate-600 dark:text-slate-300'
-            )}
+            className="hidden sm:inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-border bg-surface px-2 text-xs font-medium text-ink-2"
           >
             <span
               className={cn(
-                'h-2 w-2 rounded-full',
-                isOffline
-                  ? 'bg-amber-500'
-                  : isRealtimeConnected
-                    ? 'bg-emerald-500 animate-pulse'
-                    : 'bg-slate-400'
+                'h-1.5 w-1.5 rounded-full shrink-0',
+                isOffline ? 'bg-warn' : isRealtimeConnected ? 'bg-ok' : 'bg-ink-muted'
               )}
+              aria-hidden="true"
             />
-            <span className="hidden xl:inline">
+            <span className="hidden lg:inline whitespace-nowrap font-mono text-[11px] text-ink-muted">GW-000</span>
+            <span className="hidden xl:inline whitespace-nowrap text-ink-2">
               {isOffline
                 ? t('app.demoShort')
                 : isRealtimeConnected
@@ -211,12 +189,14 @@ export function Navbar() {
             </span>
           </div>
 
+          <span className="hidden sm:inline-block h-4 w-px bg-border mx-0.5" aria-hidden="true" />
+
           {/* Language Toggle ID/EN */}
           <button
             type="button"
             onClick={() => setLocale(locale === 'id' ? 'en' : 'id')}
             aria-label={t('app.switchLanguage')}
-            className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface px-2.5 text-xs font-mono font-semibold text-slate-700 hover:bg-surface-muted dark:text-slate-200 cursor-pointer transition-colors"
+            className="inline-flex h-8 items-center justify-center rounded border border-border bg-surface px-2 text-xs font-medium text-ink-2 hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
           >
             {locale.toUpperCase()}
           </button>
@@ -227,9 +207,13 @@ export function Navbar() {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t('app.lightMode') : t('app.darkMode')}
             title={theme === 'dark' ? t('app.lightMode') : t('app.darkMode')}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-surface-muted hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded border border-transparent text-ink-2 hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
           >
-            {theme === 'dark' ? <Sun className="h-4.5 w-4.5 text-amber-400" /> : <Moon className="h-4.5 w-4.5" />}
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 text-warn" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
           </button>
 
           {/* Notification Bell Popover */}
@@ -241,46 +225,46 @@ export function Navbar() {
               <button
                 type="button"
                 aria-label={t('app.profile')}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface pl-1.5 pr-2.5 text-xs hover:bg-surface-alt dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-border bg-surface pl-1 pr-1 sm:pr-2 text-xs hover:border-border-strong hover:bg-surface-alt cursor-pointer transition-colors"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-600 text-white text-[11px] font-bold">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] bg-accent text-accent-ink text-[11px] font-semibold">
                   {userInitials}
                 </span>
-                <span className="hidden md:inline max-w-32 truncate font-semibold text-slate-800 dark:text-slate-100">
+                <span className="hidden xl:inline max-w-28 truncate font-medium text-ink">
                   {user?.fullName || user?.username || 'User'}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400 hidden sm:inline" />
+                <ChevronDown className="h-3.5 w-3.5 text-ink-muted hidden sm:inline shrink-0" aria-hidden="true" />
               </button>
             </DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>
               <DropdownMenu.Content
                 align="end"
-                sideOffset={8}
-                className="z-50 w-80 rounded-2xl border border-border bg-surface p-3 text-ink shadow-[var(--shadow-popover)]"
+                sideOffset={6}
+                className="z-50 w-80 overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
               >
-                <div className="flex items-center gap-3 pb-3 border-b border-border-subtle dark:border-slate-800">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white text-sm font-bold">
+                <div className="flex items-center gap-3 p-3.5 border-b border-border">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-accent text-accent-ink text-xs font-semibold">
                     {userInitials}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold truncate text-slate-900 dark:text-slate-100">
+                    <p className="text-sm font-semibold truncate text-ink">
                       {user?.fullName || user?.username}
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs text-ink-muted truncate">
                       {user?.email || user?.username}
-                      {user?.roles?.length ? ` · ${user.roles[0]}` : ''}
+                      {user?.roles?.length ? `, ${user.roles[0]}` : ''}
                     </p>
                     {adminTierLabel ? (
-                      <span className="mt-1 inline-flex items-center rounded-md border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 dark:border-brand-800/70 dark:bg-brand-950/60 dark:text-brand-300">
+                      <span className="mt-1 inline-flex items-center rounded-[3px] border border-border bg-surface-alt px-1.5 py-0.5 text-[11px] font-medium text-ink-2">
                         {adminTierLabel}
                       </span>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="my-2.5 rounded-xl border border-border-subtle bg-surface-alt/90 dark:border-slate-800 dark:bg-slate-800/50 p-2.5 space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="bg-surface-alt p-3.5 border-b border-border space-y-2">
+                  <p className="text-xs font-medium text-ink-muted">
                     {t('app.accessContextLabel')}
                   </p>
                   {visiblePermissions.length > 0 ? (
@@ -288,43 +272,43 @@ export function Navbar() {
                       {visiblePermissions.map((perm) => (
                         <span
                           key={perm}
-                          className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-[10px] font-mono font-semibold text-brand-700 dark:border-brand-800/70 dark:bg-brand-950/60 dark:text-brand-300"
+                          className="inline-flex items-center rounded-[3px] border border-border bg-surface px-1.5 py-0.5 text-[11px] font-mono text-ink-2"
                         >
                           {perm}
                         </span>
                       ))}
                       {(user?.permissions?.length ?? 0) > visiblePermissions.length ? (
-                        <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-mono text-slate-500">
+                        <span className="inline-flex items-center rounded-[3px] border border-border bg-surface px-1.5 py-0.5 text-[11px] font-mono text-ink-muted">
                           +{(user?.permissions?.length ?? 0) - visiblePermissions.length}
                         </span>
                       ) : null}
                     </div>
                   ) : null}
-                  <div className="space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                  <div className="space-y-0.5 text-xs text-ink-2">
                     <p className="truncate">
                       {t('app.activeEntity')}:{' '}
-                      <span className="font-semibold text-slate-800 dark:text-slate-100">
-                        {activeOrg ? `${activeOrg.code} · ${activeOrg.name}` : '—'}
+                      <span className="font-medium text-ink">
+                        {activeOrg ? `${activeOrg.code}, ${activeOrg.name}` : '-'}
                       </span>
                     </p>
-                    <p className="truncate text-slate-500 dark:text-slate-400">
-                      Portal: {t(`portals.${portal}`)} · {activeOrg?.functionalCurrency ?? 'IDR'}
+                    <p className="truncate text-ink-muted">
+                      Portal: {t(`portals.${portal}`)} ({activeOrg?.functionalCurrency ?? 'IDR'})
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2 p-2.5">
                   <DropdownMenu.Item
                     onSelect={() => void navigate({ to: '/settings' })}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2 text-xs font-semibold text-slate-700 outline-none cursor-pointer hover:bg-surface-alt focus:bg-surface-muted dark:text-slate-200"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink outline-none cursor-pointer hover:bg-surface-alt focus:bg-surface-alt"
                   >
-                    <Settings className="h-3.5 w-3.5 text-slate-400" />
+                    <Settings className="h-3.5 w-3.5 text-ink-muted" />
                     <span>{t('app.preferencesAndSecurity')}</span>
                   </DropdownMenu.Item>
 
                   <DropdownMenu.Item
                     onSelect={handleLogout}
-                    className="flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 outline-none cursor-pointer hover:bg-rose-100 focus:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300 dark:focus:bg-rose-950/80"
+                    className="flex items-center justify-center gap-1.5 rounded border border-bad-border bg-bad-soft px-3 py-1.5 text-xs font-medium text-bad outline-none cursor-pointer hover:opacity-90 focus:opacity-90"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     <span>{t('app.logout')}</span>

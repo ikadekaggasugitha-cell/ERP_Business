@@ -183,7 +183,7 @@ export function ReceiveGoodsDialog({
 
         {poDetailQuery.data && poDetailQuery.data.id === receivingPo?.id ? (
           <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-medium text-ink-muted">
               PO Ordered Quantities
             </p>
             {poDetailQuery.data.lines.map((line) => (
@@ -309,7 +309,7 @@ export function RequisitionFormDialog({
 
         <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <h3 className="text-xs font-medium text-ink-muted">
               Requested Items
             </h3>
             <Button

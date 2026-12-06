@@ -31,12 +31,16 @@ const FULL_USER: User = {
   permissions: [
     'ap:read',
     'ap:write',
+    'ap:approve',
     'ar:read',
     'ar:write',
+    'ar:approve',
     'tax:read',
     'tax:write',
+    'tax:approve',
     'treasury:read',
     'treasury:write',
+    'treasury:approve',
     'currency:read',
     'currency:write',
     'masterdata:read',
@@ -314,6 +318,83 @@ describe('Wave 2B: AP Workspace', () => {
     await userEvent.click(screen.getByText('BILL-2026-0002'));
     expect(screen.queryByRole('button', { name: /Record \/ Post/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Edit Draft/i })).not.toBeInTheDocument();
+  });
+
+  it('separates AP write vs approve buttons for EXECUTIVE (approve-only) and Maker L1 (write-only)', async () => {
+    const user = userEvent.setup();
+    apiClientMock.mockImplementation(async (endpoint: string) => {
+      if (endpoint === '/vendor-invoices') {
+        return emptyPage([
+          {
+            id: 'ap-inv-sod',
+            invoiceNo: 'BILL-2026-SOD',
+            vendorId: VENDOR_ID,
+            invoiceDate: '2026-11-01',
+            dueDate: '2026-12-01',
+            currencyCode: 'IDR',
+            totalAmount: '1500000.0000',
+            outstandingAmount: '1500000.0000',
+            status: 'Draft',
+            rowVersion: 1,
+          },
+        ]);
+      }
+      if (endpoint === '/vendor-invoices/ap-inv-sod') {
+        return {
+          id: 'ap-inv-sod',
+          invoiceNo: 'BILL-2026-SOD',
+          vendorId: VENDOR_ID,
+          invoiceDate: '2026-11-01',
+          dueDate: '2026-12-01',
+          currencyCode: 'IDR',
+          totalAmount: '1500000.0000',
+          outstandingAmount: '1500000.0000',
+          status: 'Draft',
+          rowVersion: 1,
+          lines: [],
+        };
+      }
+      return emptyPage([]);
+    });
+
+    // EXECUTIVE: approve-only (sees Record / Post, hides New/Edit/Delete)
+    useAuthStore.getState().setAuth(
+      { ...FULL_USER, role: 'EXECUTIVE', permissions: ['ap:read', 'ap:approve'] },
+      'test-token',
+      DEFAULT_HOLDING_ORG,
+    );
+    const Wrapper1 = createWrapper();
+    const { unmount } = render(
+      <Wrapper1>
+        <ApWorkspace />
+      </Wrapper1>,
+    );
+    expect(await screen.findByText('BILL-2026-SOD')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /New Vendor Invoice/i })).not.toBeInTheDocument();
+    await user.click(screen.getByText('BILL-2026-SOD'));
+    expect(await screen.findByRole('button', { name: /Record \/ Post/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Edit Draft/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete$/i })).not.toBeInTheDocument();
+    unmount();
+
+    // Maker L1: write-only (sees New/Edit/Delete, hides Record / Post)
+    useAuthStore.getState().setAuth(
+      { ...FULL_USER, role: 'FINANCE_STAFF', permissions: ['ap:read', 'ap:write'] },
+      'test-token',
+      DEFAULT_HOLDING_ORG,
+    );
+    const Wrapper2 = createWrapper();
+    render(
+      <Wrapper2>
+        <ApWorkspace />
+      </Wrapper2>,
+    );
+    expect(await screen.findByText('BILL-2026-SOD')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /New Vendor Invoice/i })).toBeInTheDocument();
+    await user.click(screen.getByText('BILL-2026-SOD'));
+    expect(await screen.findByRole('button', { name: /Edit Draft/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Record \/ Post/i })).not.toBeInTheDocument();
   });
 });
 

@@ -255,9 +255,9 @@ export function OrganizationDialogs({
           {!editingOrg && (
             <>
               <div className="sm:col-span-2 border-t border-[var(--border-subtle)] pt-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <p className="text-xs font-medium text-ink-muted">
                   {isId
-                    ? 'Metadata Lokasi Fisik (Site / Place — Opsional)'
+                    ? 'Metadata Lokasi Fisik (Site / Place, Opsional)'
                     : 'Physical Site / Place Metadata (Optional)'}
                 </p>
               </div>
@@ -405,8 +405,8 @@ export function OrganizationDialogs({
         }
       >
         {deleteTarget && (
-          <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 text-sm font-mono">
-            {deleteTarget.code} — {deleteTarget.name}
+          <div className="rounded-md border border-bad-border bg-bad-soft p-3 text-sm font-mono">
+            {deleteTarget.code}: {deleteTarget.name}
           </div>
         )}
       </AppDialog>

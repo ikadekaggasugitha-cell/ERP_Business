@@ -32,10 +32,10 @@ export function FormField({
       ) : null}
       {children}
       {description && !error ? (
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">{description}</p>
+        <p className="text-[11px] text-ink-muted leading-snug">{description}</p>
       ) : null}
       {error ? (
-        <p role="alert" className="text-[11px] font-medium text-rose-600 dark:text-rose-400 leading-snug">
+        <p role="alert" className="text-[11px] font-medium text-bad leading-snug">
           {error}
         </p>
       ) : null}

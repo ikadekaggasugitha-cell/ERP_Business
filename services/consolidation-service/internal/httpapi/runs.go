@@ -238,7 +238,7 @@ func (s *Server) postAdjustments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) finalizeRun(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := requireWrite(w, r)
+	scope, user, ok := requireApprove(w, r)
 	if !ok {
 		return
 	}

@@ -65,23 +65,21 @@ function AuthLayout() {
         <Sidebar />
         <main
           className={cn(
-            'flex-1 min-w-0 px-4 pt-4 pb-24 sm:px-6 sm:pt-6 md:pb-8 transition-all duration-200',
-            sidebarCollapsed ? 'md:ml-16' : 'md:ml-64'
+            'flex-1 min-w-0 px-3 pt-4 pb-20 sm:px-5 sm:pt-5 md:pb-6',
+            sidebarCollapsed ? 'md:ml-14' : 'md:ml-[236px]'
           )}
         >
-          <div className="max-w-[1400px] mx-auto space-y-5">
+          <div className="max-w-[1600px] mx-auto space-y-4">
             {isDemoSession || demoMode ? (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warn-border bg-warn-soft px-3.5 py-2 text-xs text-ink"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <AlertTriangle className="h-4 w-4 text-warn shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
-                    <span className="font-bold">{t('app.demoBannerTitle')}: </span>
-                    <span className="text-amber-800 dark:text-amber-300">
-                      {t('app.demoBannerDesc')}
-                    </span>
+                    <span className="font-semibold">{t('app.demoBannerTitle')}: </span>
+                    <span className="text-ink-2">{t('app.demoBannerDesc')}</span>
                   </div>
                 </div>
                 <Button variant="outline" size="xs" onClick={handleExitDemo}>
@@ -96,15 +94,13 @@ function AuthLayout() {
               ) : (
                 <section
                   role="alert"
-                  className="rounded-2xl border border-rose-200 bg-surface p-8 text-center space-y-3 dark:border-rose-900/60"
+                  className="rounded-md border border-bad-border bg-surface p-8 text-center space-y-3"
                 >
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
-                    <ShieldAlert className="h-6 w-6" />
-                  </div>
-                  <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <ShieldAlert className="mx-auto h-6 w-6 text-bad" aria-hidden="true" />
+                  <h1 className="text-base font-medium text-ink">
                     {isId ? 'Akses Modul Ditolak (403)' : 'Module Access Restricted (403)'}
                   </h1>
-                  <p className="mx-auto max-w-md text-xs text-slate-600 dark:text-slate-400">
+                  <p className="mx-auto max-w-md text-xs text-ink-muted">
                     {isId
                       ? 'Peran dan divisi akun Anda tidak memiliki izin untuk membuka modul ini sesuai kebijakan RBAC & Least Privilege.'
                       : 'Your assigned role and division do not have permission to access this module under RBAC & Least Privilege policy.'}

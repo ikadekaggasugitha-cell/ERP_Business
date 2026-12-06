@@ -111,7 +111,7 @@ func (s *Server) requestReopening(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) approveReopening(w http.ResponseWriter, r *http.Request) {
-	scope, user, ok := httpx.RequireWrite(w, r, "financialclose:write")
+	scope, user, ok := requireFinancialCloseApprove(w, r)
 	if !ok {
 		return
 	}

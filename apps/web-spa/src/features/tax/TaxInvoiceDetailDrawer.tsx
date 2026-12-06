@@ -13,7 +13,7 @@ interface TaxInvoiceDetailDrawerProps {
   selectedInvoiceId: string | null;
   fallbackInvoice: TaxInvoiceDto | null;
   taxCodeById: Map<string, TaxCodeDto>;
-  canWrite: boolean;
+  canApprove: boolean;
   numberLocale: SupportedLocale;
   onClose: () => void;
   onReport: (invoice: TaxInvoiceDto) => void;
@@ -23,7 +23,7 @@ export function TaxInvoiceDetailDrawer({
   selectedInvoiceId,
   fallbackInvoice,
   taxCodeById,
-  canWrite,
+  canApprove,
   numberLocale,
   onClose,
   onReport,
@@ -62,7 +62,7 @@ export function TaxInvoiceDetailDrawer({
       }
       footer={
         activeDetail &&
-        canWrite &&
+        canApprove &&
         activeDetail.efakturStatus.toUpperCase() !== 'REPORTED' ? (
           <div className="flex justify-end">
             <Button

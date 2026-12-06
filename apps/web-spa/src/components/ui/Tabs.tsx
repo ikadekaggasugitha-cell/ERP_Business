@@ -11,9 +11,9 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex items-center gap-1',
+      'inline-flex items-center gap-0.5',
       variant === 'pills'
-        ? 'rounded-xl bg-slate-100 p-1 text-slate-600 border border-slate-200/70 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-400'
+        ? 'rounded bg-surface-muted p-0.5 text-ink-muted border border-border'
         : 'border-b border-border w-full gap-4',
       className
     )}
@@ -29,10 +29,10 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex items-center justify-center whitespace-nowrap text-xs font-semibold transition-all cursor-pointer disabled:pointer-events-none disabled:opacity-50',
+      'inline-flex items-center justify-center whitespace-nowrap text-xs font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50',
       variant === 'pills'
-        ? 'rounded-lg px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:text-brand-700 data-[state=active]:shadow-xs dark:data-[state=active]:bg-slate-900 dark:data-[state=active]:text-brand-400'
-        : 'border-b-2 border-transparent px-3 py-2.5 text-slate-500 hover:text-slate-900 data-[state=active]:border-brand-600 data-[state=active]:text-brand-700 dark:text-slate-400 dark:hover:text-slate-200 dark:data-[state=active]:border-brand-400 dark:data-[state=active]:text-brand-400',
+        ? 'rounded-[3px] border border-transparent px-2.5 py-1 text-ink-muted hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:border-border'
+        : 'border-b-2 border-transparent px-3 py-2 text-ink-muted hover:text-ink data-[state=active]:border-cool data-[state=active]:text-ink',
       className
     )}
     {...props}

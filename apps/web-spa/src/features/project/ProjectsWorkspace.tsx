@@ -34,6 +34,7 @@ export function ProjectsWorkspace() {
   const orgId = activeOrg?.id;
   const currency = activeOrg?.functionalCurrency ?? 'IDR';
   const canWrite = hasUserPermission(user, ['project:write', 'project.create']);
+  const canApprove = hasUserPermission(user, ['project:approve', 'project.approve']);
 
   const [tab, setTab] = React.useState('projects');
   const [statusFilter, setStatusFilter] = React.useState('ALL');
@@ -84,7 +85,7 @@ export function ProjectsWorkspace() {
       header: 'Action',
       width: '120px',
       cell: (r) =>
-        canWrite && r.status === 'Draft' ? (
+        canApprove && r.status === 'Draft' ? (
           <Button
             size="sm"
             variant="primary"
@@ -250,7 +251,7 @@ export function ProjectsWorkspace() {
         }
       >
         <div className="space-y-3 text-xs">
-          <h3 className="font-bold uppercase tracking-wider text-slate-500">Work Breakdown Structure (WBS)</h3>
+          <h3 className="font-medium text-ink-muted">Work Breakdown Structure (WBS)</h3>
           {(wbsQ.data ?? []).length === 0 ? (
             <p className="text-slate-500">No WBS elements defined yet.</p>
           ) : (

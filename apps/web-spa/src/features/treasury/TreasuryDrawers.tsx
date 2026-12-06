@@ -158,6 +158,7 @@ export interface PaymentDetailDrawerProps {
   bankById: Map<string, BankAccountDto>;
   partyById: Map<string, TreasuryPartyLookupDto>;
   canWrite: boolean;
+  canApprove: boolean;
   numberLocale: 'id-ID' | 'en-US';
   onClose: () => void;
   onEditDraft: (payment: PaymentDto) => void;
@@ -169,6 +170,7 @@ export function PaymentDetailDrawer({
   bankById,
   partyById,
   canWrite,
+  canApprove,
   numberLocale,
   onClose,
   onEditDraft,
@@ -240,60 +242,66 @@ export function PaymentDetailDrawer({
           : undefined
       }
       footer={
-        activePaymentDetail && canWrite ? (
+        activePaymentDetail && (canWrite || canApprove) ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             {activePaymentDetail.status.toUpperCase() === 'DRAFT' ? (
               <>
-                <div className="flex items-center gap-2">
-                  {!confirmDeletePayment ? (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                      onClick={() => setConfirmDeletePayment(true)}
-                    >
-                      Delete
-                    </Button>
-                  ) : (
-                    <>
+                {canWrite ? (
+                  <div className="flex items-center gap-2">
+                    {!confirmDeletePayment ? (
                       <Button
                         variant="danger"
                         size="sm"
-                        isLoading={deletePaymentMutation.isPending}
-                        onClick={() => deletePaymentMutation.mutate(activePaymentDetail)}
+                        leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                        onClick={() => setConfirmDeletePayment(true)}
                       >
-                        Confirm Delete
+                        Delete
                       </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setConfirmDeletePayment(false)}
-                      >
-                        Cancel
-                      </Button>
-                    </>
-                  )}
+                    ) : (
+                      <>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          isLoading={deletePaymentMutation.isPending}
+                          onClick={() => deletePaymentMutation.mutate(activePaymentDetail)}
+                        >
+                          Confirm Delete
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setConfirmDeletePayment(false)}
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                      onClick={() => {
+                        onClose();
+                        onEditDraft(activePaymentDetail);
+                      }}
+                    >
+                      Edit Draft
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-500">Approval review only</span>
+                )}
+                {canApprove && (
                   <Button
-                    variant="outline"
+                    variant="success"
                     size="sm"
-                    leftIcon={<Pencil className="h-3.5 w-3.5" />}
-                    onClick={() => {
-                      onClose();
-                      onEditDraft(activePaymentDetail);
-                    }}
+                    leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                    isLoading={settleMutation.isPending}
+                    onClick={() => settleMutation.mutate(activePaymentDetail)}
                   >
-                    Edit Draft
+                    Settle Payment
                   </Button>
-                </div>
-                <Button
-                  variant="success"
-                  size="sm"
-                  leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                  isLoading={settleMutation.isPending}
-                  onClick={() => settleMutation.mutate(activePaymentDetail)}
-                >
-                  Settle Payment
-                </Button>
+                )}
               </>
             ) : (
               <p className="text-xs text-slate-500">
@@ -361,7 +369,7 @@ export function PaymentDetailDrawer({
             <h3 className="mb-2 text-sm font-semibold text-slate-900">Document Allocations</h3>
             {paymentDetailQuery.isLoading ? (
               <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
-                Loading allocations...
+                Loading allocations…
               </div>
             ) : activePaymentDetail.allocations && activePaymentDetail.allocations.length > 0 ? (
               <div className="overflow-hidden rounded-xl border border-slate-200">

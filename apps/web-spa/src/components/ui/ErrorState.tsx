@@ -49,34 +49,34 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-center dark:border-rose-900/60 dark:bg-rose-950/25',
+        'rounded-lg border border-bad-border bg-bad-soft p-6 text-center',
         className
       )}
     >
-      <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-900/50 dark:text-rose-400">
-        <AlertTriangle className="h-5 w-5" />
-      </div>
+      <AlertTriangle className="mx-auto mb-3 h-6 w-6 text-bad" aria-hidden="true" />
 
-      <h3 className="text-sm font-semibold text-rose-900 dark:text-rose-200">
+      <h3 className="text-sm font-semibold text-ink">
         {title ?? t('errors.boundaryTitle')}
       </h3>
-      <p className="mx-auto mt-1 max-w-lg text-xs text-rose-700 dark:text-rose-300/90 leading-relaxed">
+      <p className="mx-auto mt-1 max-w-lg text-xs text-ink-2 leading-relaxed">
         {resolvedMessage}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono">
-        <span className="rounded bg-white/80 dark:bg-slate-900/70 border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-rose-700 dark:text-rose-300">
-          {t('errors.errorCode')}: {resolvedCode}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span className="rounded border border-bad-border bg-surface px-2 py-0.5 text-bad">
+          {t('errors.errorCode')}: <span className="font-mono">{resolvedCode}</span>
         </span>
         {resolvedCorrelation ? (
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded bg-white/80 dark:bg-slate-900/70 border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-slate-600 dark:text-slate-300 hover:bg-white cursor-pointer"
+            className="inline-flex items-center gap-1 rounded border border-bad-border bg-surface px-2 py-0.5 text-ink-2 hover:bg-surface-alt cursor-pointer"
           >
-            <span>CID: {resolvedCorrelation.slice(0, 12)}...</span>
+            <span>
+              CID: <span className="font-mono">{resolvedCorrelation.slice(0, 12)}…</span>
+            </span>
             {copied ? (
-              <Check className="h-3 w-3 text-emerald-600" />
+              <Check className="h-3 w-3 text-ok" />
             ) : (
               <Copy className="h-3 w-3" />
             )}

@@ -30,6 +30,7 @@ export function ArWorkspace() {
   const locale = useUiStore((s) => s.locale);
   const numberLocale = locale === 'id' ? 'id-ID' : 'en-US';
   const canWrite = useAuthStore((s) => s.hasPermission)('ar:write');
+  const canApprove = useAuthStore((s) => s.hasPermission)(['ar:approve', 'ar.approve']);
 
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -274,7 +275,7 @@ export function ArWorkspace() {
         <KpiCard
           label="Issued & Collectible"
           value={kpis.issuedCount}
-          subtitle={canWrite ? 'Eligible for Mark Paid' : 'Read-only view'}
+          subtitle={canApprove ? 'Eligible for Mark Paid' : 'Read-only view'}
           accent="emerald"
           icon={<BadgeCheck className="h-4 w-4" />}
           isLoading={listQuery.isLoading}
@@ -338,6 +339,7 @@ export function ArWorkspace() {
         partyById={partyById}
         accountById={accountById}
         canWrite={canWrite}
+        canApprove={canApprove}
         numberLocale={numberLocale}
         onClose={() => setSelectedId(null)}
       />

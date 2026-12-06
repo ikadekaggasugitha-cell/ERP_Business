@@ -97,7 +97,7 @@ export const PORTAL_MODULES: PortalNavItem[] = [
     group: 'finance',
     labelKey: 'nav.treasury',
     defaultLabel: 'Kas, Bank & Valas',
-    permissions: ['treasury:read', 'currency:read', 'cashbank:read'],
+    permissions: ['treasury:read', 'treasury.read', 'cashbank:read'],
     keywords: ['treasury', 'cashbank', 'bank', 'kas', 'reconciliation'],
   },
   {

@@ -50,19 +50,18 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={error || undefined}
         className={cn(
-          'flex h-9 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-sm text-slate-900 shadow-2xs transition-colors cursor-pointer',
-          'dark:bg-slate-900 dark:text-slate-100',
-          'data-placeholder:text-slate-400 dark:data-placeholder:text-slate-500',
+          'flex h-9 w-full items-center justify-between gap-2 rounded border bg-surface px-3 text-left text-[13px] text-ink transition-colors cursor-pointer [&>span]:truncate [&>span]:min-w-0',
+          'data-placeholder:text-ink-muted',
           error
-            ? 'border-rose-500 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/20'
-            : 'border-slate-200 dark:border-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
-          'disabled:cursor-not-allowed disabled:opacity-50',
+            ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'
+            : 'border-border-strong focus-visible:outline-2 focus-visible:outline-focus',
+          'disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-muted',
           className
         )}
       >
         <SelectPrimitive.Value placeholder={resolvedPlaceholder} />
         <SelectPrimitive.Icon asChild>
-          <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+          <ChevronDown className="h-4 w-4 text-ink-muted shrink-0" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
 
@@ -70,12 +69,9 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className={cn(
-            'z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-lg',
-            'dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
-          )}
+          className="z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
         >
-          <SelectPrimitive.ScrollUpButton className="flex items-center justify-center py-1 text-slate-400">
+          <SelectPrimitive.ScrollUpButton className="flex items-center justify-center py-1 text-ink-muted">
             <ChevronUp className="h-4 w-4" />
           </SelectPrimitive.ScrollUpButton>
 
@@ -86,27 +82,27 @@ export function Select({
                 value={opt.value}
                 disabled={opt.disabled}
                 className={cn(
-                  'relative flex w-full cursor-pointer select-none items-center justify-between rounded-lg py-2 pl-3 pr-8 text-sm outline-none transition-colors',
-                  'data-highlighted:bg-brand-50 data-highlighted:text-brand-900 dark:data-highlighted:bg-slate-800 dark:data-highlighted:text-slate-100',
+                  'relative flex w-full cursor-pointer select-none items-center justify-between rounded py-1.5 pl-2.5 pr-8 text-[13px] outline-none transition-colors',
+                  'data-highlighted:bg-surface-muted data-highlighted:text-ink',
                   'data-disabled:pointer-events-none data-disabled:opacity-40'
                 )}
               >
                 <div className="min-w-0">
                   <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
                   {opt.description ? (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-[11px] text-ink-muted truncate">
                       {opt.description}
                     </p>
                   ) : null}
                 </div>
-                <SelectPrimitive.ItemIndicator className="absolute right-2.5 inline-flex items-center text-brand-600 dark:text-brand-400">
-                  <Check className="h-4 w-4" />
+                <SelectPrimitive.ItemIndicator className="absolute right-2 inline-flex items-center text-cool">
+                  <Check className="h-3.5 w-3.5" />
                 </SelectPrimitive.ItemIndicator>
               </SelectPrimitive.Item>
             ))}
           </SelectPrimitive.Viewport>
 
-          <SelectPrimitive.ScrollDownButton className="flex items-center justify-center py-1 text-slate-400">
+          <SelectPrimitive.ScrollDownButton className="flex items-center justify-center py-1 text-ink-muted">
             <ChevronDown className="h-4 w-4" />
           </SelectPrimitive.ScrollDownButton>
         </SelectPrimitive.Content>

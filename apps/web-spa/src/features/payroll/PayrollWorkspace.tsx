@@ -20,10 +20,16 @@ export function PayrollWorkspace() {
   const orgId = activeOrg?.id;
   const currencyCode = activeOrg?.functionalCurrency ?? 'IDR';
   const canWrite = hasUserPermission(user, 'payroll:write');
+  const canApprove = hasUserPermission(user, ['payroll:approve', 'payroll.approve']);
 
   return (
     <DomainErrorBoundary resetKey={orgId}>
-      <PayrollWorkspaceInner orgId={orgId} currencyCode={currencyCode} canWrite={canWrite} />
+      <PayrollWorkspaceInner
+        orgId={orgId}
+        currencyCode={currencyCode}
+        canWrite={canWrite}
+        canApprove={canApprove}
+      />
     </DomainErrorBoundary>
   );
 }
@@ -32,9 +38,15 @@ interface PayrollWorkspaceInnerProps {
   orgId: string | undefined;
   currencyCode: string;
   canWrite: boolean;
+  canApprove: boolean;
 }
 
-function PayrollWorkspaceInner({ orgId, currencyCode, canWrite }: PayrollWorkspaceInnerProps) {
+function PayrollWorkspaceInner({
+  orgId,
+  currencyCode,
+  canWrite,
+  canApprove,
+}: PayrollWorkspaceInnerProps) {
   const txt = usePayrollText();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -150,7 +162,7 @@ function PayrollWorkspaceInner({ orgId, currencyCode, canWrite }: PayrollWorkspa
         )}
       </div>
 
-      {!canWrite && (
+      {!canWrite && !canApprove && (
         <div
           role="status"
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-300"
@@ -262,6 +274,7 @@ function PayrollWorkspaceInner({ orgId, currencyCode, canWrite }: PayrollWorkspa
         orgId={orgId}
         currencyCode={currencyCode}
         canWrite={canWrite}
+        canApprove={canApprove}
       />
     </div>
   );

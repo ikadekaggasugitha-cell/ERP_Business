@@ -22,6 +22,7 @@ interface ArInvoiceDetailDrawerProps {
   partyById: Map<string, ArPartyLookupDto>;
   accountById: Map<string, ArAccountLookupDto>;
   canWrite: boolean;
+  canApprove: boolean;
   numberLocale: SupportedLocale;
   onClose: () => void;
 }
@@ -32,6 +33,7 @@ export function ArInvoiceDetailDrawer({
   partyById,
   accountById,
   canWrite,
+  canApprove,
   numberLocale,
   onClose,
 }: ArInvoiceDetailDrawerProps) {
@@ -95,39 +97,43 @@ export function ArInvoiceDetailDrawer({
           : undefined
       }
       footer={
-        activeDetail && canWrite ? (
+        activeDetail && (canWrite || canApprove) ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             {activeDetail.status.toUpperCase() === 'DRAFT' ? (
-              <div className="flex items-center gap-2">
-                {!confirmDelete ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    Delete Draft
-                  </Button>
-                ) : (
-                  <>
+              canWrite ? (
+                <div className="flex items-center gap-2">
+                  {!confirmDelete ? (
                     <Button
                       variant="danger"
                       size="sm"
-                      isLoading={deleteMutation.isPending}
-                      onClick={() => deleteMutation.mutate(activeDetail)}
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                      onClick={() => setConfirmDelete(true)}
                     >
-                      Confirm Delete
+                      Delete Draft
                     </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setConfirmDelete(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </>
-                )}
-              </div>
+                  ) : (
+                    <>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        isLoading={deleteMutation.isPending}
+                        onClick={() => deleteMutation.mutate(activeDetail)}
+                      >
+                        Confirm Delete
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <span className="text-xs text-slate-500">Approval review only</span>
+              )
             ) : (
               <p className="text-xs text-slate-500">
                 {activeDetail.status.toUpperCase() === 'PAID'
@@ -136,7 +142,7 @@ export function ArInvoiceDetailDrawer({
               </p>
             )}
 
-            {activeDetail.status.toUpperCase() === 'ISSUED' && (
+            {activeDetail.status.toUpperCase() === 'ISSUED' && canApprove && (
               <Button
                 variant="success"
                 size="sm"
@@ -209,7 +215,7 @@ export function ArInvoiceDetailDrawer({
             <h3 className="mb-2 text-sm font-semibold text-slate-900">Revenue Lines</h3>
             {detailQuery.isLoading ? (
               <div className="rounded-lg border border-slate-200 p-4 text-xs text-slate-500">
-                Loading invoice lines...
+                Loading invoice lines…
               </div>
             ) : activeDetail.lines && activeDetail.lines.length > 0 ? (
               <div className="overflow-hidden rounded-xl border border-slate-200">

@@ -46,30 +46,24 @@ const STATUS_TONE_MAP: Record<string, StatusTone> = {
 };
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  neutral:
-    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-  success:
-    'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70',
-  warning:
-    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
-  danger:
-    'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70',
-  info:
-    'bg-brand-50 text-brand-800 border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/70',
-  brand:
-    'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70',
+  neutral: 'bg-surface-muted text-ink-2 border-border',
+  success: 'bg-ok-soft text-ok border-ok-border',
+  warning: 'bg-warn-soft text-warn border-warn-border',
+  danger: 'bg-bad-soft text-bad border-bad-border',
+  info: 'bg-info-soft text-info border-info-border',
+  brand: 'bg-sys-soft text-sys border-sys-border',
 };
 
 const DOT_CLASSES: Record<StatusTone, string> = {
-  neutral: 'bg-slate-500 dark:bg-slate-400',
-  success: 'bg-emerald-500 dark:bg-emerald-400',
-  warning: 'bg-amber-500 dark:bg-amber-400',
-  danger: 'bg-rose-500 dark:bg-rose-400',
-  info: 'bg-brand-500 dark:bg-brand-400',
-  brand: 'bg-indigo-500 dark:bg-indigo-400',
+  neutral: 'bg-ink-muted',
+  success: 'bg-ok',
+  warning: 'bg-warn',
+  danger: 'bg-bad',
+  info: 'bg-info',
+  brand: 'bg-sys',
 };
 
-export function StatusBadge({ status, label, tone, dot = true, className }: StatusBadgeProps) {
+export function StatusBadge({ status, label, tone, dot = false, className }: StatusBadgeProps) {
   const { t } = useTranslation();
   const normalized = (status || 'UNKNOWN').trim().toUpperCase();
   const resolvedTone = tone ?? STATUS_TONE_MAP[normalized] ?? 'neutral';
@@ -78,7 +72,7 @@ export function StatusBadge({ status, label, tone, dot = true, className }: Stat
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-[3px] border px-1.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap',
         TONE_CLASSES[resolvedTone],
         className
       )}

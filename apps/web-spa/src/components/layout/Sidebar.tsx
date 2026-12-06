@@ -107,15 +107,13 @@ function groupNavItems(items: PortalNavItem[]): Array<{ group: PortalNavGroup; i
 export function Sidebar() {
   const { t } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, activeOrg, isDemoSession } = useAuthStore();
+  const { user, activeOrg } = useAuthStore();
   const {
     portal,
     sidebarCollapsed,
     toggleSidebar,
     mobileDrawerOpen,
     setMobileDrawerOpen,
-    isRealtimeConnected,
-    demoMode,
   } = useUiStore();
 
   const navItems = React.useMemo(
@@ -148,15 +146,15 @@ export function Sidebar() {
   };
 
   const renderLinks = (collapsed: boolean, onSelect?: () => void) => (
-    <nav aria-label="Main Navigation" className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+    <nav aria-label="Main Navigation" className="flex-1 overflow-y-auto px-2 py-2.5 space-y-4">
       {grouped.map(({ group, items }) => (
-        <div key={group} className="space-y-1">
+        <div key={group} className="space-y-0.5">
           {!collapsed ? (
-            <div className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="px-2 pb-1 text-[11px] font-medium text-ink-muted">
               {t(`groups.${group}`)}
             </div>
           ) : (
-            <div className="mx-2 h-px bg-slate-100 dark:bg-slate-800" />
+            <div className="mx-2 my-1 h-px bg-border-subtle" />
           )}
 
           {items.map((item) => {
@@ -172,23 +170,31 @@ export function Sidebar() {
                 aria-current={active ? 'page' : undefined}
                 title={collapsed ? `${label} (${item.serviceId})` : undefined}
                 className={cn(
-                  'group relative flex items-center gap-3 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors',
+                  'group flex items-center gap-2 rounded border px-2 py-1.5 text-[12.5px] transition-colors',
                   collapsed && 'justify-center px-0',
                   active
-                    ? 'border-brand-200/80 bg-brand-50/90 text-brand-700 font-semibold dark:border-brand-800/70 dark:bg-brand-950/60 dark:text-brand-300 before:absolute before:left-1 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-brand-600 dark:before:bg-brand-400'
-                    : 'border-transparent text-slate-600 hover:bg-surface-muted hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-slate-100'
+                    ? 'border-border bg-surface text-ink font-medium'
+                    : 'border-transparent text-ink-2 hover:bg-surface-muted hover:text-ink'
                 )}
               >
                 <Icon
                   className={cn(
-                    'h-4 w-4 shrink-0 transition-colors',
-                    active
-                      ? 'text-brand-700 dark:text-brand-300'
-                      : 'text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200'
+                    'h-3.5 w-3.5 shrink-0 transition-colors',
+                    active ? 'text-cool' : 'text-ink-muted group-hover:text-ink'
                   )}
                 />
                 {!collapsed ? (
-                  <span className="flex-1 truncate">{label}</span>
+                  <>
+                    <span className="flex-1 truncate">{label}</span>
+                    <span
+                      className={cn(
+                        'font-mono text-[10px] shrink-0',
+                        active ? 'text-cool' : 'text-ink-muted opacity-75 group-hover:opacity-100'
+                      )}
+                    >
+                      {item.serviceId}
+                    </span>
+                  </>
                 ) : null}
               </Link>
             );
@@ -198,47 +204,37 @@ export function Sidebar() {
     </nav>
   );
 
-  const isOffline = isDemoSession || demoMode;
-
   return (
     <>
       {/* Desktop Collapsible Rail */}
       <aside
         className={cn(
-          'hidden md:flex flex-col fixed left-0 top-14 bottom-0 z-20 border-r border-border bg-chrome transition-all duration-200',
-          sidebarCollapsed ? 'w-16' : 'w-64'
+          'hidden md:flex flex-col fixed left-0 top-12 bottom-0 z-20 border-r border-border bg-chrome',
+          sidebarCollapsed ? 'w-14' : 'w-[236px]'
         )}
       >
         {!sidebarCollapsed ? (
-          <div className="border-b border-border-subtle dark:border-slate-800 p-2.5 lg:hidden">
+          <div className="border-b border-border p-2 lg:hidden">
             <PortalSwitcher compact />
           </div>
         ) : null}
 
         {renderLinks(sidebarCollapsed)}
 
-        <div className="border-t border-border-subtle dark:border-slate-800 p-2.5 space-y-2">
+        <div className="border-t border-border p-2 space-y-1.5">
           {!sidebarCollapsed ? (
-            <div className="rounded-xl border border-border-subtle bg-surface-alt dark:border-slate-800 dark:bg-slate-900/70 px-3 py-2.5 text-[11px]">
-              <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
-                <span
-                  className={cn(
-                    'h-2 w-2 rounded-full shrink-0',
-                    isOffline
-                      ? 'bg-amber-500'
-                      : isRealtimeConnected
-                        ? 'bg-emerald-500'
-                        : 'bg-slate-400'
-                  )}
-                />
-                <span className="truncate">{t('app.sidebarComplianceTitle')}</span>
+            <div className="px-2 py-1 text-xs space-y-0.5">
+              <div className="font-medium text-ink truncate">
+                {t('app.sidebarComplianceTitle')}
               </div>
-              <p className="mt-1 truncate text-slate-600 dark:text-slate-400">
+              <p className="truncate text-[11px] text-ink-muted">
                 {t('app.functionalShort')}:{' '}
-                <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                <span className="font-mono font-medium text-ink-2">
                   {activeOrg?.functionalCurrency ?? 'IDR'}
                 </span>{' '}
-                · {activeOrg?.code ?? 'ORG'}
+                <span className="font-mono text-ink-muted">
+                  ({activeOrg?.code ?? 'ORG'})
+                </span>
               </p>
             </div>
           ) : null}
@@ -249,13 +245,13 @@ export function Sidebar() {
             aria-label={
               sidebarCollapsed ? t('app.expandSidebar') : t('app.collapseSidebar')
             }
-            className="flex w-full items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-medium text-slate-500 hover:bg-surface-muted hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer transition-colors"
+            className="flex w-full items-center justify-center gap-1.5 rounded border border-transparent py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
           >
             {sidebarCollapsed ? (
               <ChevronRight className="h-4 w-4" />
             ) : (
               <>
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-3.5 w-3.5" />
                 <span>{t('app.collapseSidebar')}</span>
               </>
             )}
@@ -263,33 +259,33 @@ export function Sidebar() {
         </div>
       </aside>
 
-      {/* Mobile Slide-Over Navigation Drawer (Radix Dialog with Focus Trap + Escape) */}
+      {/* Mobile Slide-Over Navigation Drawer */}
       <DialogPrimitive.Root open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs md:hidden" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim md:hidden" />
           <DialogPrimitive.Content
             aria-label={t('nav.mobileMenuLabel')}
-            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-chrome shadow-2xl focus:outline-none md:hidden"
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-chrome shadow-[var(--shadow-drawer)] focus:outline-none md:hidden"
           >
             <DialogPrimitive.Description className="sr-only">
               {t('app.subtitle')}
             </DialogPrimitive.Description>
-            <div className="flex h-14 items-center justify-between border-b border-border-subtle dark:border-slate-800 px-4">
+            <div className="flex h-12 items-center justify-between border-b border-border px-3.5">
               <div className="flex items-center gap-2">
                 <BrandLogo size="sm" />
-                <DialogPrimitive.Title className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <DialogPrimitive.Title className="text-[13px] font-semibold text-ink">
                   {t('app.title')}
                 </DialogPrimitive.Title>
               </div>
               <DialogPrimitive.Close
                 aria-label={t('app.closeMenu')}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5" />
               </DialogPrimitive.Close>
             </div>
 
-            <div className="border-b border-slate-100 dark:border-slate-800 p-3">
+            <div className="border-b border-border p-2.5">
               <PortalSwitcher compact />
             </div>
 

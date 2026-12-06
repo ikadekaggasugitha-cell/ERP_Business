@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { CheckSquare, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { CardSkeleton } from '../../components/ui/Skeleton';
@@ -24,13 +24,13 @@ export function PendingApprovalsPanel({
   isId,
 }: PendingApprovalsPanelProps) {
   return (
-    <article className="lg:col-span-2 rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-            <CheckSquare className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+    <article className="rounded-md border border-border bg-surface overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-alt px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[13px] font-semibold text-ink">
             {isId ? 'Antrean Persetujuan Workflow Tertunda' : 'Pending Workflow Approvals'}
           </h2>
+          <span className="font-mono text-[10px] text-ink-muted">SVC-015</span>
           {canReadWorkflow ? (
             <StatusBadge
               status="PENDING"
@@ -40,75 +40,77 @@ export function PendingApprovalsPanel({
         </div>
         <Link
           to={'/workflow' as never}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-400 dark:hover:text-brand-300"
+          className="inline-flex items-center gap-1 text-xs font-medium text-cool hover:underline underline-offset-2"
         >
           {isId ? 'Buka Antrean Otorisasi' : 'Open Workflow Queue'}
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="mt-4">
+      <div>
         {!canReadWorkflow ? (
-          <EmptyState
-            title={isId ? 'Izin Workflow Diperlukan' : 'Workflow Permission Required'}
-            description={
-              isId
-                ? 'Anda memerlukan izin workflow:read untuk melihat tugas persetujuan.'
-                : 'Requires workflow:read permission to list pending tasks.'
-            }
-          />
+          <div className="p-4">
+            <EmptyState
+              title={isId ? 'Izin Workflow Diperlukan' : 'Workflow Permission Required'}
+              description={
+                isId
+                  ? 'Anda memerlukan izin workflow:read untuk melihat tugas persetujuan.'
+                  : 'Requires workflow:read permission to list pending tasks.'
+              }
+            />
+          </div>
         ) : isLoading ? (
-          <CardSkeleton />
+          <div className="p-4">
+            <CardSkeleton className="border-0 p-0" />
+          </div>
         ) : error ? (
-          <ErrorState
-            error={error}
-            title={isId ? 'Gagal Memuat Antrean Persetujuan' : 'Failed to Load Approval Tasks'}
-            onRetry={onRetry}
-          />
+          <div className="p-4">
+            <ErrorState
+              error={error}
+              title={isId ? 'Gagal Memuat Antrean Persetujuan' : 'Failed to Load Approval Tasks'}
+              onRetry={onRetry}
+            />
+          </div>
         ) : pendingTasks.length === 0 ? (
-          <EmptyState
-            title={isId ? 'Tidak Ada Persetujuan Tertunda' : 'No Pending Approvals'}
-            description={
-              isId
-                ? 'Semua dokumen persetujuan untuk entitas ini telah diproses.'
-                : 'All approval workflow tasks for this entity have been processed.'
-            }
-          />
+          <div className="p-4">
+            <EmptyState
+              title={isId ? 'Tidak Ada Persetujuan Tertunda' : 'No Pending Approvals'}
+              description={
+                isId
+                  ? 'Semua dokumen persetujuan untuk entitas ini telah diproses.'
+                  : 'All approval workflow tasks for this entity have been processed.'
+              }
+            />
+          </div>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-border-subtle">
             {pendingTasks.slice(0, 6).map((task) => (
               <li
                 key={task.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-alt/70 dark:border-slate-800 dark:bg-slate-800/40 px-4 py-3 transition-colors hover:border-border"
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 hover:bg-surface-alt transition-colors"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-900 dark:bg-brand-950/60 dark:text-brand-400">
-                    <CheckSquare className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {task.documentRef}
-                      </span>
-                      <StatusBadge status={task.instanceStatus || 'PENDING'} />
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {isId ? 'Pengaju:' : 'Requested by:'}{' '}
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
-                        {task.createdBy}
-                      </span>{' '}
-                      · {isId ? 'Otorisator:' : 'Assignee:'}{' '}
-                      <span className="font-mono">{task.assigneeId}</span>
-                    </p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-medium text-ink">
+                      {task.documentRef}
+                    </span>
+                    <StatusBadge status={task.instanceStatus || 'PENDING'} />
                   </div>
+                  <p className="mt-0.5 text-xs text-ink-muted truncate">
+                    {isId ? 'Pengaju:' : 'Requested by:'}{' '}
+                    <span className="font-medium text-ink-2">{task.createdBy}</span>
+                    {', '}
+                    {isId ? 'Otorisator:' : 'Assignee:'}{' '}
+                    <span className="font-mono text-ink-2">{task.assigneeId}</span>
+                  </p>
                 </div>
 
                 <Link
                   to={'/workflow' as never}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-surface-muted dark:text-slate-200"
+                  className="inline-flex h-7 items-center gap-1 rounded border border-border bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
                 >
                   {isId ? 'Tinjau' : 'Review'}
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ChevronRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
                 </Link>
               </li>
             ))}

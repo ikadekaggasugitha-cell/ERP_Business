@@ -186,7 +186,7 @@ export function JournalsWorkspace({
       {
         header: isId ? 'Nomor Jurnal' : 'Journal No',
         sortKey: 'journalNo',
-        width: '155px',
+        width: '136px',
         cell: (row) => (
           <div>
             <span className="font-mono font-bold text-brand-700 dark:text-brand-400">
@@ -201,7 +201,7 @@ export function JournalsWorkspace({
       {
         header: isId ? 'Tgl Posting' : 'Posting Date',
         sortKey: 'postingDate',
-        width: '120px',
+        width: '104px',
         cell: (row) => (
           <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
             {formatDate(row.postingDate, locale)}
@@ -210,7 +210,7 @@ export function JournalsWorkspace({
       },
       {
         header: isId ? 'Referensi / Memo' : 'Source Ref / Memo',
-        width: '220px',
+        width: '150px',
         cell: (row) => (
           <span className="truncate text-slate-700 dark:text-slate-300">
             {row.sourceDocumentRef || row.journalSource}
@@ -219,7 +219,7 @@ export function JournalsWorkspace({
       },
       {
         header: isId ? 'Valas & Kurs' : 'CCY & Rate',
-        width: '125px',
+        width: '120px',
         cell: (row) => (
           <span className="font-mono text-xs font-semibold text-brand-700 dark:text-brand-400">
             {row.currencyCode} @ {formatRate(row.exchangeRate, locale)}
@@ -229,7 +229,7 @@ export function JournalsWorkspace({
       {
         header: 'Total Debit',
         align: 'right',
-        width: '160px',
+        width: '152px',
         cell: (row) => (
           <span className="font-money font-semibold text-slate-900 dark:text-slate-100">
             {formatCurrency(row.totalDebit, row.currencyCode, locale)}
@@ -239,7 +239,7 @@ export function JournalsWorkspace({
       {
         header: isId ? 'Total Kredit' : 'Total Credit',
         align: 'right',
-        width: '160px',
+        width: '152px',
         cell: (row) => (
           <span className="font-money font-semibold text-slate-900 dark:text-slate-100">
             {formatCurrency(row.totalCredit, row.currencyCode, locale)}
@@ -248,7 +248,7 @@ export function JournalsWorkspace({
       },
       {
         header: 'Status',
-        width: '130px',
+        width: '108px',
         cell: (row) => <StatusBadge status={normalizeJournalStatus(row.status)} />,
       },
     ],

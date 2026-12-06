@@ -30,6 +30,7 @@ export function TaxWorkspace() {
   const locale = useUiStore((s) => s.locale);
   const numberLocale = locale === 'id' ? 'id-ID' : 'en-US';
   const canWrite = useAuthStore((s) => s.hasPermission)('tax:write');
+  const canApprove = useAuthStore((s) => s.hasPermission)(['tax:approve', 'tax.approve']);
 
   const [activeTab, setActiveTab] = useState('invoices');
   const [invoicePage, setInvoicePage] = useState(1);
@@ -293,7 +294,7 @@ export function TaxWorkspace() {
         selectedInvoiceId={selectedInvoiceId}
         fallbackInvoice={fallbackInvoice}
         taxCodeById={taxCodeById}
-        canWrite={canWrite}
+        canApprove={canApprove}
         numberLocale={numberLocale}
         onClose={() => setSelectedInvoiceId(null)}
         onReport={setReportingInvoice}

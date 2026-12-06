@@ -26,6 +26,7 @@ export interface RequisitionsTabProps {
   error: unknown;
   onRetry: () => void;
   canWrite: boolean;
+  canApprove: boolean;
   locale: 'id' | 'en';
   formatItem: (id: string) => string;
   onMutated: () => void;
@@ -43,6 +44,7 @@ export function RequisitionsTab({
   error,
   onRetry,
   canWrite,
+  canApprove,
   locale,
   formatItem,
   onMutated,
@@ -138,7 +140,7 @@ export function RequisitionsTab({
             >
               Submit
             </Button>
-          ) : canWrite && row.status === 'Submitted' ? (
+          ) : canApprove && row.status === 'Submitted' ? (
             <Button
               variant="primary"
               size="xs"
@@ -220,6 +222,7 @@ export function RequisitionsTab({
         selectedPrId={selectedPrId}
         onClose={() => setSelectedPrId(null)}
         canWrite={canWrite}
+        canApprove={canApprove}
         locale={locale}
         formatItem={formatItem}
         isSubmittingPr={submitPrMutation.isPending}

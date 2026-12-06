@@ -44,6 +44,9 @@ func (m *mockFCLStore) TransitionClosingRunAndEmit(_ context.Context, _ []uuid.U
 func (m *mockFCLStore) RequestReopening(_ context.Context, _ []uuid.UUID, _ fcldb.CreatePeriodReopeningParams) (fcldb.CreatePeriodReopeningRow, error) {
 	return fcldb.CreatePeriodReopeningRow{ID: uuid.New(), RowVersion: 1}, nil
 }
+func (m *mockFCLStore) ApproveReopeningAndEmit(_ context.Context, _ []uuid.UUID, _ uuid.UUID, rowVer int32, _, _ uuid.UUID) (int32, error) {
+	return rowVer + 1, nil
+}
 
 func TestFinancialCloseEndpointsAndValidation(t *testing.T) {
 	// Exact FX revaluation math (PSAK 10 / IAS 21)
@@ -94,11 +97,46 @@ func TestFinancialCloseEndpointsAndValidation(t *testing.T) {
 	}
 
 	runID := uuid.NewString()
+	// financialclose:write must be rejected (403) on /close and /period-reopenings/{id}/approve
+	denyClose := httptest.NewRequest("POST", "/closing-runs/"+runID+"/close", nil)
+	denyClose.Header.Set("X-Organization-Id", orgID)
+	denyClose.Header.Set("X-User-Id", uuid.NewString())
+	denyClose.Header.Set("X-Permissions", "financialclose:write")
+	denyClose.Header.Set("If-Match", `"1"`)
+	denyCloseRec := httptest.NewRecorder()
+	h.ServeHTTP(denyCloseRec, denyClose)
+	if denyCloseRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 on close run with financialclose:write, got %d %s", denyCloseRec.Code, denyCloseRec.Body.String())
+	}
+
+	reopenID := uuid.NewString()
+	denyReopen := httptest.NewRequest("POST", "/period-reopenings/"+reopenID+"/approve", nil)
+	denyReopen.Header.Set("X-Organization-Id", orgID)
+	denyReopen.Header.Set("X-User-Id", uuid.NewString())
+	denyReopen.Header.Set("X-Permissions", "financialclose:write")
+	denyReopen.Header.Set("If-Match", `"1"`)
+	denyReopenRec := httptest.NewRecorder()
+	h.ServeHTTP(denyReopenRec, denyReopen)
+	if denyReopenRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 on approve reopening with financialclose:write, got %d %s", denyReopenRec.Code, denyReopenRec.Body.String())
+	}
+
+	appReopen := httptest.NewRequest("POST", "/period-reopenings/"+reopenID+"/approve", nil)
+	appReopen.Header.Set("X-Organization-Id", orgID)
+	appReopen.Header.Set("X-User-Id", uuid.NewString())
+	appReopen.Header.Set("X-Permissions", "financialclose:approve")
+	appReopen.Header.Set("If-Match", `"1"`)
+	appReopenRec := httptest.NewRecorder()
+	h.ServeHTTP(appReopenRec, appReopen)
+	if appReopenRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on approve reopening with financialclose:approve, got %d %s", appReopenRec.Code, appReopenRec.Body.String())
+	}
+
 	for i := 0; i < 2; i++ {
 		req = httptest.NewRequest("POST", "/closing-runs/"+runID+"/close", nil)
 		req.Header.Set("X-Organization-Id", orgID)
 		req.Header.Set("X-User-Id", uuid.NewString())
-		req.Header.Set("X-Permissions", "financialclose:write")
+		req.Header.Set("X-Permissions", "financialclose:approve")
 		req.Header.Set("If-Match", `"1"`)
 		req.Header.Set("Idempotency-Key", "close-1")
 		rec = httptest.NewRecorder()

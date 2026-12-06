@@ -41,7 +41,7 @@ export function SideDrawer({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
         <DialogPrimitive.Content
           asChild
           {...(!hasDescription ? { 'aria-describedby': undefined } : {})}
@@ -49,26 +49,24 @@ export function SideDrawer({
           <div
             className={cn(
               'animate-erp-drawer-in fixed z-50 flex flex-col border border-border bg-surface text-ink shadow-[var(--shadow-drawer)] focus:outline-none',
-              // Mobile bottom sheet
-              'inset-x-0 bottom-0 max-h-[90vh] rounded-t-2xl',
-              // Desktop right slide-over drawer
-              'sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:h-full sm:w-full sm:rounded-none sm:rounded-l-2xl',
+              'inset-x-0 bottom-0 max-h-[90vh] rounded-t-md',
+              'sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:h-full sm:w-full sm:rounded-none sm:border-l',
               DRAWER_WIDTH[size],
               className
             )}
           >
-            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden" />
+            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-strong sm:hidden" />
 
-            <div className="flex items-start justify-between gap-4 border-b border-border-subtle px-6 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <DialogPrimitive.Title className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogPrimitive.Title className="text-[15px] font-semibold text-ink">
                     {title}
                   </DialogPrimitive.Title>
                   {titleBadge}
                 </div>
                 {hasDescription ? (
-                  <DialogPrimitive.Description className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <DialogPrimitive.Description className="mt-0.5 text-xs text-ink-muted">
                     {description}
                   </DialogPrimitive.Description>
                 ) : null}
@@ -76,16 +74,16 @@ export function SideDrawer({
 
               <DialogPrimitive.Close
                 aria-label={t('app.closePanel')}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer transition-colors"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
               >
                 <X className="h-4 w-4" />
               </DialogPrimitive.Close>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
             {footer ? (
-              <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-6 py-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-alt px-5 py-3">
                 {footer}
               </div>
             ) : null}

@@ -241,7 +241,7 @@ export function FinancialCloseWorkspace() {
         }
       >
         <div className="space-y-3 text-xs">
-          <h3 className="font-bold uppercase tracking-wider text-slate-500">Closing Checklist Tasks</h3>
+          <h3 className="font-medium text-ink-muted">Closing Checklist Tasks</h3>
           {(runDetailQ.data?.tasks ?? []).length === 0 ? (
             <p className="text-slate-500">No checklist tasks for this run.</p>
           ) : (

@@ -134,8 +134,18 @@ func TestProjectCreateAndProgressValidation(t *testing.T) {
 func TestProjectBillingApproveEmitsInvoiceRef(t *testing.T) {
 	store := &fakeProjectStore{}
 	h := newTestMux(store)
+
+	denied := httptest.NewRequest(http.MethodPost, "/project-billings/"+uuid.NewString()+"/approve", strings.NewReader(`{}`))
+	authHeaders(denied, "project:write")
+	denied.Header.Set("If-Match", `W/"1"`)
+	deniedRec := httptest.NewRecorder()
+	h.ServeHTTP(deniedRec, denied)
+	if deniedRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for project:write on approve, got %d: %s", deniedRec.Code, deniedRec.Body.String())
+	}
+
 	req := httptest.NewRequest(http.MethodPost, "/project-billings/"+uuid.NewString()+"/approve", strings.NewReader(`{}`))
-	authHeaders(req, "project:write")
+	authHeaders(req, "project:approve")
 	req.Header.Set("If-Match", `W/"1"`)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

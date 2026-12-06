@@ -42,6 +42,9 @@ func (m *mockBudStore) AddBudgetLine(_ context.Context, _ []uuid.UUID, _ budgetd
 func (m *mockBudStore) CheckAvailability(_ context.Context, _ []uuid.UUID, _ uuid.UUID, _ *uuid.UUID, _ *int32, _ *string, _ *big.Rat) (repository.BudgetCheckResult, error) {
 	return m.checkRes, nil
 }
+func (m *mockBudStore) TransitionBudgetAndEmit(_ context.Context, _ []uuid.UUID, _ uuid.UUID, rowVer int32, _ string, _, _ uuid.UUID) (int32, error) {
+	return rowVer + 1, nil
+}
 
 func TestBudgetPolicyEvaluationAndEndpoints(t *testing.T) {
 	bid := uuid.New()
@@ -103,5 +106,39 @@ func TestBudgetPolicyEvaluationAndEndpoints(t *testing.T) {
 	}
 	if st.lineCalls != 1 {
 		t.Fatalf("expected AddBudgetLine called once via idempotency, got %d", st.lineCalls)
+	}
+
+	// Verify budget:write can submit, gets 403 on approve, and budget:approve succeeds
+	subReq := httptest.NewRequest("POST", "/budgets/"+bid.String()+"/submit", nil)
+	subReq.Header.Set("X-Organization-Id", orgID)
+	subReq.Header.Set("X-User-Id", uuid.NewString())
+	subReq.Header.Set("X-Permissions", "budget:write")
+	subReq.Header.Set("If-Match", `"1"`)
+	subRec := httptest.NewRecorder()
+	h.ServeHTTP(subRec, subReq)
+	if subRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on submit with budget:write, got %d %s", subRec.Code, subRec.Body.String())
+	}
+
+	appDenied := httptest.NewRequest("POST", "/budgets/"+bid.String()+"/approve", nil)
+	appDenied.Header.Set("X-Organization-Id", orgID)
+	appDenied.Header.Set("X-User-Id", uuid.NewString())
+	appDenied.Header.Set("X-Permissions", "budget:write")
+	appDenied.Header.Set("If-Match", `"2"`)
+	appDeniedRec := httptest.NewRecorder()
+	h.ServeHTTP(appDeniedRec, appDenied)
+	if appDeniedRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 on approve with budget:write, got %d %s", appDeniedRec.Code, appDeniedRec.Body.String())
+	}
+
+	appReq := httptest.NewRequest("POST", "/budgets/"+bid.String()+"/approve", nil)
+	appReq.Header.Set("X-Organization-Id", orgID)
+	appReq.Header.Set("X-User-Id", uuid.NewString())
+	appReq.Header.Set("X-Permissions", "budget:approve")
+	appReq.Header.Set("If-Match", `"2"`)
+	appRec := httptest.NewRecorder()
+	h.ServeHTTP(appRec, appReq)
+	if appRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on approve with budget:approve, got %d %s", appRec.Code, appRec.Body.String())
 	}
 }

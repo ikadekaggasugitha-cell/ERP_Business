@@ -76,7 +76,7 @@ export function SalesOrderDetailDrawer({
       }
     >
       {soDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading sales order details...</p>
+        <p className="text-sm text-slate-500">Loading sales order details…</p>
       ) : soDetailQuery.error ? (
         <ErrorState error={soDetailQuery.error} onRetry={() => void soDetailQuery.refetch()} />
       ) : soDetailQuery.data ? (
@@ -118,7 +118,7 @@ export function SalesOrderDetailDrawer({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Sales Order Lines
             </h3>
             <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
@@ -194,7 +194,7 @@ export function DeliveryDetailDrawer({
       description="Outbound shipment lines."
     >
       {deliveryDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading delivery lines...</p>
+        <p className="text-sm text-slate-500">Loading delivery lines…</p>
       ) : deliveryDetailQuery.error ? (
         <ErrorState
           error={deliveryDetailQuery.error}

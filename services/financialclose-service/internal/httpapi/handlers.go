@@ -34,6 +34,26 @@ type Server struct {
 
 func NewServer(repo Store) *Server { return &Server{repo: repo, idem: httpx.NewIdemStore()} }
 
+func requireFinancialCloseApprove(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, uuid.UUID, bool) {
+	scope, err := httpx.RequireScope(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	user, err := httpx.RequireUser(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return nil, uuid.Nil, false
+	}
+	if err := httpx.RequirePermission(r, "financialclose:approve"); err != nil {
+		if httpx.RequirePermission(r, "financialclose.approve") != nil {
+			httpx.WriteError(w, r, err)
+			return nil, uuid.Nil, false
+		}
+	}
+	return scope, user, true
+}
+
 func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /closing-templates", s.listTemplates)
 	mux.HandleFunc("POST /closing-templates", s.createTemplate)

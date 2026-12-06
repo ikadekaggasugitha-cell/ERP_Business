@@ -30,6 +30,7 @@ export function ApWorkspace() {
   const locale = useUiStore((s) => s.locale);
   const numberLocale = locale === 'id' ? 'id-ID' : 'en-US';
   const canWrite = useAuthStore((s) => s.hasPermission)('ap:write');
+  const canApprove = useAuthStore((s) => s.hasPermission)(['ap:approve', 'ap.approve']);
 
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -125,14 +126,14 @@ export function ApWorkspace() {
     {
       header: 'Invoice No',
       accessorKey: 'invoiceNo',
-      width: '160px',
+      width: '140px',
       cell: (row) => (
         <span className="font-mono text-xs font-semibold text-slate-900">{row.invoiceNo}</span>
       ),
     },
     {
       header: 'Vendor',
-      width: '230px',
+      width: '174px',
       cell: (row) => {
         const party = partyById.get(row.vendorId);
         return party ? (
@@ -147,14 +148,14 @@ export function ApWorkspace() {
     },
     {
       header: 'Invoice Date',
-      width: '125px',
+      width: '106px',
       cell: (row) => (
         <span className="text-xs text-slate-600">{formatDate(row.invoiceDate, numberLocale)}</span>
       ),
     },
     {
       header: 'Due Date',
-      width: '125px',
+      width: '106px',
       cell: (row) => (
         <span className="text-xs text-slate-600">{formatDate(row.dueDate, numberLocale)}</span>
       ),
@@ -162,7 +163,7 @@ export function ApWorkspace() {
     {
       header: 'Total',
       align: 'right',
-      width: '160px',
+      width: '136px',
       cell: (row) => (
         <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
           {formatCurrency(row.totalAmount, row.currencyCode, numberLocale)}
@@ -172,7 +173,7 @@ export function ApWorkspace() {
     {
       header: 'Outstanding',
       align: 'right',
-      width: '160px',
+      width: '136px',
       cell: (row) => (
         <span className="font-mono text-xs text-slate-700 tabular-nums">
           {formatCurrency(row.outstandingAmount, row.currencyCode, numberLocale)}
@@ -181,7 +182,7 @@ export function ApWorkspace() {
     },
     {
       header: 'Status',
-      width: '125px',
+      width: '116px',
       cell: (row) => (
         <StatusBadge
           status={row.status}
@@ -286,7 +287,7 @@ export function ApWorkspace() {
         <KpiCard
           label="Drafts Awaiting Record"
           value={kpis.draftCount}
-          subtitle={canWrite ? 'Ready to post' : 'Read-only view'}
+          subtitle={canApprove ? 'Ready to post' : 'Read-only view'}
           accent="emerald"
           icon={<CheckCircle2 className="h-4 w-4" />}
           isLoading={listQuery.isLoading}
@@ -350,6 +351,7 @@ export function ApWorkspace() {
         partyById={partyById}
         accountById={accountById}
         canWrite={canWrite}
+        canApprove={canApprove}
         numberLocale={numberLocale}
         onClose={() => setSelectedId(null)}
         onEdit={handleOpenEdit}

@@ -260,7 +260,7 @@ export function FiscalPeriodsTab({
                     <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                       {c.code}
                     </span>{' '}
-                    <span className="text-slate-600 dark:text-slate-300">— {c.name}</span>
+                    <span className="text-slate-600 dark:text-slate-300">- {c.name}</span>
                   </div>
                   <StatusBadge status="ACTIVE" label={c.periodType} tone="neutral" dot={false} />
                 </li>

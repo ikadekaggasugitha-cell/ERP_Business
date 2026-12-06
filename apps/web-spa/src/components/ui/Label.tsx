@@ -12,19 +12,19 @@ export const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
       <label
         ref={ref}
         className={cn(
-          'inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200',
+          'inline-flex items-center gap-1.5 text-xs font-medium text-ink-2',
           className
         )}
         {...props}
       >
         <span>{children}</span>
         {required ? (
-          <span className="text-rose-500 font-bold" aria-hidden="true">
+          <span className="text-bad font-semibold" aria-hidden="true">
             *
           </span>
         ) : null}
         {hint ? (
-          <span className="font-normal text-slate-400 dark:text-slate-500">({hint})</span>
+          <span className="font-normal text-ink-muted">({hint})</span>
         ) : null}
       </label>
     );

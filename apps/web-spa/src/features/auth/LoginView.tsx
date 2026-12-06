@@ -3,9 +3,7 @@ import {
   ArrowRight,
   Eye,
   KeyRound,
-  Lock,
   Moon,
-  ShieldCheck,
   Sun,
   User as UserIcon,
 } from 'lucide-react';
@@ -35,6 +33,29 @@ interface LoginViewProps {
   onDemoLogin: () => void;
 }
 
+const SERVICE_DOMAINS = [
+  {
+    code: 'SVC-001..007',
+    nameId: 'Buku Besar, Bagan Akun, AP/AR, Pajak & Valas',
+    nameEn: 'General Ledger, COA, AP/AR, Tax & Treasury FX',
+  },
+  {
+    code: 'SVC-008..011',
+    nameId: 'Gudang, Pengadaan, Manufaktur & Penjualan',
+    nameEn: 'Inventory, Procurement, Manufacturing & Sales',
+  },
+  {
+    code: 'SVC-012..013',
+    nameId: 'SDM, Struktur Organisasi & Penggajian',
+    nameEn: 'Human Capital & Payroll Engine',
+  },
+  {
+    code: 'SVC-014..020',
+    nameId: 'Otorisasi Workflow, Audit Trail & Laporan BI',
+    nameEn: 'Workflow Approvals, Audit Log & BI Reporting',
+  },
+];
+
 export function LoginView({
   theme,
   locale,
@@ -49,46 +70,71 @@ export function LoginView({
   onDemoLogin,
 }: LoginViewProps) {
   const { t } = useTranslation();
+  const isId = locale === 'id';
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50 dark:bg-slate-950">
-      <div className="hidden lg:flex flex-col justify-between bg-brand-900 text-white p-10 relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#3b82f6,transparent_55%),radial-gradient(circle_at_80%_80%,#0ea5e9,transparent_45%)]"
-        />
+    <div className="min-h-screen grid lg:grid-cols-[1.15fr_0.85fr] bg-canvas text-ink">
+      {/* Left Column: Microservice Bounded-Context Directory */}
+      <div className="hidden lg:flex flex-col justify-between bg-chrome border-r border-border p-8 xl:p-12">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size="md" />
+            <div>
+              <div className="text-sm font-semibold tracking-tight text-ink">
+                {t('app.title')}
+              </div>
+              <div className="text-xs text-ink-muted">{t('app.subtitle')}</div>
+            </div>
+          </div>
+          <span className="rounded-[3px] border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-2">
+            GW-000
+          </span>
+        </div>
 
-        <div className="relative z-10 flex items-center gap-3">
-          <BrandLogo size="lg" />
-          <div>
-            <div className="text-base font-bold tracking-tight">{t('app.title')}</div>
-            <div className="text-xs text-brand-200">{t('app.subtitle')}</div>
+        <div className="max-w-lg space-y-5">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-semibold tracking-tight leading-snug text-ink">
+              {t('auth.welcomeBack')}
+            </h2>
+            <p className="text-[13px] text-ink-2 leading-relaxed">{t('auth.subtitle')}</p>
+          </div>
+
+          <div className="rounded-md border border-border bg-surface overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink-muted">
+              <span>{isId ? 'Direktori Layanan Domain' : 'Domain Service Directory'}</span>
+              <span className="font-mono text-[11px]">RLS</span>
+            </div>
+            <div className="divide-y divide-border-subtle">
+              {SERVICE_DOMAINS.map((svc) => (
+                <div
+                  key={svc.code}
+                  className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-xs"
+                >
+                  <span className="text-ink font-medium truncate">
+                    {isId ? svc.nameId : svc.nameEn}
+                  </span>
+                  <span className="font-mono text-[11px] text-cool shrink-0">
+                    {svc.code}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="relative z-10 max-w-md space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-brand-100">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            <span>30 Microservices · Row-Level Security · Fixed-Point BigInt</span>
-          </div>
-          <h2 className="text-3xl font-bold tracking-tight leading-tight">
-            {t('auth.welcomeBack')}
-          </h2>
-          <p className="text-sm text-brand-100/85 leading-relaxed">{t('auth.subtitle')}</p>
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between text-xs text-brand-200/80 border-t border-white/10 pt-5">
+        <div className="flex items-center justify-between text-xs text-ink-muted border-t border-border pt-4">
           <span>PT Sinergi Investasi Properti Tbk</span>
-          <span className="font-mono">API Gateway v1</span>
+          <span>API Gateway v1</span>
         </div>
       </div>
 
-      <div className="flex flex-col justify-center items-center p-5 sm:p-10 relative">
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2">
+      {/* Right Column: Authentication Panel */}
+      <div className="flex flex-col justify-center items-center p-4 sm:p-8 relative">
+        <div className="absolute top-4 right-4 sm:top-5 sm:right-6 flex items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleLocale}
-            className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-mono font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+            className="inline-flex h-7 items-center rounded border border-border bg-surface px-2 text-xs font-medium text-ink-2 hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
           >
             {locale.toUpperCase()}
           </button>
@@ -96,137 +142,122 @@ export function LoginView({
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? t('app.lightMode') : t('app.darkMode')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-surface text-ink-2 hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
           >
             {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-amber-400" />
+              <Sun className="h-3.5 w-3.5 text-warn" />
             ) : (
-              <Moon className="h-4 w-4" />
+              <Moon className="h-3.5 w-3.5" />
             )}
           </button>
         </div>
 
-        <div className="w-full max-w-md space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-5">
-            <div className="space-y-1">
-              <div className="inline-flex p-2.5 rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-400 mb-1">
-                <Lock className="h-5 w-5" />
+        <div className="w-full max-w-md space-y-4">
+          <div className="rounded-md border border-border bg-surface overflow-hidden">
+            <div className="border-b border-border bg-surface-alt px-6 py-4 space-y-1">
+              <div className="flex items-center gap-2 mb-2 lg:hidden">
+                <BrandLogo size="sm" />
+                <span className="text-xs font-semibold text-ink">{t('app.title')}</span>
+                <span className="font-mono text-[10px] text-ink-muted">GW-000</span>
               </div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              <h1 className="text-lg font-semibold tracking-tight text-ink">
                 {t('auth.welcomeBack')}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{t('app.subtitle')}</p>
+              <p className="text-xs text-ink-muted">{t('app.subtitle')}</p>
             </div>
 
-            {serverError ? (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200 space-y-1"
-              >
-                <div className="font-semibold">{serverError.message}</div>
-                {serverError.correlationId ? (
-                  <div className="font-mono text-[10px] opacity-80">
-                    CID: {serverError.correlationId}
-                  </div>
-                ) : null}
+            <div className="p-6 space-y-5">
+              {serverError ? (
+                <div
+                  role="alert"
+                  className="rounded border border-bad-border bg-bad-soft px-3.5 py-2.5 text-xs text-bad space-y-1"
+                >
+                  <div className="font-medium">{serverError.message}</div>
+                  {serverError.correlationId ? (
+                    <div className="text-[11px] text-ink-2">
+                      CID: <span className="font-mono">{serverError.correlationId}</span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <form onSubmit={onSubmit} className="space-y-4" noValidate>
+                <FormField
+                  label={t('auth.usernameLabel')}
+                  htmlFor="username"
+                  required
+                  error={errors.username?.message}
+                >
+                  <Input
+                    id="username"
+                    autoComplete="username"
+                    placeholder={t('auth.usernamePlaceholder')}
+                    leftIcon={<UserIcon className="h-4 w-4" />}
+                    error={Boolean(errors.username)}
+                    {...register('username')}
+                  />
+                </FormField>
+
+                <FormField
+                  label={t('auth.passwordLabel')}
+                  htmlFor="password"
+                  required
+                  error={errors.password?.message}
+                >
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder={t('auth.passwordPlaceholder')}
+                    leftIcon={<KeyRound className="h-4 w-4" />}
+                    error={Boolean(errors.password)}
+                    {...register('password')}
+                  />
+                </FormField>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  isLoading={isSubmitting}
+                  disabled={isSubmitting || isDemoSubmitting}
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                  className="w-full"
+                >
+                  {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
+                </Button>
+              </form>
+
+              <div className="border-t border-border pt-4 space-y-2.5">
+                <div className="flex items-start gap-2 text-xs text-ink-muted">
+                  <Eye className="h-4 w-4 shrink-0 mt-0.5 text-ink-muted" aria-hidden="true" />
+                  <span>{t('auth.demoHint')}</span>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={isDemoSubmitting}
+                  disabled={isSubmitting || isDemoSubmitting}
+                  onClick={onDemoLogin}
+                  leftIcon={<Eye className="h-4 w-4" />}
+                  className="w-full"
+                >
+                  {t('auth.demoButton')}
+                </Button>
               </div>
-            ) : null}
-
-            <form onSubmit={onSubmit} className="space-y-4" noValidate>
-              <FormField
-                label={t('auth.usernameLabel')}
-                htmlFor="username"
-                required
-                error={errors.username?.message}
-              >
-                <Input
-                  id="username"
-                  autoComplete="username"
-                  placeholder={t('auth.usernamePlaceholder')}
-                  leftIcon={<UserIcon className="h-4 w-4" />}
-                  error={Boolean(errors.username)}
-                  {...register('username')}
-                />
-              </FormField>
-
-              <FormField
-                label={t('auth.passwordLabel')}
-                htmlFor="password"
-                required
-                error={errors.password?.message}
-              >
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder={t('auth.passwordPlaceholder')}
-                  leftIcon={<KeyRound className="h-4 w-4" />}
-                  error={Boolean(errors.password)}
-                  {...register('password')}
-                />
-              </FormField>
-
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                isLoading={isSubmitting}
-                disabled={isSubmitting || isDemoSubmitting}
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="w-full"
-              >
-                {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
-              </Button>
-            </form>
-
-            <div className="relative pt-2">
-              <div className="relative flex justify-center text-[11px] uppercase">
-                <span className="bg-white dark:bg-slate-900 px-2 text-slate-400">
-                  {t('auth.orDivider')}
-                </span>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 space-y-3 dark:border-amber-900/50 dark:bg-amber-950/20">
-              <div className="flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-300">
-                <Eye className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                <span>{t('auth.demoHint')}</span>
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                isLoading={isDemoSubmitting}
-                disabled={isSubmitting || isDemoSubmitting}
-                onClick={onDemoLogin}
-                leftIcon={<Eye className="h-4 w-4" />}
-                className="w-full border-amber-300 bg-white hover:bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
-              >
-                {t('auth.demoButton')}
-              </Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-            <a
-              href="/privacy"
-              className="hover:text-brand-600 dark:hover:text-brand-400 underline-offset-2 hover:underline"
-            >
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-ink-muted">
+            <a href="/privacy" className="hover:text-ink underline-offset-2 hover:underline">
               Privacy Policy
             </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="/terms"
-              className="hover:text-brand-600 dark:hover:text-brand-400 underline-offset-2 hover:underline"
-            >
+            <a href="/terms" className="hover:text-ink underline-offset-2 hover:underline">
               Terms of Service
             </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="/delete-account"
-              className="hover:text-brand-600 dark:hover:text-brand-400 underline-offset-2 hover:underline"
-            >
+            <a href="/delete-account" className="hover:text-ink underline-offset-2 hover:underline">
               Delete Account
             </a>
           </div>

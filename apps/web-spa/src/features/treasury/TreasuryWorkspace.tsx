@@ -43,6 +43,7 @@ export function TreasuryWorkspace() {
   const locale = useUiStore((s) => s.locale);
   const numberLocale = locale === 'id' ? 'id-ID' : 'en-US';
   const canWrite = useAuthStore((s) => s.hasPermission)('treasury:write');
+  const canApprove = useAuthStore((s) => s.hasPermission)(['treasury:approve', 'treasury.approve']);
 
   const [activeTab, setActiveTab] = useState('accounts');
 
@@ -395,6 +396,7 @@ export function TreasuryWorkspace() {
         bankById={bankById}
         partyById={partyById}
         canWrite={canWrite}
+        canApprove={canApprove}
         numberLocale={numberLocale}
         onClose={() => setSelectedPaymentId(null)}
         onEditDraft={(payment) => {
