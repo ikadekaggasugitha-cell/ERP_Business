@@ -25,9 +25,6 @@ function TermsOfServicePage() {
             <Link to="/privacy" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
               {isId ? 'Kebijakan Privasi' : 'Privacy Policy'}
             </Link>
-            <Link to="/delete-account" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-              {isId ? 'Hapus Akun' : 'Delete Account'}
-            </Link>
             <button
               type="button"
               onClick={() => setLocale(isId ? 'en' : 'id')}
@@ -95,12 +92,8 @@ function TermsOfServicePage() {
             </h2>
             <p>
               {isId
-                ? 'Hak akses dapat dinonaktifkan seketika apabila terjadi pelanggaran keamanan atau berakhirnya hubungan kerja. Permintaan penghapusan akun dan data pribadi dapat diajukan melalui '
-                : 'Access may be suspended immediately upon security violations or termination of employment. Account and personal data deletion requests may be submitted via '}
-              <Link to="/delete-account" className="font-semibold text-brand-700 underline dark:text-brand-400">
-                /delete-account
-              </Link>
-              .
+                ? 'Hak akses dapat dinonaktifkan atau dihapus seketika oleh Administrator berwenang di dalam panel Admin apabila terjadi pelanggaran keamanan, berakhirnya hubungan kerja, atau permohonan subjek data melalui DPO.'
+                : 'Access may be suspended or permanently deleted by an authorized Administrator inside the Admin Panel upon security violations, termination of employment, or verified data subject requests.'}
             </p>
           </div>
         </section>

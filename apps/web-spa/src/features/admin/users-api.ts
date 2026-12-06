@@ -127,6 +127,20 @@ export function useDisableUserMutation() {
   });
 }
 
+export function useDeleteUserMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rowVersion }: { id: string; rowVersion: number }) =>
+      apiClient<void>(`/users/${id}`, {
+        method: 'DELETE',
+        ifMatch: String(rowVersion),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: adminKeys.userAll });
+    },
+  });
+}
+
 export function useAssignUserRoleMutation(userId: string) {
   const qc = useQueryClient();
   return useMutation({

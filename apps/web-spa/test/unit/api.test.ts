@@ -7,6 +7,7 @@ import {
   unwrapListResponse,
 } from '../../src/lib/api';
 import { onErpEvent } from '../../src/lib/event-bus';
+import { keepListPreviousData } from '../../src/lib/query-client';
 import { DEFAULT_HOLDING_ORG, useAuthStore } from '../../src/store/auth-store';
 
 describe('API Client & Envelope Plumbing', () => {
@@ -159,5 +160,31 @@ describe('API Client & Envelope Plumbing', () => {
       ).rejects.toMatchObject({ status: 403, code: 'DEMO_READ_ONLY' });
     }
     expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('keepListPreviousData retains list/filter/page caches and skips detail-by-ID drawer queries', () => {
+    const sampleData = { items: [{ id: '1' }] };
+
+    expect(keepListPreviousData(sampleData, undefined)).toBeUndefined();
+    expect(
+      keepListPreviousData(sampleData, { queryKey: ['journals', 'list', 'org-1', 2] } as never)
+    ).toBe(sampleData);
+    expect(
+      keepListPreviousData(sampleData, {
+        queryKey: ['admin', 'orgs', 'org-1', 'organizations', 'Active', 1],
+      } as never)
+    ).toBe(sampleData);
+
+    for (const detailKey of [
+      ['ap-invoices', 'detail', 'inv-1'],
+      ['admin', 'user-roles', 'org-1', 'usr-1'],
+      ['admin', 'role-permissions', 'org-1', 'role-1'],
+      ['workflow', 'instance-detail', 'org-1', 'wf-1'],
+      ['projects', 'wbs', 'org-1', 'proj-1'],
+      ['fixed-assets', 'depreciations', 'org-1', 'fa-1'],
+      ['hr', 'employee', 'org-1', 'emp-1'],
+    ]) {
+      expect(keepListPreviousData(sampleData, { queryKey: detailKey } as never)).toBeUndefined();
+    }
   });
 });

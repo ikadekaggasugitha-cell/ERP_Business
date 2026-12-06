@@ -935,6 +935,68 @@ describe('Wave 2D — HCM, Payroll, Workflow, Audit & Admin Governance', () => {
         );
       });
     });
+
+    it('deletes another user only after typing exact username and hides Delete on self or read-only sessions', async () => {
+      mockedApiClient.mockImplementation(async (endpoint, options) => {
+        if (endpoint === '/users') {
+          return listResponse([
+            {
+              id: 'user-admin-1',
+              organizationId: TEST_ORG.id,
+              username: 'admin.erp',
+              email: 'arga@nusantara.co.id',
+              fullName: 'Arga Wijaya',
+              status: 'Active',
+              defaultOrganizationId: TEST_ORG.id,
+              rowVersion: 1,
+            },
+            {
+              id: 'u-2',
+              organizationId: TEST_ORG.id,
+              username: 'budi.santoso',
+              email: 'budi@nusantara.co.id',
+              fullName: 'Budi Santoso',
+              status: 'Active',
+              defaultOrganizationId: TEST_ORG.id,
+              rowVersion: 3,
+            },
+          ]);
+        }
+        if (endpoint === '/users/u-2' && options?.method === 'DELETE') {
+          return undefined;
+        }
+        return listResponse([]);
+      });
+
+      const r1 = renderWithProviders(<UsersWorkspace />);
+      await screen.findByText('Budi Santoso');
+
+      expect(screen.queryByRole('button', { name: /Delete admin\.erp/i })).not.toBeInTheDocument();
+      const deleteBtn = screen.getByRole('button', { name: /Delete budi\.santoso/i });
+      fireEvent.click(deleteBtn);
+
+      const dlg = screen.getByRole('dialog');
+      const confirmBtn = within(dlg).getByRole('button', { name: /Delete Account/i });
+      expect(confirmBtn).toBeDisabled();
+
+      const confirmInput = within(dlg).getByPlaceholderText('budi.santoso');
+      fireEvent.change(confirmInput, { target: { value: 'budi.santoso' } });
+      expect(confirmBtn).not.toBeDisabled();
+
+      fireEvent.click(confirmBtn);
+      await waitFor(() => {
+        expect(mockedApiClient).toHaveBeenCalledWith(
+          '/users/u-2',
+          expect.objectContaining({ method: 'DELETE', ifMatch: '3' }),
+        );
+      });
+      r1.unmount();
+
+      useAuthStore.setState({ user: buildUser(['user:read']), activeOrg: TEST_ORG });
+      renderWithProviders(<UsersWorkspace />);
+      await screen.findByText('Budi Santoso');
+      expect(screen.queryByRole('button', { name: /Delete budi\.santoso/i })).not.toBeInTheDocument();
+    });
   });
 
   describe('Security RBAC Matrix (/security)', () => {

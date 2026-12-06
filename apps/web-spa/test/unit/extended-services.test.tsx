@@ -14,7 +14,6 @@ import { FixedAssetsWorkspace } from '../../src/features/fixedasset/FixedAssetsW
 import { MaintenanceWorkspace } from '../../src/features/maintenance/MaintenanceWorkspace';
 import { ProjectsWorkspace } from '../../src/features/project/ProjectsWorkspace';
 import { ReportsWorkspace } from '../../src/features/reports/ReportsWorkspace';
-import { Route as DeleteAccountRoute } from '../../src/routes/_public/delete-account';
 import { Route as PrivacyRoute } from '../../src/routes/_public/privacy';
 import { Route as TermsRoute } from '../../src/routes/_public/terms';
 import i18n from '../../src/lib/i18n';
@@ -254,10 +253,9 @@ describe('Extended Services Workspaces, Financial Statements & Legal Trio', () =
     });
   });
 
-  it('renders the Legal Trio (/privacy, /terms, /delete-account)', () => {
+  it('renders the Public Legal pages (/privacy, /terms)', () => {
     const PrivacyComponent = PrivacyRoute.options.component as React.ComponentType;
     const TermsComponent = TermsRoute.options.component as React.ComponentType;
-    const DeleteAccountComponent = DeleteAccountRoute.options.component as React.ComponentType;
 
     const r1 = renderWithProviders(<PrivacyComponent />);
     expect(screen.getByRole('heading', { name: /Enterprise ERP Platform Privacy Policy/i })).toBeInTheDocument();
@@ -266,9 +264,5 @@ describe('Extended Services Workspaces, Financial Statements & Legal Trio', () =
     const r2 = renderWithProviders(<TermsComponent />);
     expect(screen.getByRole('heading', { name: /ERP Platform Terms of Service/i })).toBeInTheDocument();
     r2.unmount();
-
-    const r3 = renderWithProviders(<DeleteAccountComponent />);
-    expect(screen.getByRole('heading', { name: /Account & Personal Data Deletion Request/i })).toBeInTheDocument();
-    r3.unmount();
   });
 });

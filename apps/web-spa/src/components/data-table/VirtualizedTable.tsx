@@ -60,6 +60,7 @@ export interface VirtualizedTableProps<T> {
   tableHeight?: number | string;
   onRowClick?: (row: T) => void;
   isLoading?: boolean;
+  isFetching?: boolean;
   error?: unknown;
   onRetry?: () => void;
   emptyTitle?: string;
@@ -99,6 +100,7 @@ export function VirtualizedTable<T>({
   tableHeight = 'calc(100vh - 280px)',
   onRowClick,
   isLoading = false,
+  isFetching = false,
   error,
   onRetry,
   emptyTitle,
@@ -176,10 +178,16 @@ export function VirtualizedTable<T>({
   return (
     <div
       className={cn(
-        'w-full rounded-md border border-border bg-surface overflow-hidden',
+        'relative w-full rounded-md border border-border bg-surface overflow-hidden',
         className
       )}
     >
+      {isFetching && data.length > 0 ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 bg-cool/70 animate-pulse"
+        />
+      ) : null}
       {toolbar ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border bg-surface-alt px-3.5 py-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -214,17 +222,23 @@ export function VirtualizedTable<T>({
       ) : null}
 
       {isLoading && data.length === 0 ? (
-        <TableSkeleton rows={6} columns={Math.min(columns.length, 6)} />
+        <div style={{ minHeight: tableHeight }}>
+          <TableSkeleton rows={6} columns={Math.min(columns.length, 6)} />
+        </div>
       ) : error && data.length === 0 ? (
-        <div className="p-6">
-          <ErrorState error={error} onRetry={onRetry} />
+        <div className="flex items-center justify-center p-6" style={{ minHeight: tableHeight }}>
+          <div className="w-full">
+            <ErrorState error={error} onRetry={onRetry} />
+          </div>
         </div>
       ) : data.length === 0 ? (
-        <EmptyState
-          title={emptyTitle}
-          description={emptyDescription}
-          onResetFilters={onResetFilters}
-        />
+        <div className="flex items-center justify-center" style={{ minHeight: tableHeight }}>
+          <EmptyState
+            title={emptyTitle}
+            description={emptyDescription}
+            onResetFilters={onResetFilters}
+          />
+        </div>
       ) : isMobile ? (
         <div className="divide-y divide-border-subtle max-h-[70vh] overflow-y-auto">
           {data.map((row, idx) => (

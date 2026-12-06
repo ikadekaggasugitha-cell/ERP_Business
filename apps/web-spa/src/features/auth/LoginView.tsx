@@ -257,9 +257,6 @@ export function LoginView({
             <a href="/terms" className="hover:text-ink underline-offset-2 hover:underline">
               Terms of Service
             </a>
-            <a href="/delete-account" className="hover:text-ink underline-offset-2 hover:underline">
-              Delete Account
-            </a>
           </div>
         </div>
       </div>

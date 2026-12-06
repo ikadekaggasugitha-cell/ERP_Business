@@ -308,7 +308,7 @@ export function ReportsWorkspace() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="gl-snapshots" className="space-y-4">
+        <TabsContent value="gl-snapshots" className="space-y-4 min-h-[560px]">
           <GlSnapshotsTab
             canReadReporting={canReadReporting}
             rows={glRows}
@@ -326,7 +326,7 @@ export function ReportsWorkspace() {
           />
         </TabsContent>
 
-        <TabsContent value="sales-summaries" className="space-y-4">
+        <TabsContent value="sales-summaries" className="space-y-4 min-h-[560px]">
           <SalesSummariesTab
             canReadReporting={canReadReporting}
             rawRows={rawSalesRows}
@@ -347,7 +347,7 @@ export function ReportsWorkspace() {
           />
         </TabsContent>
 
-        <TabsContent value="inventory-positions" className="space-y-4">
+        <TabsContent value="inventory-positions" className="space-y-4 min-h-[560px]">
           <InventoryPositionsTab
             canReadReporting={canReadReporting}
             rawRows={rawInventoryRows}
@@ -367,7 +367,7 @@ export function ReportsWorkspace() {
           />
         </TabsContent>
 
-        <TabsContent value="trial-balance" className="space-y-4">
+        <TabsContent value="trial-balance" className="space-y-4 min-h-[560px]">
           <TrialBalanceTab
             canReadGl={canReadGl}
             ledgers={ledgers}
@@ -387,7 +387,7 @@ export function ReportsWorkspace() {
           />
         </TabsContent>
 
-        <TabsContent value="income-statement" className="space-y-4">
+        <TabsContent value="income-statement" className="space-y-4 min-h-[560px]">
           <FinancialStatementView
             canReadReporting={canReadReporting}
             kind="income-statement"
@@ -402,7 +402,7 @@ export function ReportsWorkspace() {
           />
         </TabsContent>
 
-        <TabsContent value="balance-sheet" className="space-y-4">
+        <TabsContent value="balance-sheet" className="space-y-4 min-h-[560px]">
           <FinancialStatementView
             canReadReporting={canReadReporting}
             kind="balance-sheet"
@@ -417,7 +417,7 @@ export function ReportsWorkspace() {
           />
         </TabsContent>
 
-        <TabsContent value="cash-flow" className="space-y-4">
+        <TabsContent value="cash-flow" className="space-y-4 min-h-[560px]">
           <FinancialStatementView
             canReadReporting={canReadReporting}
             kind="cash-flow"

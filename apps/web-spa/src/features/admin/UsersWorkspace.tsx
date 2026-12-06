@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Shield, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { Pencil, Shield, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
@@ -46,6 +46,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
   const [userDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [disableTarget, setDisableTarget] = useState<AdminUser | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
   const [rolesDrawerUser, setRolesDrawerUser] = useState<AdminUser | null>(null);
 
   const usersQuery = useUsersQuery(orgId, statusFilter, page, 25);
@@ -102,6 +103,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
       {
         accessorKey: 'username',
         header: 'Username',
+        width: '150px',
         cell: (row) => (
           <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
             {row.username}
@@ -132,12 +134,15 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
       {
         accessorKey: 'status',
         header: 'Status',
+        width: '92px',
         cell: (row) => <StatusBadge status={row.status} />,
       },
       {
         header: 'Actions',
+        width: '245px',
         cell: (u) => {
           const isInactive = u.status.toUpperCase() === 'INACTIVE';
+          const isSelf = currentUser?.id === u.id;
           return (
             <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
               <Button size="sm" variant="outline" onClick={() => setRolesDrawerUser(u)}>
@@ -149,6 +154,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
                   <Button
                     size="sm"
                     variant="secondary"
+                    aria-label={`Edit ${u.username}`}
                     onClick={() => {
                       setEditingUser(u);
                       setUserDialogOpen(true);
@@ -156,9 +162,20 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  {!isInactive && (
-                    <Button size="sm" variant="danger" onClick={() => setDisableTarget(u)}>
+                  {!isInactive && !isSelf && (
+                    <Button size="sm" variant="outline" onClick={() => setDisableTarget(u)}>
                       Disable
+                    </Button>
+                  )}
+                  {!isSelf && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      aria-label={`Delete ${u.username}`}
+                      title={isId ? 'Hapus akun pengguna' : 'Delete user account'}
+                      onClick={() => setDeleteTarget(u)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   )}
                 </>
@@ -168,7 +185,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
         },
       },
     ],
-    [canWrite, isId, orgMap],
+    [canWrite, currentUser?.id, isId, orgMap],
   );
 
   return (
@@ -180,8 +197,8 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {isId
-              ? 'Kelola akun pengguna, penonaktifan (disable), dan penugasan peran RBAC per organisasi.'
-              : 'Manage user accounts, status deactivation, and scoped RBAC role assignments per organization.'}
+              ? 'Kelola akun pengguna, penonaktifan, penghapusan akun, dan penugasan peran RBAC per organisasi.'
+              : 'Manage user accounts, deactivation, account deletion, and scoped RBAC role assignments per organization.'}
           </p>
         </div>
 
@@ -287,6 +304,8 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
         editingUser={editingUser}
         disableTarget={disableTarget}
         onDisableTargetChange={setDisableTarget}
+        deleteTarget={deleteTarget}
+        onDeleteTargetChange={setDeleteTarget}
         rolesDrawerUser={rolesDrawerUser}
         onRolesDrawerUserChange={setRolesDrawerUser}
       />

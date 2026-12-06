@@ -353,26 +353,37 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
             </div>
           </div>
 
-          {orgsQuery.isLoading || (selectedRootId && hierarchyQuery.isLoading) ? (
-            <div className="space-y-2">
-              <div className="h-14 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
-              <div className="h-14 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
-            </div>
-          ) : orgsQuery.isError ? (
-            <ErrorState error={orgsQuery.error} onRetry={() => void orgsQuery.refetch()} />
-          ) : hierarchyQuery.isError ? (
-            <ErrorState
-              error={hierarchyQuery.error}
-              onRetry={() => void hierarchyQuery.refetch()}
-            />
-          ) : treeRoots.length === 0 ? (
-            <EmptyState
-              title="No organizations or units found"
-              description="Create an organization type first, then add your root company or holding node."
-            />
-          ) : (
-            <div className="space-y-2">{treeRoots.map((root) => renderTreeNode(root, 0))}</div>
-          )}
+          <div className="min-h-[520px]">
+            {(orgsQuery.isLoading && orgList.length === 0) ||
+            (selectedRootId && hierarchyQuery.isLoading && !hierarchyQuery.data) ? (
+              <div className="space-y-2">
+                <div className="h-14 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+                <div className="h-14 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+              </div>
+            ) : orgsQuery.isError ? (
+              <ErrorState error={orgsQuery.error} onRetry={() => void orgsQuery.refetch()} />
+            ) : hierarchyQuery.isError ? (
+              <ErrorState
+                error={hierarchyQuery.error}
+                onRetry={() => void hierarchyQuery.refetch()}
+              />
+            ) : treeRoots.length === 0 ? (
+              <EmptyState
+                title="No organizations or units found"
+                description="Create an organization type first, then add your root company or holding node."
+              />
+            ) : (
+              <div
+                className={`space-y-2 transition-opacity ${
+                  orgsQuery.isPlaceholderData || hierarchyQuery.isPlaceholderData
+                    ? 'opacity-65'
+                    : ''
+                }`}
+              >
+                {treeRoots.map((root) => renderTreeNode(root, 0))}
+              </div>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="types" className="mt-4">

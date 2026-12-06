@@ -180,7 +180,7 @@ func TestUserEndpointsRBACCRUDDisableAndRoles(t *testing.T) {
 	}
 }
 
-func TestUserSelfGetAndSelfDeleteAllowedWithoutAdminPerm(t *testing.T) {
+func TestUserSelfGetAllowedAndDeleteRequiresAdminNonSelf(t *testing.T) {
 	mux := http.NewServeMux()
 	NewServer(&fakeUserStore{}).Register(mux)
 	h := httpx.Middleware(mux)
@@ -188,19 +188,29 @@ func TestUserSelfGetAndSelfDeleteAllowedWithoutAdminPerm(t *testing.T) {
 	selfID := "00000000-0000-0000-0000-000000000010"
 	otherID := "00000000-0000-0000-0000-000000000099"
 
-	// Non-admin user can GET and DELETE their own account.
+	// Non-admin user can GET their own profile without user:read.
 	if rr := callHTTP(t, h, http.MethodGet, "/users/"+selfID, nil, userHeaders("gl:read")); rr.Code != http.StatusOK {
 		t.Fatalf("expected 200 for self GET without user:read, got %d: %s", rr.Code, rr.Body.String())
 	}
-	hdrs := userHeaders("gl:read")
-	hdrs["If-Match"] = `"1"`
-	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+selfID, nil, hdrs); rr.Code != http.StatusNoContent {
-		t.Fatalf("expected 204 for self DELETE without user:write, got %d: %s", rr.Code, rr.Body.String())
+
+	// Non-admin user cannot DELETE their own account or another user's account.
+	nonAdminHdrs := userHeaders("gl:read")
+	nonAdminHdrs["If-Match"] = `"1"`
+	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+selfID, nil, nonAdminHdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for self DELETE without user:write, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+otherID, nil, nonAdminHdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for deleting another user without user:write, got %d", rr.Code)
 	}
 
-	// Non-admin user is still forbidden from deleting another user.
-	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+otherID, nil, hdrs); rr.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 for deleting another user without user:write, got %d", rr.Code)
+	// Admin with user:write cannot delete their own account, but can delete another user.
+	adminHdrs := userHeaders("user:read,user:write")
+	adminHdrs["If-Match"] = `"1"`
+	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+selfID, nil, adminHdrs); rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when admin attempts self DELETE, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodDelete, "/users/"+otherID, nil, adminHdrs); rr.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 when admin deletes another user, got %d: %s", rr.Code, rr.Body.String())
 	}
 }
 

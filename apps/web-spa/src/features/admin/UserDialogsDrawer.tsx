@@ -16,6 +16,7 @@ import { applyApiErrorsToForm, extractApiFieldErrors } from '../../lib/api';
 import {
   useAssignUserRoleMutation,
   useCreateUserMutation,
+  useDeleteUserMutation,
   useDisableUserMutation,
   useProvisionUserMutation,
   useRevokeUserRoleMutation,
@@ -43,6 +44,8 @@ interface UserDialogsDrawerProps {
   editingUser: AdminUser | null;
   disableTarget: AdminUser | null;
   onDisableTargetChange: (u: AdminUser | null) => void;
+  deleteTarget: AdminUser | null;
+  onDeleteTargetChange: (u: AdminUser | null) => void;
   rolesDrawerUser: AdminUser | null;
   onRolesDrawerUserChange: (u: AdminUser | null) => void;
 }
@@ -61,18 +64,22 @@ export function UserDialogsDrawer({
   editingUser,
   disableTarget,
   onDisableTargetChange,
+  deleteTarget,
+  onDeleteTargetChange,
   rolesDrawerUser,
   onRolesDrawerUserChange,
 }: UserDialogsDrawerProps) {
   const [assignRoleId, setAssignRoleId] = useState('');
   const [assignOrgId, setAssignOrgId] = useState('');
   const [provisionRows, setProvisionRows] = useState<ProvisionAssignmentInput[]>([]);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
 
   const userRolesQuery = useUserRolesQuery(orgId, rolesDrawerUser?.id ?? null);
   const createUser = useCreateUserMutation();
   const provisionUser = useProvisionUserMutation();
   const updateUser = useUpdateUserMutation();
   const disableUser = useDisableUserMutation();
+  const deleteUser = useDeleteUserMutation();
   const assignRole = useAssignUserRoleMutation(rolesDrawerUser?.id ?? '');
   const revokeRole = useRevokeUserRoleMutation(rolesDrawerUser?.id ?? '');
 
@@ -112,6 +119,10 @@ export function UserDialogsDrawer({
       );
     }
   }, [delegatableRoles, editingUser, orgId, userDialogOpen, userForm]);
+
+  useEffect(() => {
+    setDeleteConfirmInput('');
+  }, [deleteTarget?.id]);
 
   useEffect(() => {
     if (rolesDrawerUser) {
@@ -161,6 +172,27 @@ export function UserDialogsDrawer({
       });
       toast.success(isId ? 'Pengguna dinonaktifkan.' : 'User disabled.');
       onDisableTargetChange(null);
+    } catch (err) {
+      toast.error(extractApiFieldErrors(err).message);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleteConfirmInput.trim() !== deleteTarget.username) return;
+    try {
+      await deleteUser.mutateAsync({
+        id: deleteTarget.id,
+        rowVersion: deleteTarget.rowVersion,
+      });
+      toast.success(
+        isId
+          ? `Akun ${deleteTarget.username} dihapus.`
+          : `User account ${deleteTarget.username} deleted.`,
+      );
+      if (rolesDrawerUser?.id === deleteTarget.id) {
+        onRolesDrawerUserChange(null);
+      }
+      onDeleteTargetChange(null);
     } catch (err) {
       toast.error(extractApiFieldErrors(err).message);
     }
@@ -375,8 +407,69 @@ export function UserDialogsDrawer({
         }
       >
         {disableTarget && (
-          <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3 text-sm font-mono">
+          <div className="rounded-lg border border-bad-border bg-bad-soft p-3 text-sm font-mono text-ink">
             {disableTarget.username} ({disableTarget.email})
+          </div>
+        )}
+      </AppDialog>
+
+      <AppDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) onDeleteTargetChange(null);
+        }}
+        title={isId ? 'Hapus Akun Pengguna' : 'Delete User Account'}
+        description={
+          isId
+            ? 'Menghapus akun akan mencabut akses login secara permanen dan menandai pengguna terhapus (jejak audit tetap tersimpan).'
+            : 'Deleting this account permanently revokes login access and soft-deletes the user while preserving statutory audit trails.'
+        }
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => onDeleteTargetChange(null)}>
+              {isId ? 'Batal' : 'Cancel'}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleConfirmDelete}
+              isLoading={deleteUser.isPending}
+              disabled={
+                !deleteTarget ||
+                deleteConfirmInput.trim() !== deleteTarget.username ||
+                deleteUser.isPending
+              }
+            >
+              {isId ? 'Hapus Akun' : 'Delete Account'}
+            </Button>
+          </div>
+        }
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-bad-border bg-bad-soft p-3 text-xs space-y-1">
+              <div className="font-semibold text-ink">{deleteTarget.fullName}</div>
+              <div className="font-mono text-bad">{deleteTarget.username}</div>
+              <div className="font-mono text-ink-muted">{deleteTarget.email}</div>
+            </div>
+            <FormField
+              label={
+                isId
+                  ? `Ketik "${deleteTarget.username}" untuk mengonfirmasi`
+                  : `Type "${deleteTarget.username}" to confirm`
+              }
+              htmlFor="admin-delete-user-confirm"
+              required
+            >
+              <Input
+                id="admin-delete-user-confirm"
+                value={deleteConfirmInput}
+                onChange={(e) => setDeleteConfirmInput(e.target.value)}
+                placeholder={deleteTarget.username}
+                autoComplete="off"
+                className="font-mono text-xs"
+              />
+            </FormField>
           </div>
         )}
       </AppDialog>

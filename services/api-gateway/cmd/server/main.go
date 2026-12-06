@@ -176,7 +176,6 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 	mux.HandleFunc("GET /api/v1/auth/me", handleMe(rt))
 	mux.HandleFunc("POST /api/v1/auth/stream-ticket", handleStreamTicket(rt))
 	mux.HandleFunc("GET /api/v1/stream/events", handleSSE(hub, rt, allowAnon))
-	mux.HandleFunc("POST /api/v1/privacy/deletion-requests", handlePublicDeletionRequest(brokers))
 
 	mux.HandleFunc("/api/v1/", func(w http.ResponseWriter, r *http.Request) {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(30 * time.Second))

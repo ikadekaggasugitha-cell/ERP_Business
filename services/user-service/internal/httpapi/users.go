@@ -331,12 +331,13 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	// Self-deletion is permitted under UU PDP Art. 8 / GDPR Art. 17 without admin user:write.
-	if actor != id {
-		if err := httpx.RequirePermission(r, "user:write"); err != nil {
-			httpx.WriteError(w, r, err)
-			return
-		}
+	if err := httpx.RequirePermission(r, "user:write"); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if actor == id {
+		httpx.WriteError(w, r, httpx.Forbidden("admin tidak dapat menghapus akunnya sendiri"))
+		return
 	}
 	ver, err := httpx.IfMatch(r)
 	if err != nil {

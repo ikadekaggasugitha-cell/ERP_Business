@@ -25,9 +25,6 @@ function PrivacyPolicyPage() {
             <Link to="/terms" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
               {isId ? 'Syarat & Ketentuan' : 'Terms'}
             </Link>
-            <Link to="/delete-account" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-              {isId ? 'Hapus Akun' : 'Delete Account'}
-            </Link>
             <button
               type="button"
               onClick={() => setLocale(isId ? 'en' : 'id')}
@@ -95,12 +92,8 @@ function PrivacyPolicyPage() {
             </h2>
             <p>
               {isId
-                ? 'Anda berhak mengakses, memperbaiki, membatasi pemrosesan, atau meminta penghapusan data pribadi Anda. Untuk penghapusan akun mandiri atau pengajuan permohonan penghapusan data, gunakan halaman '
-                : 'You have the right to access, rectify, restrict processing of, or request erasure of your personal data. To initiate self-service account deletion or submit a formal erasure request, visit '}
-              <Link to="/delete-account" className="font-semibold text-brand-700 underline dark:text-brand-400">
-                /delete-account
-              </Link>
-              .
+                ? 'Anda berhak mengakses, memperbaiki, membatasi pemrosesan, atau meminta penghapusan data pribadi Anda. Penghapusan akun pengguna hanya dapat dilakukan oleh Administrator berwenang di dalam panel Admin (/users) atau melalui permohonan resmi ke Data Protection Officer (dpo@sinergi.example.com).'
+                : 'You have the right to access, rectify, restrict processing of, or request erasure of your personal data. Account deletion is performed exclusively by an authorized Administrator inside the Admin Panel (/users) or via formal request to our Data Protection Officer (dpo@sinergi.example.com).'}
             </p>
           </div>
 

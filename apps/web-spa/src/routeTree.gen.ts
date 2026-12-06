@@ -42,7 +42,6 @@ import { Route as AuthTaxRouteImport } from './routes/_auth/tax'
 import { Route as AuthTreasuryRouteImport } from './routes/_auth/treasury'
 import { Route as AuthUsersRouteImport } from './routes/_auth/users'
 import { Route as AuthWorkflowRouteImport } from './routes/_auth/workflow'
-import { Route as PublicDeleteAccountRouteImport } from './routes/_public/delete-account'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicTermsRouteImport } from './routes/_public/terms'
@@ -210,11 +209,6 @@ const AuthWorkflowRoute = AuthWorkflowRouteImport.update({
   path: '/workflow',
   getParentRoute: () => AuthRoute,
 } as any)
-const PublicDeleteAccountRoute = PublicDeleteAccountRouteImport.update({
-  id: '/delete-account',
-  path: '/delete-account',
-  getParentRoute: () => PublicRoute,
-} as any)
 const PublicLoginRoute = PublicLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -263,7 +257,6 @@ export interface FileRoutesByFullPath {
   '/treasury': typeof AuthTreasuryRoute
   '/users': typeof AuthUsersRoute
   '/workflow': typeof AuthWorkflowRoute
-  '/delete-account': typeof PublicDeleteAccountRoute
   '/login': typeof PublicLoginRoute
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
@@ -300,7 +293,6 @@ export interface FileRoutesByTo {
   '/treasury': typeof AuthTreasuryRoute
   '/users': typeof AuthUsersRoute
   '/workflow': typeof AuthWorkflowRoute
-  '/delete-account': typeof PublicDeleteAccountRoute
   '/login': typeof PublicLoginRoute
   '/privacy': typeof PublicPrivacyRoute
   '/terms': typeof PublicTermsRoute
@@ -339,7 +331,6 @@ export interface FileRoutesById {
   '/_auth/treasury': typeof AuthTreasuryRoute
   '/_auth/users': typeof AuthUsersRoute
   '/_auth/workflow': typeof AuthWorkflowRoute
-  '/_public/delete-account': typeof PublicDeleteAccountRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/terms': typeof PublicTermsRoute
@@ -379,7 +370,6 @@ export interface FileRouteTypes {
     | '/treasury'
     | '/users'
     | '/workflow'
-    | '/delete-account'
     | '/login'
     | '/privacy'
     | '/terms'
@@ -416,7 +406,6 @@ export interface FileRouteTypes {
     | '/treasury'
     | '/users'
     | '/workflow'
-    | '/delete-account'
     | '/login'
     | '/privacy'
     | '/terms'
@@ -454,7 +443,6 @@ export interface FileRouteTypes {
     | '/_auth/treasury'
     | '/_auth/users'
     | '/_auth/workflow'
-    | '/_public/delete-account'
     | '/_public/login'
     | '/_public/privacy'
     | '/_public/terms'
@@ -699,13 +687,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthWorkflowRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_public/delete-account': {
-      id: '/_public/delete-account'
-      path: '/delete-account'
-      fullPath: '/delete-account'
-      preLoaderRoute: typeof PublicDeleteAccountRouteImport
-      parentRoute: typeof PublicRoute
-    }
     '/_public/login': {
       id: '/_public/login'
       path: '/login'
@@ -801,14 +782,12 @@ const AuthRouteChildren: AuthRouteChildren = {
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface PublicRouteChildren {
-  PublicDeleteAccountRoute: typeof PublicDeleteAccountRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicTermsRoute: typeof PublicTermsRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
-  PublicDeleteAccountRoute: PublicDeleteAccountRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicTermsRoute: PublicTermsRoute,

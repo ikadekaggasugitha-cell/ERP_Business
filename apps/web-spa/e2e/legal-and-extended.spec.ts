@@ -12,15 +12,15 @@ const EXTENDED_ROUTES = [
   '/crm',
 ];
 
-test.describe('Public Legal Trio & 9 Extended Service Workspaces', () => {
-  test('public legal routes render without authentication', async ({ page }) => {
+test.describe('Public Legal Pages & 9 Extended Service Workspaces', () => {
+  test('public legal routes render without authentication and login has no public delete link', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByRole('link', { name: /Delete Account/i })).toHaveCount(0);
+
     await page.goto('/privacy');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
     await page.goto('/terms');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-
-    await page.goto('/delete-account');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 

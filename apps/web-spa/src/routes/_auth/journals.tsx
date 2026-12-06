@@ -34,6 +34,7 @@ function JournalsPage() {
               page: next.page !== undefined ? next.page : prev.page,
             }),
             replace: true,
+            resetScroll: false,
           });
         }}
       />

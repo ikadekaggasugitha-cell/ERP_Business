@@ -38,6 +38,7 @@ function AuditPage() {
         page: next.page > 1 ? next.page : undefined,
       },
       replace: true,
+      resetScroll: false,
     });
   };
 
