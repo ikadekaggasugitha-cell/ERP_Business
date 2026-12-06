@@ -924,5 +924,59 @@ func TestDemoViewerReadOnlyAndEmailLogin(t *testing.T) {
 	}
 }
 
+func TestHandleMePreservesCustomOrgScope(t *testing.T) {
+	router, err := proxy.NewRouter()
+	if err != nil {
+		t.Fatalf("NewRouter: %v", err)
+	}
+	secret := []byte("test-gateway-secret")
+	mux := newGatewayMux(router, sse.NewHub(), secret, true, false)
+
+	customOrgID := "99999999-9999-4999-8999-999999999999"
+	now := time.Now().UTC()
+	tok, err := auth.SignHS256(auth.Claims{
+		JTI:         "jti-custom-org",
+		Subject:     "00000000-0000-0000-0000-000000000999",
+		Username:    "branch.custom",
+		FullName:    "Custom Branch User",
+		Email:       "branch.custom@sinergi.example.com",
+		OrgID:       customOrgID,
+		OrgScope:    []string{customOrgID},
+		Roles:       []string{"SALES_STAFF"},
+		Permissions: []string{"sales:read"},
+		TokenUse:    "access",
+		IssuedAt:    now.Unix(),
+		ExpiresAt:   now.Add(time.Hour).Unix(),
+	}, secret)
+	if err != nil {
+		t.Fatalf("SignHS256: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/auth/me status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		ActiveOrg struct {
+			ID string `json:"id"`
+		} `json:"activeOrg"`
+		Organizations []struct {
+			ID string `json:"id"`
+		} `json:"organizations"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("unmarshal /auth/me: %v", err)
+	}
+	if resp.ActiveOrg.ID != customOrgID {
+		t.Fatalf("activeOrg.id = %q, want %q", resp.ActiveOrg.ID, customOrgID)
+	}
+	if len(resp.Organizations) != 1 || resp.Organizations[0].ID != customOrgID {
+		t.Fatalf("organizations = %+v, want [%s]", resp.Organizations, customOrgID)
+	}
+}
+
 
 

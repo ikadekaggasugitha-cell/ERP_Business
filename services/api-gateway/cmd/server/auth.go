@@ -427,7 +427,14 @@ func handleMe(rt *authRuntime) http.HandlerFunc {
 			writeErr(w, http.StatusUnauthorized, "UNAUTHORIZED", "Valid Bearer token or session required", "")
 			return
 		}
+		visibleOrgs := resolveVisibleOrgs(r.Context(), claims.OrgScope, claims.Roles, rt.secret)
 		activeOrg := resolveOrg(claims.OrgID, "")
+		for _, o := range visibleOrgs {
+			if strings.EqualFold(o.ID, claims.OrgID) {
+				activeOrg = o
+				break
+			}
+		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"user": userSummary{
 				ID:          claims.Subject,
@@ -440,7 +447,7 @@ func handleMe(rt *authRuntime) http.HandlerFunc {
 				Permissions: claims.Permissions,
 			},
 			"activeOrg":     activeOrg,
-			"organizations": filterOrgsForScope(claims.OrgScope, claims.Roles),
+			"organizations": visibleOrgs,
 		})
 	}
 }

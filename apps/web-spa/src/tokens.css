@@ -126,6 +126,15 @@
   --color-accent-ink: var(--erp-accent-ink);
   --color-focus: var(--erp-focus);
 
+  /* Legacy Feature Module Alias Tokens */
+  --text-primary: var(--erp-ink);
+  --text-secondary: var(--erp-ink-2);
+  --text-muted: var(--erp-ink-muted);
+  --border-subtle: var(--erp-border-subtle);
+  --surface-card: var(--erp-surface);
+  --surface-subtle: var(--erp-surface-alt);
+  --surface-muted: var(--erp-surface-muted);
+
   /* Typography & Motion Tokens */
   --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-body: var(--font-display);

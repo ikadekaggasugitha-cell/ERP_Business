@@ -134,6 +134,26 @@ func TestMiddlewareExtractsScopeRolesAndPermissions(t *testing.T) {
 	}
 }
 
+func TestHasPermissionNormalizesDotAndColon(t *testing.T) {
+	var checks [4]bool
+	h := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		checks[0] = HasPermission(ctx, "gl.read")
+		checks[1] = HasPermission(ctx, "reporting.read")
+		checks[2] = HasPermission(ctx, "gl.approve")
+		checks[3] = HasPermission(ctx, "gl.approve") && !HasPermission(ctx, "ap.approve")
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req.Header.Set("X-Permissions", "gl:read,reporting:read,gl:approve,ap:write")
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	if !checks[0] || !checks[1] || !checks[2] || !checks[3] {
+		t.Fatalf("permission normalization checks failed: %+v", checks)
+	}
+}
+
 func TestBeginIdempotentAndSaveIDResponse(t *testing.T) {
 	idem := NewIdemStore()
 	scope := []uuid.UUID{uuid.New()}

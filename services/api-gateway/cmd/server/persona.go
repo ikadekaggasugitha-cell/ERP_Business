@@ -206,30 +206,8 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 		}
 	}
 
-	// Build visible organization summaries from org-service (fallback to devOrganizations).
-	var visibleOrgs []orgSummary
-	if orgSvcURL != "" && len(orgScope) > 0 {
-		var oList struct {
-			Data []struct {
-				ID       string  `json:"id"`
-				Code     string  `json:"code"`
-				Name     string  `json:"name"`
-				ParentID *string `json:"parentId"`
-			} `json:"data"`
-		}
-		if doInternalGET(ctx, orgSvcURL+"/organizations?size=100", strings.Join(orgScope, ","), secret, &oList) {
-			for _, o := range oList.Data {
-				if slices.Contains(orgScope, o.ID) {
-					visibleOrgs = append(visibleOrgs, orgSummary{
-						ID: o.ID, Code: o.Code, Name: o.Name, Type: "COMPANY", ParentID: o.ParentID, FunctionalCurrency: "IDR",
-					})
-				}
-			}
-		}
-	}
-	if len(visibleOrgs) == 0 {
-		visibleOrgs = filterOrgsForScope(orgScope, roles)
-	}
+	// Build visible organization summaries from org-service (fallback to filterOrgsForScope).
+	visibleOrgs := resolveVisibleOrgs(ctx, orgScope, roles, secret)
 
 	activeID := ""
 	if uResp.DefaultOrganizationID != nil && slices.Contains(orgScope, *uResp.DefaultOrganizationID) {
@@ -420,15 +398,53 @@ func resolveDevPersona(username string, requested orgSummary) (roles []string, o
 	}
 }
 
+func resolveVisibleOrgs(ctx context.Context, orgScope, roles []string, secret []byte) []orgSummary {
+	orgSvcURL := strings.TrimRight(strings.TrimSpace(os.Getenv("ORG_SERVICE_URL")), "/")
+	var visibleOrgs []orgSummary
+	if orgSvcURL != "" && len(orgScope) > 0 {
+		var oList struct {
+			Data []struct {
+				ID       string  `json:"id"`
+				Code     string  `json:"code"`
+				Name     string  `json:"name"`
+				ParentID *string `json:"parentId"`
+			} `json:"data"`
+		}
+		if doInternalGET(ctx, orgSvcURL+"/organizations?size=100", strings.Join(orgScope, ","), secret, &oList) {
+			for _, o := range oList.Data {
+				if slices.Contains(orgScope, o.ID) {
+					visibleOrgs = append(visibleOrgs, orgSummary{
+						ID: o.ID, Code: o.Code, Name: o.Name, Type: "COMPANY", ParentID: o.ParentID, FunctionalCurrency: "IDR",
+					})
+				}
+			}
+		}
+	}
+	if len(visibleOrgs) == 0 {
+		return filterOrgsForScope(orgScope, roles)
+	}
+	return visibleOrgs
+}
+
 func filterOrgsForScope(orgScope, roles []string) []orgSummary {
 	if slices.Contains(roles, "SYSTEM_ADMIN") {
 		return devOrganizations
 	}
 	out := make([]orgSummary, 0, len(orgScope))
-	for _, o := range devOrganizations {
-		if slices.Contains(orgScope, o.ID) {
-			out = append(out, o)
+	seen := make(map[string]struct{}, len(orgScope))
+	for _, id := range orgScope {
+		clean := strings.TrimSpace(id)
+		if clean == "" || clean == systemOrgID {
+			continue
 		}
+		if _, ok := seen[clean]; ok {
+			continue
+		}
+		if _, err := uuid.Parse(clean); err != nil {
+			continue
+		}
+		seen[clean] = struct{}{}
+		out = append(out, resolveOrg(clean, ""))
 	}
 	if len(out) == 0 {
 		return []orgSummary{devOrganizations[0]}

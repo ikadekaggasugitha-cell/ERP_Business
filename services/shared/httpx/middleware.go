@@ -69,7 +69,14 @@ func HasRole(ctx context.Context, role string) bool {
 
 func HasPermission(ctx context.Context, perm string) bool {
 	perms := Permissions(ctx)
+	alt := perm
+	if strings.Contains(perm, ":") {
+		alt = strings.ReplaceAll(perm, ":", ".")
+	} else if strings.Contains(perm, ".") {
+		alt = strings.ReplaceAll(perm, ".", ":")
+	}
 	return slices.Contains(perms, perm) ||
+		slices.Contains(perms, alt) ||
 		slices.Contains(perms, "*") ||
 		slices.Contains(perms, "*:*") ||
 		slices.Contains(perms, "*.*")

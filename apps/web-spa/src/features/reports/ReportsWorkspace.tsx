@@ -53,6 +53,7 @@ export function ReportsWorkspace() {
 
   const canReadReporting = hasUserPermission(user, ['reporting.read', 'reporting:read']);
   const canReadGl = hasUserPermission(user, ['gl:read', 'gl.read', 'gl.*']);
+  const canReadCoa = hasUserPermission(user, ['coa:read', 'coa.read', 'coa.*']);
 
   const glQuery = useQuery({
     queryKey: ['gl-balances', 'reports', orgId],
@@ -92,7 +93,7 @@ export function ReportsWorkspace() {
 
   const ledgersQuery = useQuery({
     queryKey: ['ledgers', 'reports-lookup', orgId],
-    enabled: canReadGl,
+    enabled: canReadGl && canReadCoa,
     queryFn: async () => {
       const res = await apiClient<ListEnvelope<ReportLedgerLookupDto> | ReportLedgerLookupDto[]>(
         '/ledgers',
@@ -104,7 +105,7 @@ export function ReportsWorkspace() {
 
   const periodsQuery = useQuery({
     queryKey: ['fiscal-periods', 'reports-lookup', orgId],
-    enabled: canReadGl,
+    enabled: canReadGl && canReadCoa,
     queryFn: async () => {
       const res = await apiClient<
         ListEnvelope<ReportFiscalPeriodLookupDto> | ReportFiscalPeriodLookupDto[]
@@ -115,7 +116,7 @@ export function ReportsWorkspace() {
 
   const accountsQuery = useQuery({
     queryKey: ['coa-accounts', 'reports-lookup', orgId],
-    enabled: canReadGl,
+    enabled: canReadGl && canReadCoa,
     queryFn: async () => {
       const res = await apiClient<ListEnvelope<ReportAccountLookupDto> | ReportAccountLookupDto[]>(
         '/accounts',

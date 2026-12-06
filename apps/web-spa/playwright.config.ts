@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+
+const useSystemChrome =
+  !process.env.CI && existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 
 export default defineConfig({
   testDir: './e2e',
@@ -15,7 +19,10 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(useSystemChrome ? { channel: 'chrome' as const } : {}),
+      },
     },
   ],
   webServer: process.env.PLAYWRIGHT_NO_WEBSERVER
