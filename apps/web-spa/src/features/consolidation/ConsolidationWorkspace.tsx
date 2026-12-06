@@ -139,9 +139,9 @@ export function ConsolidationWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Finance' }, { label: 'Group Consolidation' }]} />
+          <Breadcrumbs items={[{ label: 'CO' }, { label: 'Group Reporting (FIN-CS)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Multi-Entity Group Consolidation
+            Group Reporting & Consolidation
           </h1>
         </div>
         {canWrite ? (

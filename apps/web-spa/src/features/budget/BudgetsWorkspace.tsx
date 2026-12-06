@@ -160,9 +160,9 @@ export function BudgetsWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Finance' }, { label: 'Budgets & Controls' }]} />
+          <Breadcrumbs items={[{ label: 'CO' }, { label: 'Budget Control (CO-BPC)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Budgeting, Policies & Commitments
+            Budget & Funds Control
           </h1>
         </div>
         {canWrite ? (

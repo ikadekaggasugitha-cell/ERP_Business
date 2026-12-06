@@ -29,6 +29,20 @@ FROM (VALUES
 CROSS JOIN (VALUES ('read'),('write'),('approve')) acts(a)
 ON CONFLICT (organization_id, code) DO NOTHING;
 
+-- Reconcile legacy random UUIDs on system roles in the system org to deterministic 5e000000-... UUIDs
+-- so user_db role assignments always resolve cleanly across upgraded volumes.
+DELETE FROM sec.role
+WHERE organization_id = '00000000-0000-0000-0000-000000000000'::uuid
+  AND :'org_id'::uuid = '00000000-0000-0000-0000-000000000000'::uuid
+  AND is_system = true
+  AND (
+    (code = 'SYSTEM_ADMIN'    AND id <> '5e000000-0000-4000-8000-000000000001'::uuid) OR
+    (code = 'FINANCE_MANAGER' AND id <> '5e000000-0000-4000-8000-000000000005'::uuid) OR
+    (code = 'ACCOUNTANT'      AND id <> '5e000000-0000-4000-8000-000000000006'::uuid) OR
+    (code = 'AUDITOR'         AND id <> '5e000000-0000-4000-8000-000000000013'::uuid) OR
+    (code = 'VIEWER'          AND id <> '5e000000-0000-4000-8000-000000000015'::uuid)
+  );
+
 -- System roles: 4 tiered governance admins + L5 executive + L3/L2/L1 division hierarchy + oversight
 INSERT INTO sec.role (id, organization_id, code, name, is_system, admin_tier, default_scope_type, created_by) VALUES
   (CASE WHEN :'org_id'::uuid = '00000000-0000-0000-0000-000000000000'::uuid THEN '5e000000-0000-4000-8000-000000000001'::uuid ELSE md5(:'org_id' || ':role:SYSTEM_ADMIN')::uuid END,           :'org_id','SYSTEM_ADMIN',           'System Administrator (Platform IT)',       true, 0,  'all',          :'actor'),

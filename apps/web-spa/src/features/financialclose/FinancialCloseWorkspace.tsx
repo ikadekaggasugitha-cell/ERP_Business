@@ -149,7 +149,7 @@ export function FinancialCloseWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Finance' }, { label: 'Financial Close' }]} />
+          <Breadcrumbs items={[{ label: 'FI' }, { label: 'Financial Close (FI-CL)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Financial Close & Period Governance
           </h1>

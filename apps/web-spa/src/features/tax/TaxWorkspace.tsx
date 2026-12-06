@@ -174,7 +174,7 @@ export function TaxWorkspace() {
                       : 'bg-emerald-500'
                 }`}
               />
-              SVC-005 · TAX
+              FI-TAX
             </span>
           </div>
           <p className="mt-1 text-sm text-ink-muted">

@@ -244,7 +244,7 @@ export function ReportsWorkspace() {
           />
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {isId ? 'Portal Pelaporan Keuangan & BI' : 'BI Financial Reporting Portal'}
+              {isId ? 'Analitik & Laporan Keuangan (BI)' : 'Financial & BI Analytics'}
             </h1>
             <StatusBadge status="REPORTED" label="reporting.erp.example" dot={false} />
           </div>

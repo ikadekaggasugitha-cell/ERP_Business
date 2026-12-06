@@ -121,9 +121,9 @@ export function FixedAssetsWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Finance' }, { label: 'Fixed Assets' }]} />
+          <Breadcrumbs items={[{ label: 'FI' }, { label: 'Asset Accounting (FI-AA)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Fixed Assets & Depreciation Register
+            Asset Accounting & Depreciation Register
           </h1>
         </div>
         {canWrite ? (

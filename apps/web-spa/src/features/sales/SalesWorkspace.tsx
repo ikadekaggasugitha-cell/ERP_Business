@@ -174,7 +174,7 @@ function SalesContent() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                Sales &amp; Order Fulfillment
+                Sales &amp; Distribution
               </h1>
               {!canWrite ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">

@@ -220,7 +220,7 @@ func handleLogin(rt *authRuntime) http.HandlerFunc {
 			OrgID:       activeOrg.ID,
 			OrgScope:    orgScope,
 			Roles:       roles,
-			Permissions: perms,
+			Permissions: compactTokenPermissions(roles, perms),
 			AdminTier:   adminTier,
 			TokenUse:    "access",
 			IssuedAt:    now.Unix(),
@@ -326,6 +326,7 @@ func handleRefresh(rt *authRuntime) http.HandlerFunc {
 		accessClaims := baseClaims
 		accessClaims.JTI = uuid.NewString()
 		accessClaims.TokenUse = "access"
+		accessClaims.Permissions = compactTokenPermissions(accessClaims.Roles, accessClaims.Permissions)
 		accessClaims.IssuedAt = now.Unix()
 		accessClaims.ExpiresAt = now.Add(8 * time.Hour).Unix()
 		token, err := auth.SignHS256(accessClaims, rt.secret)
@@ -491,5 +492,6 @@ func extractClaimsWithRuntime(r *http.Request, rt *authRuntime, expectedUse stri
 	if rt.sessions != nil && claims.JTI != "" && rt.sessions.IsRevoked(r.Context(), claims.JTI) {
 		return auth.Claims{}, auth.ErrTokenRevoked
 	}
+	claims.Permissions = expandTokenPermissions(claims.Roles, claims.Permissions)
 	return claims, nil
 }

@@ -278,10 +278,10 @@ export function JournalsWorkspace({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Breadcrumbs
-            items={[{ label: isId ? 'Buku Besar & Jurnal' : 'General Ledger & Journals' }]}
+            items={[{ label: isId ? 'Buku Besar' : 'General Ledger' }]}
           />
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {isId ? 'Buku Besar & Jurnal Double-Entry' : 'General Ledger & Double-Entry Journals'}
+            {isId ? 'Buku Besar & Jurnal' : 'General Ledger & Journals'}
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             {isId

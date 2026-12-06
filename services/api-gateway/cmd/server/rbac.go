@@ -409,3 +409,47 @@ func permissionsForRoles(roles []string) []string {
 	}
 	return out
 }
+
+// compactTokenPermissions strips permissions already implied by static rolePermissions
+// so session cookies stay comfortably under Chrome's 4096-byte RFC 6265 limit while
+// preserving any custom/dynamic permissions assigned in security_db.
+func compactTokenPermissions(roles, allPerms []string) []string {
+	base := permissionsForRoles(roles)
+	baseSet := make(map[string]struct{}, len(base))
+	for _, p := range base {
+		baseSet[p] = struct{}{}
+	}
+	var extra []string
+	seen := make(map[string]struct{}, len(allPerms))
+	for _, p := range allPerms {
+		if _, ok := baseSet[p]; ok {
+			continue
+		}
+		if _, ok := seen[p]; !ok {
+			seen[p] = struct{}{}
+			extra = append(extra, p)
+		}
+	}
+	return extra
+}
+
+// expandTokenPermissions restores static rolePermissions merged with any extra/custom
+// permissions stored inside the JWT claims.
+func expandTokenPermissions(roles, tokenPerms []string) []string {
+	base := permissionsForRoles(roles)
+	out := make([]string, 0, len(base)+len(tokenPerms))
+	seen := make(map[string]struct{}, len(base)+len(tokenPerms))
+	for _, p := range base {
+		if _, ok := seen[p]; !ok {
+			seen[p] = struct{}{}
+			out = append(out, p)
+		}
+	}
+	for _, p := range tokenPerms {
+		if _, ok := seen[p]; !ok {
+			seen[p] = struct{}{}
+			out = append(out, p)
+		}
+	}
+	return out
+}

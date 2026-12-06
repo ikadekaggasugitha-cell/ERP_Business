@@ -232,7 +232,7 @@ export function ApWorkspace() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-ink">
-              {t('nav.ap')} · Vendor Bills
+              {t('nav.ap')}
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-2">
               <span
@@ -244,7 +244,7 @@ export function ApWorkspace() {
                       : 'bg-emerald-500'
                 }`}
               />
-              SVC-003 · AP
+              FI-AP
             </span>
           </div>
           <p className="mt-1 text-sm text-ink-muted">

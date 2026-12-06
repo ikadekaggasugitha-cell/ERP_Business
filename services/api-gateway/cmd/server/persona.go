@@ -71,7 +71,7 @@ var devOrganizations = []orgSummary{
 	},
 }
 
-var internalHTTPClient = &http.Client{Timeout: 1500 * time.Millisecond}
+var internalHTTPClient = &http.Client{Timeout: 4 * time.Second}
 
 func doInternalGET(ctx context.Context, rawURL string, scopeHeader string, secret []byte, dst any) bool {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
@@ -130,6 +130,7 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 	// Resolve role UUIDs -> role codes and live granted permissions via security-service
 	// so admin-configured custom roles (Full Access / View Only per module) take effect immediately at login.
 	roleCodeByID := map[string]string{}
+	rolesCatalogOK := false
 	secURL := strings.TrimRight(strings.TrimSpace(os.Getenv("SECURITY_SERVICE_URL")), "/")
 	if secURL != "" {
 		var rList struct {
@@ -139,6 +140,7 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 			} `json:"data"`
 		}
 		if doInternalGET(ctx, secURL+"/roles?size=100", lookupScope+","+systemOrgID, secret, &rList) {
+			rolesCatalogOK = true
 			for _, r := range rList.Data {
 				roleCodeByID[r.ID] = r.Code
 			}
@@ -158,6 +160,12 @@ func resolveDynamicUser(ctx context.Context, username string, secret []byte, req
 		if code, ok := roleCodeByID[a.RoleID]; ok && code != "" && !slices.Contains(roles, code) {
 			roles = append(roles, code)
 		}
+	}
+
+	// Never fabricate a VIEWER fallback when the user has assigned roles in user-service
+	// that failed to resolve against security-service; let resolveDevPersona handle it.
+	if len(assignedRoleIDs) > 0 && (!rolesCatalogOK || len(roles) == 0) {
+		return dynamicUserSession{}, false
 	}
 
 	var dynamicPerms []string

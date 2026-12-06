@@ -127,9 +127,9 @@ export function ProjectsWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Operations' }, { label: 'Projects & WBS' }]} />
+          <Breadcrumbs items={[{ label: 'EAM / PS' }, { label: 'Project System (PS)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Project Management, WBS & Progress Billing
+            Project System & WBS Billing
           </h1>
         </div>
         {canWrite ? (

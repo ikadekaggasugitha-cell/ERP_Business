@@ -121,7 +121,7 @@ export function SalesInventoryChartPanel({
                   : 'Inventory Position by Warehouse'}
             </h2>
             <span className="font-mono text-[10px] text-ink-muted shrink-0">
-              {opsChartMode === 'sales' ? 'SVC-011' : 'SVC-008'}
+              {opsChartMode === 'sales' ? 'SD' : 'MM-IM'}
             </span>
           </div>
           <p className="text-[11px] text-ink-muted truncate">

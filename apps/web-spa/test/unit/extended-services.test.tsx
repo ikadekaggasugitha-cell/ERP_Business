@@ -197,15 +197,15 @@ describe('Extended Services Workspaces, Financial Statements & Legal Trio', () =
 
   it('renders all 9 extended service workspaces without crashing', async () => {
     const workspaces: Array<{ name: string; element: React.ReactElement; heading: RegExp }> = [
-      { name: 'FixedAssets', element: <FixedAssetsWorkspace />, heading: /Fixed Assets & Depreciation Register/i },
-      { name: 'Dimensions', element: <DimensionsWorkspace />, heading: /Analytical Dimensions & Cost Allocation/i },
-      { name: 'Budgets', element: <BudgetsWorkspace />, heading: /Budgeting, Policies & Commitments/i },
+      { name: 'FixedAssets', element: <FixedAssetsWorkspace />, heading: /Asset Accounting & Depreciation Register/i },
+      { name: 'Dimensions', element: <DimensionsWorkspace />, heading: /Cost & Profit Centers & Allocation/i },
+      { name: 'Budgets', element: <BudgetsWorkspace />, heading: /Budget & Funds Control/i },
       { name: 'FinancialClose', element: <FinancialCloseWorkspace />, heading: /Financial Close & Period Governance/i },
-      { name: 'Consolidation', element: <ConsolidationWorkspace />, heading: /Multi-Entity Group Consolidation/i },
-      { name: 'Projects', element: <ProjectsWorkspace />, heading: /Project Management, WBS & Progress Billing/i },
-      { name: 'Assets', element: <AssetsWorkspace />, heading: /Operational Asset Registry/i },
-      { name: 'Maintenance', element: <MaintenanceWorkspace />, heading: /Maintenance Management \(CMMS\)/i },
-      { name: 'Crm', element: <CrmWorkspace />, heading: /CRM Leads, Opportunities & Support Cases/i },
+      { name: 'Consolidation', element: <ConsolidationWorkspace />, heading: /Group Reporting & Consolidation/i },
+      { name: 'Projects', element: <ProjectsWorkspace />, heading: /Project System & WBS Billing/i },
+      { name: 'Assets', element: <AssetsWorkspace />, heading: /Technical Asset Registry & Movements/i },
+      { name: 'Maintenance', element: <MaintenanceWorkspace />, heading: /Plant Maintenance & Work Orders/i },
+      { name: 'Crm', element: <CrmWorkspace />, heading: /Customer Management & Pipeline/i },
     ];
 
     for (const ws of workspaces) {

@@ -142,10 +142,10 @@ export function CoaWorkspace() {
     <div className="space-y-6">
       <header>
         <Breadcrumbs
-          items={[{ label: isId ? 'Bagan Akun & Periode' : 'Chart of Accounts & Periods' }]}
+          items={[{ label: isId ? 'Bagan Akun & Fiskal' : 'Chart of Accounts' }]}
         />
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-          {isId ? 'Bagan Akun, Buku Besar & Periode Fiskal' : 'Chart of Accounts, Ledgers & Fiscal Periods'}
+          {isId ? 'Bagan Akun, Buku Besar & Fiskal' : 'Chart of Accounts, Ledgers & Fiscal'}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           {isId

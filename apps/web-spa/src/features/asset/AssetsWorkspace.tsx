@@ -139,9 +139,9 @@ export function AssetsWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Operations' }, { label: 'Operational Assets' }]} />
+          <Breadcrumbs items={[{ label: 'EAM / PS' }, { label: 'Technical Assets (EAM-EQ)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Operational Asset Registry, Movements & Verification
+            Technical Asset Registry & Movements
           </h1>
         </div>
         {canWrite ? (

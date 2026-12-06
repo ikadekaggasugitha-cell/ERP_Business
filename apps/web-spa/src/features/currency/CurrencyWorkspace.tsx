@@ -158,7 +158,7 @@ export function CurrencyWorkspace() {
                       : 'bg-emerald-500'
                 }`}
               />
-              SVC-007 · FX
+              FI-FX
             </span>
           </div>
           <p className="mt-1 text-sm text-ink-muted">

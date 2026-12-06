@@ -30,7 +30,7 @@ export function PendingApprovalsPanel({
           <h2 className="text-[13px] font-semibold text-ink">
             {isId ? 'Antrean Persetujuan Workflow Tertunda' : 'Pending Workflow Approvals'}
           </h2>
-          <span className="font-mono text-[10px] text-ink-muted">SVC-015</span>
+          <span className="font-mono text-[10px] text-ink-muted">BC-WF</span>
           {canReadWorkflow ? (
             <StatusBadge
               status="PENDING"

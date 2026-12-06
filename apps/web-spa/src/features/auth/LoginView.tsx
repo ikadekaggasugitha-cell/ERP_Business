@@ -35,24 +35,24 @@ interface LoginViewProps {
 
 const SERVICE_DOMAINS = [
   {
-    code: 'SVC-001..007',
-    nameId: 'Buku Besar, Bagan Akun, AP/AR, Pajak & Valas',
-    nameEn: 'General Ledger, COA, AP/AR, Tax & Treasury FX',
+    code: 'FI / CO',
+    nameId: 'Buku Besar, AP/AR, Pajak, Kas & Controlling',
+    nameEn: 'General Ledger, AP/AR, Tax, Cash & Controlling',
   },
   {
-    code: 'SVC-008..011',
-    nameId: 'Gudang, Pengadaan, Manufaktur & Penjualan',
-    nameEn: 'Inventory, Procurement, Manufacturing & Sales',
+    code: 'MM / PP / SD',
+    nameId: 'Pengadaan, Persediaan, Produksi & Penjualan',
+    nameEn: 'Procurement, Inventory, Production & Sales',
   },
   {
-    code: 'SVC-012..013',
-    nameId: 'SDM, Struktur Organisasi & Penggajian',
-    nameEn: 'Human Capital & Payroll Engine',
+    code: 'EAM / PS / HCM',
+    nameId: 'Aset Operasional, Proyek WBS, SDM & Penggajian',
+    nameEn: 'Enterprise Assets, Projects, Human Capital & Payroll',
   },
   {
-    code: 'SVC-014..020',
-    nameId: 'Otorisasi Workflow, Audit Trail & Laporan BI',
-    nameEn: 'Workflow Approvals, Audit Log & BI Reporting',
+    code: 'MDG / BC / GRC',
+    nameId: 'Business Partner, Alur Kerja, Basis & Jejak Audit',
+    nameEn: 'Master Data, Workflows, Basis & Audit Compliance',
   },
 ];
 
@@ -87,7 +87,7 @@ export function LoginView({
             </div>
           </div>
           <span className="rounded-[3px] border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-2">
-            GW-000
+            BC-GW
           </span>
         </div>
 
@@ -158,7 +158,7 @@ export function LoginView({
               <div className="flex items-center gap-2 mb-2 lg:hidden">
                 <BrandLogo size="sm" />
                 <span className="text-xs font-semibold text-ink">{t('app.title')}</span>
-                <span className="font-mono text-[10px] text-ink-muted">GW-000</span>
+                <span className="font-mono text-[10px] text-ink-muted">BC-GW</span>
               </div>
               <h1 className="text-lg font-semibold tracking-tight text-ink">
                 {t('auth.welcomeBack')}

@@ -179,7 +179,7 @@ export function Navbar() {
               )}
               aria-hidden="true"
             />
-            <span className="hidden lg:inline whitespace-nowrap font-mono text-[11px] text-ink-muted">GW-000</span>
+            <span className="hidden lg:inline whitespace-nowrap font-mono text-[11px] text-ink-muted">BC-GW</span>
             <span className="hidden xl:inline whitespace-nowrap text-ink-2">
               {isOffline
                 ? t('app.demoShort')

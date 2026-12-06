@@ -148,9 +148,9 @@ export function MaintenanceWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'Operations' }, { label: 'Maintenance (CMMS)' }]} />
+          <Breadcrumbs items={[{ label: 'EAM / PS' }, { label: 'Plant Maintenance (PM)' }]} />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Maintenance Management (CMMS)
+            Plant Maintenance & Work Orders
           </h1>
         </div>
         {canWrite ? (

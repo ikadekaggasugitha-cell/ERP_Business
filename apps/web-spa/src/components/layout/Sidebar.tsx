@@ -84,7 +84,10 @@ const MODULE_ICONS: Record<string, typeof LayoutDashboard> = {
 const GROUP_ORDER: PortalNavGroup[] = [
   'overview',
   'finance',
+  'controlling',
   'supply_chain',
+  'sales_cx',
+  'asset_project',
   'human_capital',
   'governance',
   'platform',

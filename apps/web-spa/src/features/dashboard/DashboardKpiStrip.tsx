@@ -74,7 +74,7 @@ export function DashboardKpiStrip({
     >
       <KpiCard
         className="rounded-none border-0"
-        serviceId="SVC-001"
+        serviceId="FI-GL"
         label={isId ? 'Total Aset Buku Besar (GL)' : 'GL Total Assets'}
         value={
           canReadReporting
@@ -99,8 +99,8 @@ export function DashboardKpiStrip({
 
       <KpiCard
         className="rounded-none border-0"
-        serviceId="SVC-003"
-        label={isId ? 'Kewajiban & Hutang (AP)' : 'Liabilities & Payables (AP)'}
+        serviceId="FI-AP"
+        label={isId ? 'Kewajiban & Utang Usaha (FI-AP)' : 'Liabilities & Payables (FI-AP)'}
         value={
           canReadReporting
             ? formatCurrency(glSummary.liabilitiesTotal, baseCurrency, locale)
@@ -128,8 +128,8 @@ export function DashboardKpiStrip({
 
       <KpiCard
         className="rounded-none border-0"
-        serviceId="SVC-004"
-        label={isId ? 'Pendapatan & Piutang (AR)' : 'Revenue & Receivables (AR)'}
+        serviceId="FI-AR"
+        label={isId ? 'Pendapatan & Piutang (FI-AR)' : 'Revenue & Receivables (FI-AR)'}
         value={
           canReadReporting
             ? formatCurrency(salesInvSummary.totalSalesAmount, baseCurrency, locale)
@@ -145,8 +145,8 @@ export function DashboardKpiStrip({
 
       <KpiCard
         className="rounded-none border-0"
-        serviceId="SVC-006"
-        label={isId ? 'Kas, Valas & Persediaan' : 'Treasury, FX & Inventory'}
+        serviceId="FI-BL"
+        label={isId ? 'Kas, Bank & Persediaan' : 'Cash, Bank & Inventory'}
         value={
           canReadReporting
             ? `${formatNumber(salesInvSummary.totalAvailableQty, 2, locale)} Unit`

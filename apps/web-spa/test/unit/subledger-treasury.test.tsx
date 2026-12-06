@@ -262,7 +262,7 @@ describe('Wave 2B: AP Workspace', () => {
 
     expect(await screen.findByText('BILL-2026-0001')).toBeInTheDocument();
     expect(await screen.findByText('PT Supplier Prima')).toBeInTheDocument();
-    expect(screen.getByText('SVC-003 · AP')).toBeInTheDocument();
+    expect(screen.getByText('FI-AP')).toBeInTheDocument();
 
     await user.click(screen.getByText('BILL-2026-0001'));
 
@@ -823,7 +823,7 @@ describe('Wave 2B: Currency & FX Triangulation Workspace', () => {
     );
 
     expect(await screen.findByText('Indonesian Rupiah')).toBeInTheDocument();
-    expect(screen.getByText('SVC-007 · FX')).toBeInTheDocument();
+    expect(screen.getByText('FI-FX')).toBeInTheDocument();
 
     // Run FX Triangulation Converter
     await user.click(screen.getByRole('button', { name: /Calculate Conversion/i }));

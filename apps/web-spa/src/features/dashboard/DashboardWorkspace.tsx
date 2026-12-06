@@ -204,18 +204,18 @@ export function DashboardWorkspace() {
     to?: string;
   }> = [
     {
-      code: 'GW-000',
+      code: 'BC-GW',
       label: 'Event Bus',
       state: isRealtimeConnected ? 'ok' : 'polling',
     },
     {
-      code: 'SVC-020',
-      label: isId ? 'Pelaporan BI' : 'Reporting',
+      code: 'FIN-REP',
+      label: isId ? 'Analitik & Laporan' : 'Financial Analytics',
       state: resolveQueryMeshState(canReadReporting, isReportingLoading, Boolean(reportingError)),
       to: '/reports',
     },
     {
-      code: 'SVC-001',
+      code: 'FI-GL',
       label: isId ? 'Buku Besar' : 'General Ledger',
       state: resolveQueryMeshState(
         canReadGl,
@@ -225,8 +225,8 @@ export function DashboardWorkspace() {
       to: '/journals',
     },
     {
-      code: 'SVC-015',
-      label: 'Workflow',
+      code: 'BC-WF',
+      label: isId ? 'Alur Persetujuan' : 'Workflows',
       state: resolveQueryMeshState(
         canReadWorkflow,
         workflowTasksQuery.isFetching,
@@ -235,8 +235,8 @@ export function DashboardWorkspace() {
       to: '/workflow',
     },
     {
-      code: 'SVC-007',
-      label: isId ? 'Valas FX' : 'Currency',
+      code: 'FI-FX',
+      label: isId ? 'Mata Uang & Kurs' : 'Currency & FX',
       state: resolveQueryMeshState(
         canReadCurrencies,
         currenciesQuery.isFetching,
@@ -266,10 +266,10 @@ export function DashboardWorkspace() {
       {/* Control-Plane Header */}
       <header className="flex flex-col gap-3 border-b border-border pb-3.5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <Breadcrumbs items={[{ label: isId ? 'Dashboard Eksekutif' : 'Executive Dashboard' }]} />
+          <Breadcrumbs items={[{ label: isId ? 'Ringkasan Eksekutif' : 'Overview Dashboard' }]} />
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink">
-              {isId ? 'Dashboard Eksekutif' : 'Executive Dashboard'}
+              {isId ? 'Ringkasan Eksekutif' : 'Overview Dashboard'}
             </h1>
             {activeOrg ? (
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-[3px] border border-border bg-surface-alt px-2 py-0.5 text-[11px] font-mono text-ink-2">

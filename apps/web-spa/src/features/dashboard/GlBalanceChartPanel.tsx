@@ -85,7 +85,7 @@ export function GlBalanceChartPanel({
             <h2 className="text-[13px] font-semibold text-ink truncate">
               {isId ? 'Saldo Buku Besar per Kategori Akun' : 'GL Balance by Account Category'}
             </h2>
-            <span className="font-mono text-[10px] text-ink-muted shrink-0">SVC-020</span>
+            <span className="font-mono text-[10px] text-ink-muted shrink-0">FIN-REP</span>
           </div>
           <p className="text-[11px] text-ink-muted truncate">
             {isId

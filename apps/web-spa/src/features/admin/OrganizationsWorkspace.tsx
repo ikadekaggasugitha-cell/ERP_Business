@@ -239,7 +239,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {isId ? 'Hierarki Organisasi & Unit Kerja' : 'Organization Tree & Units'}
+            {isId ? 'Struktur Perusahaan & Unit Organisasi' : 'Enterprise Structure & Org Units'}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {isId

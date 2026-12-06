@@ -193,7 +193,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {isId ? 'Direktori Pengguna & Penugasan Peran' : 'Users & Per-Org Role Directory'}
+            {isId ? 'Manajemen Pengguna & Peran' : 'Identity & User Directory'}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {isId

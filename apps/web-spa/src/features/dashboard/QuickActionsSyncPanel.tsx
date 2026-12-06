@@ -32,7 +32,7 @@ export function QuickActionsSyncPanel({
           <h2 className="text-[13px] font-semibold text-ink">
             {isId ? 'Aksi Cepat & Pintasan Modul' : 'Quick Actions & Module Shortcuts'}
           </h2>
-          <span className="font-mono text-[10px] text-ink-muted">GW-000</span>
+          <span className="font-mono text-[10px] text-ink-muted">OVP</span>
         </div>
         <div className="divide-y divide-border-subtle">
           <button
@@ -52,7 +52,7 @@ export function QuickActionsSyncPanel({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">SVC-001</span>
+              <span className="font-mono text-[10px] text-ink-muted">FI-GL</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -66,7 +66,7 @@ export function QuickActionsSyncPanel({
               <FolderTree className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink truncate">
-                  {isId ? 'Bagan Akun & Periode' : 'Chart of Accounts & Periods'}
+                  {isId ? 'Bagan Akun & Fiskal' : 'Chart of Accounts'}
                 </p>
                 <p className="text-[11px] text-ink-muted truncate">
                   {isId ? 'Struktur akun & tutup buku' : 'Account tree & fiscal periods'}
@@ -74,7 +74,7 @@ export function QuickActionsSyncPanel({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">SVC-002</span>
+              <span className="font-mono text-[10px] text-ink-muted">FI-GL-MD</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -88,7 +88,7 @@ export function QuickActionsSyncPanel({
               <Coins className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink truncate">
-                  {isId ? 'Mata Uang & Kurs FX' : 'Currencies & FX Rates'}
+                  {isId ? 'Mata Uang & Kurs' : 'Currency & FX Rates'}
                 </p>
                 <p className="text-[11px] text-ink-muted font-mono truncate">
                   {activeCurrencyCodes.join(', ')}
@@ -96,7 +96,7 @@ export function QuickActionsSyncPanel({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">SVC-007</span>
+              <span className="font-mono text-[10px] text-ink-muted">FI-FX</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -118,7 +118,7 @@ export function QuickActionsSyncPanel({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">SVC-020</span>
+              <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -130,7 +130,7 @@ export function QuickActionsSyncPanel({
           <h3 className="text-[13px] font-semibold text-ink">
             {isId ? 'Status Sinkronisasi & BI' : 'Synchronization & BI Status'}
           </h3>
-          <span className="font-mono text-[10px] text-ink-muted">SVC-020</span>
+          <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
         </div>
 
         <dl className="divide-y divide-border-subtle px-4 text-xs">
