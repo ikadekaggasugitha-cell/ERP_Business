@@ -131,7 +131,7 @@ export function TrialBalanceTab({
         header: isId ? 'Kode Akun' : 'Account Code',
         width: '130px',
         cell: (row) => (
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-mono font-semibold text-ink">
             {row.accountCode}
           </span>
         ),
@@ -141,10 +141,10 @@ export function TrialBalanceTab({
         width: '240px',
         cell: (row) => (
           <div>
-            <span className="font-medium text-slate-800 dark:text-slate-200">
+            <span className="font-medium text-ink">
               {row.accountName}
             </span>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">{row.accountType}</p>
+            <p className="text-[11px] text-ink-muted">{row.accountType}</p>
           </div>
         ),
       },
@@ -153,7 +153,7 @@ export function TrialBalanceTab({
         align: 'right',
         width: '160px',
         cell: (row) => (
-          <span className="font-money text-slate-700 dark:text-slate-300">
+          <span className="font-money text-ink-2">
             {formatCurrency(row.openingBalance, baseCurrency, locale)}
           </span>
         ),
@@ -163,7 +163,7 @@ export function TrialBalanceTab({
         align: 'right',
         width: '160px',
         cell: (row) => (
-          <span className="font-money font-medium text-slate-900 dark:text-slate-100">
+          <span className="font-money font-medium text-ink">
             {formatCurrency(row.periodDebit, baseCurrency, locale)}
           </span>
         ),
@@ -173,7 +173,7 @@ export function TrialBalanceTab({
         align: 'right',
         width: '160px',
         cell: (row) => (
-          <span className="font-money font-medium text-slate-900 dark:text-slate-100">
+          <span className="font-money font-medium text-ink">
             {formatCurrency(row.periodCredit, baseCurrency, locale)}
           </span>
         ),
@@ -183,7 +183,7 @@ export function TrialBalanceTab({
         align: 'right',
         width: '160px',
         cell: (row) => (
-          <span className="font-money font-bold text-slate-900 dark:text-slate-100">
+          <span className="font-money font-bold text-ink">
             {formatCurrency(row.closingBalance, baseCurrency, locale)}
           </span>
         ),
@@ -210,7 +210,7 @@ export function TrialBalanceTab({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-56">
             <Select
@@ -235,13 +235,13 @@ export function TrialBalanceTab({
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span>
             {isId ? 'Mutasi Debit:' : 'Period Debit:'}{' '}
-            <strong className="font-money text-slate-900 dark:text-slate-100">
+            <strong className="font-money text-ink">
               {formatCurrency(trialBalanceTotals.periodDebit, baseCurrency, locale)}
             </strong>
           </span>
           <span>
             {isId ? 'Mutasi Kredit:' : 'Period Credit:'}{' '}
-            <strong className="font-money text-slate-900 dark:text-slate-100">
+            <strong className="font-money text-ink">
               {formatCurrency(trialBalanceTotals.periodCredit, baseCurrency, locale)}
             </strong>
           </span>

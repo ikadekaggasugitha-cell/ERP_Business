@@ -50,11 +50,11 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={error || undefined}
         className={cn(
-          'flex h-9 w-full items-center justify-between gap-2 rounded border bg-surface px-3 text-left text-[13px] text-ink transition-colors cursor-pointer [&>span]:truncate [&>span]:min-w-0',
+          'flex h-9 w-full items-center justify-between gap-2 rounded-lg border bg-surface px-3 text-left text-[13px] text-ink transition-colors cursor-pointer [&>span]:truncate [&>span]:min-w-0',
           'data-placeholder:text-ink-muted',
           error
             ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'
-            : 'border-border-strong focus-visible:outline-2 focus-visible:outline-focus',
+            : 'border-border-strong hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-focus',
           'disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-muted',
           className
         )}
@@ -69,7 +69,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
+          className="z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
         >
           <SelectPrimitive.ScrollUpButton className="flex items-center justify-center py-1 text-ink-muted">
             <ChevronUp className="h-4 w-4" />

@@ -83,9 +83,9 @@ export function WorkOrderDetailDrawer({
     >
       {selectedWo ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <span className="text-xs text-slate-500">Status</span>
+              <span className="text-xs text-ink-muted">Status</span>
               <div className="mt-1">
                 <StatusBadge
                   status={selectedWo.status.toUpperCase()}
@@ -95,17 +95,17 @@ export function WorkOrderDetailDrawer({
               </div>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Finished Product</span>
+              <span className="text-xs text-ink-muted">Finished Product</span>
               <p className="mt-1 text-xs font-semibold">{formatItem(selectedWo.productItemId)}</p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Planned Qty</span>
+              <span className="text-xs text-ink-muted">Planned Qty</span>
               <p className="mt-1 font-money font-semibold">
                 {formatNumber(selectedWo.plannedQty, 2, locale)}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Produced Qty</span>
+              <span className="text-xs text-ink-muted">Produced Qty</span>
               <p className="mt-1 font-money font-semibold text-emerald-700 dark:text-emerald-300">
                 {formatNumber(selectedWo.producedQty, 2, locale)}
               </p>
@@ -117,9 +117,9 @@ export function WorkOrderDetailDrawer({
               Required Material Breakdown (BOM)
             </h3>
             {bomDetailQuery.isLoading ? (
-              <p className="text-xs text-slate-500">Loading BOM components…</p>
+              <p className="text-xs text-ink-muted">Loading BOM components…</p>
             ) : bomDetailQuery.data ? (
-              <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <div className="divide-y divide-border rounded-lg border border-border">
                 {bomDetailQuery.data.lines.map((line) => {
                   const totalReq = multiplyDecimals(selectedWo.plannedQty, line.quantity, 4);
                   return (
@@ -127,7 +127,7 @@ export function WorkOrderDetailDrawer({
                       <span>
                         #{line.lineNo} · {formatItem(line.componentItemId)}
                       </span>
-                      <span className="font-money font-semibold">
+                  <span className="font-money font-semibold">
                         {formatNumber(totalReq, 2, locale)} {line.uom}
                       </span>
                     </div>
@@ -178,20 +178,20 @@ export function BomDetailDrawer({
       size="lg"
     >
       {bomDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading BOM components…</p>
+        <p className="text-sm text-ink-muted">Loading BOM components…</p>
       ) : bomDetailQuery.error ? (
         <ErrorState error={bomDetailQuery.error} onRetry={() => void bomDetailQuery.refetch()} />
       ) : bomDetailQuery.data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <span className="text-xs text-slate-500">Product</span>
+              <span className="text-xs text-ink-muted">Product</span>
               <p className="mt-1 text-xs font-semibold">
                 {formatItem(bomDetailQuery.data.productItemId)}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Status</span>
+              <span className="text-xs text-ink-muted">Status</span>
               <div className="mt-1">
                 <StatusBadge
                   status={bomDetailQuery.data.isActive ? 'ACTIVE' : 'INACTIVE'}
@@ -206,15 +206,15 @@ export function BomDetailDrawer({
             <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Components ({bomDetailQuery.data.lines.length})
             </h3>
-            <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <div className="divide-y divide-border rounded-lg border border-border">
               {bomDetailQuery.data.lines.map((line) => (
                 <div key={line.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
                   <div>
-                    <p className="font-medium text-slate-900 dark:text-slate-100">
+                    <p className="font-medium text-ink">
                       #{line.lineNo} · {formatItem(line.componentItemId)}
                     </p>
                   </div>
-                  <span className="font-money font-semibold">
+                      <span className="font-money font-semibold">
                     {formatNumber(line.quantity, 4, locale)} {line.uom}
                   </span>
                 </div>

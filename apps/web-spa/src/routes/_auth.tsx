@@ -7,7 +7,7 @@ import { Navbar } from '../components/layout/Navbar';
 import { Sidebar } from '../components/layout/Sidebar';
 import { Button } from '../components/ui/Button';
 import { DomainErrorBoundary } from '../components/ui/DomainErrorBoundary';
-import { canAccessRoute, getAvailablePortals, getDefaultLandingRoute } from '../lib/permissions';
+import { canAccessRoute, getAvailablePortals, getDefaultLandingRoute, PORTAL_MODULES } from '../lib/permissions';
 import { useRealtimeEvents } from '../lib/use-realtime-events';
 import { cn } from '../lib/utils';
 import { useAuthStore } from '../store/auth-store';
@@ -38,10 +38,19 @@ function AuthLayout() {
   const routeAllowed = React.useMemo(() => canAccessRoute(user, pathname), [user, pathname]);
 
   React.useEffect(() => {
+    const matched = PORTAL_MODULES.find((m) =>
+      m.to === '/' ? pathname === '/' : pathname === m.to || pathname.startsWith(`${m.to}/`)
+    );
+    if (matched && allowedPortals.includes(matched.portal)) {
+      if (matched.portal !== portal) {
+        setPortal(matched.portal);
+      }
+      return;
+    }
     if (allowedPortals.length > 0 && !allowedPortals.includes(portal)) {
       setPortal(allowedPortals[0]);
     }
-  }, [allowedPortals, portal, setPortal]);
+  }, [pathname, allowedPortals, portal, setPortal]);
 
   React.useEffect(() => {
     if (pathname === '/' && !routeAllowed && defaultLanding.to !== '/') {

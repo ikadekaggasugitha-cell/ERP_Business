@@ -46,7 +46,7 @@ export function WorkOrderFormDialog({
       woNo: '',
       productItemId: '',
       bomId: '',
-      plannedQty: '1.00',
+        plannedQty: '1.00',
       salesOrderRef: '',
     },
   });
@@ -69,7 +69,7 @@ export function WorkOrderFormDialog({
         woNo: `WO-${new Date().getFullYear()}-${String(Math.floor(100 + Math.random() * 900))}`,
         productItemId: firstBomProductId,
         bomId: firstBomId,
-        plannedQty: '1.00',
+      plannedQty: '1.00',
         salesOrderRef: '',
       });
     }
@@ -385,7 +385,7 @@ export function DeleteWorkOrderDialog({
         </>
       }
     >
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-ink-2">
         Optimistic concurrency check:{' '}
         <code className="font-mono text-xs">v{deletingWo?.rowVersion}</code>.
       </p>

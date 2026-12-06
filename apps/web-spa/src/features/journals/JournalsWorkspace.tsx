@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CheckCircle2, Download, FileSpreadsheet, Plus, Scale } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Select, type SelectOption } from '../../components/ui/Select';
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Ta
 import { apiClient, unwrapListResponse } from '../../lib/api';
 import { addDecimals, formatCurrency, formatDate, formatRate } from '@/lib/decimal';
 import { exportToCsv } from '../../lib/export';
+import { shortenEmbeddedUuids } from '../../lib/format';
 import { indexById } from '@/lib/feature-utils';
 import { hasUserPermission } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
@@ -186,13 +187,13 @@ export function JournalsWorkspace({
       {
         header: isId ? 'Nomor Jurnal' : 'Journal No',
         sortKey: 'journalNo',
-        width: '136px',
+        width: '190px',
         cell: (row) => (
           <div>
-            <span className="font-mono font-bold text-brand-700 dark:text-brand-400">
-              {row.journalNo}
+            <span title={row.journalNo} className="font-mono font-bold text-accent">
+              {shortenEmbeddedUuids(row.journalNo)}
             </span>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-[11px] text-ink-muted truncate">
               {ledgersById.get(row.ledgerId)?.code ?? row.journalSource}
             </p>
           </div>
@@ -203,25 +204,25 @@ export function JournalsWorkspace({
         sortKey: 'postingDate',
         width: '104px',
         cell: (row) => (
-          <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
+          <span className="font-mono text-xs text-ink-2">
             {formatDate(row.postingDate, locale)}
           </span>
         ),
       },
       {
         header: isId ? 'Referensi / Memo' : 'Source Ref / Memo',
-        width: '150px',
+        width: '170px',
         cell: (row) => (
-          <span className="truncate text-slate-700 dark:text-slate-300">
-            {row.sourceDocumentRef || row.journalSource}
+          <span title={row.sourceDocumentRef || row.journalSource} className="truncate text-ink-2">
+            {shortenEmbeddedUuids(row.sourceDocumentRef || row.journalSource)}
           </span>
         ),
       },
       {
         header: isId ? 'Valas & Kurs' : 'CCY & Rate',
-        width: '120px',
+        width: '155px',
         cell: (row) => (
-          <span className="font-mono text-xs font-semibold text-brand-700 dark:text-brand-400">
+          <span className="font-mono text-xs font-semibold text-accent">
             {row.currencyCode} @ {formatRate(row.exchangeRate, locale)}
           </span>
         ),
@@ -231,7 +232,7 @@ export function JournalsWorkspace({
         align: 'right',
         width: '152px',
         cell: (row) => (
-          <span className="font-money font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-money font-semibold text-ink">
             {formatCurrency(row.totalDebit, row.currencyCode, locale)}
           </span>
         ),
@@ -241,7 +242,7 @@ export function JournalsWorkspace({
         align: 'right',
         width: '152px',
         cell: (row) => (
-          <span className="font-money font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-money font-semibold text-ink">
             {formatCurrency(row.totalCredit, row.currencyCode, locale)}
           </span>
         ),
@@ -275,45 +276,41 @@ export function JournalsWorkspace({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Breadcrumbs
-            items={[{ label: isId ? 'Buku Besar' : 'General Ledger' }]}
-          />
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {isId ? 'Buku Besar & Jurnal' : 'General Ledger & Journals'}
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            {isId
-              ? 'Pencatatan entri jurnal multi-baris, validasi keseimbangan desimal tetap, posting, pembalikan, dan neraca saldo.'
-              : 'Multi-line double-entry journals with fixed-point balance checks, posting, reversal, and trial balance.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: isId ? 'Buku Besar' : 'General Ledger' }]}
+        title={isId ? 'Buku Besar & Jurnal' : 'General Ledger & Journals'}
+        moduleCode="FI-GL"
+        subtitle={
+          isId
+            ? 'Pencatatan entri jurnal multi-baris, validasi keseimbangan desimal tetap, posting, pembalikan, dan neraca saldo.'
+            : 'Multi-line double-entry journals with fixed-point balance checks, posting, reversal, and trial balance.'
+        }
+        actions={
+          <>
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<Download className="h-3.5 w-3.5" />}
-            onClick={handleExportJournalsCsv}
-          >
-            {isId ? 'Ekspor CSV' : 'Export CSV'}
-          </Button>
-          {canCreate ? (
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Plus className="h-4 w-4" />}
-              onClick={() => {
-                setEditingEntry(null);
-                setFormOpen(true);
-              }}
+              onClick={handleExportJournalsCsv}
             >
-              {isId ? 'Buat Jurnal Baru' : 'New Journal Entry'}
+            {isId ? 'Ekspor CSV' : 'Export CSV'}
             </Button>
-          ) : null}
-        </div>
-      </header>
+            {canCreate ? (
+              <Button
+              variant="primary"
+            size="sm"
+              leftIcon={<Plus className="h-4 w-4" />}
+                onClick={() => {
+                  setEditingEntry(null);
+                  setFormOpen(true);
+                }}
+              >
+              {isId ? 'Buat Jurnal Baru' : 'New Journal Entry'}
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

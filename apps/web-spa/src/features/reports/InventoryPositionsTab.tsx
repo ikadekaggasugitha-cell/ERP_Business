@@ -37,11 +37,11 @@ function InventoryReportTooltip({
   if (!active || !payload?.length || !payload[0]?.payload) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
-      <p className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-lg">
+      <p className="font-mono font-semibold text-ink">
         {item.warehouseCode}
       </p>
-      <p className="mt-1 text-slate-700 dark:text-slate-300">
+      <p className="mt-1 text-ink-2">
         On Hand: <span className="font-money font-semibold">{formatNumber(item.onHand, 2, locale)}</span>
       </p>
       <p className="text-emerald-700 dark:text-emerald-400">
@@ -65,7 +65,7 @@ export interface InventoryPositionsTabProps {
   onWarehouseFilterChange: (value: string) => void;
   showChartTable: boolean;
   onToggleChartTable: () => void;
-  onExportCsv: () => void;
+  onExportCsv?: () => void;
   locale: 'id' | 'en';
   isId: boolean;
 }
@@ -129,7 +129,7 @@ export function InventoryPositionsTab({
         header: isId ? 'Diperbarui' : 'Refreshed At',
         width: '180px',
         cell: (r) => (
-          <span className="text-xs text-slate-500">{formatDateTime(r.refreshedAt, locale)}</span>
+          <span className="text-xs text-ink-muted">{formatDateTime(r.refreshedAt, locale)}</span>
         ),
       },
     ],
@@ -172,9 +172,9 @@ export function InventoryPositionsTab({
         />
       </div>
 
-      <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <article className="rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="text-sm font-semibold text-ink">
             {isId ? 'Stok Fisik vs Tersedia per Gudang' : 'On-Hand vs Available by Warehouse'}
           </h2>
           <Button
@@ -197,14 +197,14 @@ export function InventoryPositionsTab({
             title={isId ? 'Belum Ada Posisi Persediaan' : 'No Inventory Positions'}
             onResetFilters={() => {
               onSearchChange('');
-              onWarehouseFilterChange('ALL');
+          onWarehouseFilterChange('ALL');
             }}
           />
         ) : showChartTable ? (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                <tr className="border-b border-border text-ink-muted">
                   <th scope="col" className="py-2 font-semibold">
                     {isId ? 'Gudang' : 'Warehouse'}
                   </th>
@@ -220,7 +220,7 @@ export function InventoryPositionsTab({
                 {inventoryMetrics.warehouseSeries.map((w) => (
                   <tr
                     key={w.warehouseCode}
-                    className="border-b border-slate-100 dark:border-slate-800/70"
+                    className="border-b border-border-subtle"
                   >
                     <td className="py-2 font-mono">{w.warehouseCode}</td>
                     <td className="py-2 text-right font-money">
@@ -260,7 +260,7 @@ export function InventoryPositionsTab({
         emptyTitle={isId ? 'Persediaan Kosong' : 'No Inventory Positions'}
         onResetFilters={() => {
           onSearchChange('');
-          onWarehouseFilterChange('ALL');
+              onWarehouseFilterChange('ALL');
         }}
         toolbar={{
           searchValue: search,

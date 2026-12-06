@@ -2,8 +2,8 @@ import * as React from 'react';
 import { ArrowRightLeft, Boxes, CheckCircle2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -137,19 +137,18 @@ export function AssetsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'EAM / PS' }, { label: 'Technical Assets (EAM-EQ)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Technical Asset Registry & Movements
-          </h1>
-        </div>
-        {canWrite ? (
+      <PageHeader
+        breadcrumbs={[{ label: 'EAM / PS' }, { label: 'Technical Assets (EAM-EQ)' }]}
+        title="Technical Asset Registry & Movements"
+        moduleCode="EAM-EQ"
+        actions={
+          canWrite ? (
           <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-            Register Asset
-          </Button>
-        ) : null}
-      </div>
+              Register Asset
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Operational Assets" value={assets.length} icon={<Boxes className="h-4 w-4" />} accent="brand" />
@@ -179,9 +178,9 @@ export function AssetsWorkspace() {
                   onValueChange={setStatusFilter}
                   options={[
                     { value: 'ALL', label: 'All Statuses' },
-                    { value: 'Active', label: 'Active' },
-                    { value: 'UnderMaintenance', label: 'Under Maintenance' },
-                    { value: 'Idle', label: 'Idle' },
+                  { value: 'Active', label: 'Active' },
+                  { value: 'UnderMaintenance', label: 'Under Maintenance' },
+                  { value: 'Idle', label: 'Idle' },
                     { value: 'Damaged', label: 'Damaged' },
                     { value: 'Disposed', label: 'Disposed' },
                   ]}
@@ -221,9 +220,9 @@ export function AssetsWorkspace() {
                 value={status}
                 onValueChange={setStatus}
                 options={[
-                  { value: 'Active', label: 'Active' },
-                  { value: 'Idle', label: 'Idle' },
-                  { value: 'UnderMaintenance', label: 'Under Maintenance' },
+                    { value: 'Active', label: 'Active' },
+                    { value: 'Idle', label: 'Idle' },
+                    { value: 'UnderMaintenance', label: 'Under Maintenance' },
                 ]}
               />
             </FormField>

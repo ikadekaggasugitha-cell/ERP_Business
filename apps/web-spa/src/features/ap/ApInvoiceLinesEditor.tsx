@@ -54,10 +54,10 @@ export function ApInvoiceLinesEditor({
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums ${
               linesBalanced
-                ? 'bg-ok-soft text-ok ring-1 ring-ok-border'
-                : 'bg-warn-soft text-warn ring-1 ring-warn-border'
+                ? 'border-ok-border bg-ok-soft text-ok'
+                : 'border-warn-border bg-warn-soft text-warn'
             }`}
           >
             Lines: {formatCurrency(computedLinesSum, currencyCode, locale === 'id' ? 'id-ID' : 'en-US')}

@@ -56,7 +56,7 @@ export function LedgersFinOrgsTab({
         header: isId ? 'Kode' : 'Code',
         width: '120px',
         cell: (r) => (
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-mono font-semibold text-ink">
             {r.code}
           </span>
         ),
@@ -64,7 +64,7 @@ export function LedgersFinOrgsTab({
       {
         header: isId ? 'Nama Entitas Keuangan' : 'Financial Org Name',
         width: '230px',
-        cell: (r) => <span className="font-medium text-slate-800 dark:text-slate-200">{r.name}</span>,
+        cell: (r) => <span className="font-medium text-ink">{r.name}</span>,
       },
       {
         header: isId ? 'Mata Uang' : 'Functional CCY',
@@ -77,7 +77,7 @@ export function LedgersFinOrgsTab({
         cell: (r) => {
           const coa = chartById.get(r.chartOfAccountsId);
           return (
-            <span className="text-xs text-slate-600 dark:text-slate-300">
+            <span className="text-xs text-ink-2">
               {coa ? `${coa.code} — ${coa.name}` : r.chartOfAccountsId.slice(0, 8)}
             </span>
           );
@@ -89,7 +89,7 @@ export function LedgersFinOrgsTab({
         cell: (r) => {
           const cal = calendarById.get(r.fiscalCalendarId);
           return (
-            <span className="text-xs text-slate-600 dark:text-slate-300">
+            <span className="text-xs text-ink-2">
               {cal ? `${cal.code} (${cal.periodType})` : r.fiscalCalendarId.slice(0, 8)}
             </span>
           );
@@ -105,7 +105,7 @@ export function LedgersFinOrgsTab({
         header: isId ? 'Kode Ledger' : 'Ledger Code',
         width: '150px',
         cell: (r) => (
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-mono font-semibold text-ink">
             {r.code}
           </span>
         ),
@@ -121,7 +121,7 @@ export function LedgersFinOrgsTab({
         cell: (r) => {
           const fin = finOrgById.get(r.financialOrganizationId);
           return (
-            <span className="text-slate-800 dark:text-slate-200">
+            <span className="text-ink">
               {fin ? `${fin.code} — ${fin.name}` : r.financialOrganizationId.slice(0, 8)}
             </span>
           );
@@ -141,11 +141,11 @@ export function LedgersFinOrgsTab({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
               <Building2 className="h-4 w-4 text-brand-600 dark:text-brand-400" aria-hidden="true" />
               {isId ? 'Entitas Keuangan (Financial Organizations)' : 'Financial Organizations'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-ink-muted">
               {isId
                 ? 'Menghubungkan unit organisasi dengan mata uang fungsional, Bagan Akun, dan Kalender Fiskal.'
                 : 'Links organization units with functional currency, Chart of Accounts, and Fiscal Calendar.'}
@@ -183,11 +183,11 @@ export function LedgersFinOrgsTab({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
               <Layers className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               {isId ? 'Buku Besar Akuntansi (Ledgers)' : 'Accounting Ledgers'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-ink-muted">
               {isId
                 ? 'Ledger Primer, Sekunder, dan Konsolidasi yang dipilih pada saat pencatatan Jurnal GL.'
                 : 'Primary, Secondary, and Consolidation ledgers used when recording GL journals.'}

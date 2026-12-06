@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pencil, Shield, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -37,7 +38,9 @@ interface UsersWorkspaceInnerProps {
 
 function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
   const isId = useUiStore((s) => s.locale) === 'id';
+  const demoMode = useUiStore((s) => s.demoMode);
   const currentUser = useAuthStore((s) => s.user);
+  const isDemoSession = useAuthStore((s) => s.isDemoSession);
   const callerTier = currentUser?.adminTier ?? 99;
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -152,7 +155,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
               {canWrite && (
                 <>
                   <Button
-                    size="sm"
+                      size="sm"
                     variant="secondary"
                     aria-label={`Edit ${u.username}`}
                     onClick={() => {
@@ -169,7 +172,7 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
                   )}
                   {!isSelf && (
                     <Button
-                      size="sm"
+                    size="sm"
                       variant="danger"
                       aria-label={`Delete ${u.username}`}
                       title={isId ? 'Hapus akun pengguna' : 'Delete user account'}
@@ -190,32 +193,34 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {isId ? 'Manajemen Pengguna & Peran' : 'Identity & User Directory'}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {isId
-              ? 'Kelola akun pengguna, penonaktifan, penghapusan akun, dan penugasan peran RBAC per organisasi.'
-              : 'Manage user accounts, deactivation, account deletion, and scoped RBAC role assignments per organization.'}
-          </p>
-        </div>
-
-        {canWrite && (
-          <Button
-            onClick={() => {
-              setEditingUser(null);
-              setUserDialogOpen(true);
-            }}
-          >
+      <PageHeader
+        breadcrumbs={[
+          { label: 'BC / GRC' },
+          { label: isId ? 'Manajemen Pengguna' : 'Identity & Users' },
+        ]}
+        title={isId ? 'Manajemen Pengguna & Peran' : 'Identity & User Directory'}
+        moduleCode="BC-USR"
+        subtitle={
+          isId
+            ? 'Kelola akun pengguna, penonaktifan, penghapusan akun, dan penugasan peran RBAC per organisasi.'
+            : 'Manage user accounts, deactivation, account deletion, and scoped RBAC role assignments per organization.'
+        }
+        actions={
+          canWrite ? (
+            <Button
+              onClick={() => {
+                setEditingUser(null);
+                setUserDialogOpen(true);
+              }}
+            >
             <UserPlus className="mr-1.5 h-4 w-4" />
-            New User
-          </Button>
-        )}
-      </div>
+              New User
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {!canWrite && (
+      {!canWrite && !isDemoSession && !demoMode && (
         <div
           role="status"
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-300"
@@ -229,18 +234,21 @@ function UsersWorkspaceInner({ orgId, canWrite }: UsersWorkspaceInnerProps) {
           label="Directory Users"
           value={String(meta?.totalElements ?? users.length)}
           icon={<Users className="h-4 w-4" />}
+          isLoading={usersQuery.isLoading}
         />
         <KpiCard
           label="Active Accounts"
           value={String(activeCount)}
           accent="emerald"
           icon={<UserCheck className="h-4 w-4" />}
+          isLoading={usersQuery.isLoading}
         />
         <KpiCard
           label="Inactive / Disabled"
           value={String(inactiveCount)}
           accent="rose"
           icon={<UserX className="h-4 w-4" />}
+          isLoading={usersQuery.isLoading}
         />
       </div>
 

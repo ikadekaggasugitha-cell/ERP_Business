@@ -347,7 +347,7 @@ export function ReleaseReservationDialog({
       }
     >
       {releasingReservation ? (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-ink-2">
           Item: <strong>{formatItemLabel(releasingReservation.itemId)}</strong> · Qty:{' '}
           <strong className="font-money">{releasingReservation.reservedQty}</strong>
         </p>
@@ -399,9 +399,9 @@ export function ReservationDetailDrawer({
       }
     >
       {selectedReservation ? (
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="space-y-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
           <div className="flex justify-between">
-            <span className="text-xs text-slate-500">Status</span>
+            <span className="text-xs text-ink-muted">Status</span>
             <StatusBadge
               status={selectedReservation.status.toUpperCase()}
               label={selectedReservation.status}
@@ -409,25 +409,25 @@ export function ReservationDetailDrawer({
             />
           </div>
           <div>
-            <span className="text-xs text-slate-500">Item</span>
+            <span className="text-xs text-ink-muted">Item</span>
             <p className="font-medium">{formatItemLabel(selectedReservation.itemId)}</p>
           </div>
           <div>
-            <span className="text-xs text-slate-500">Warehouse</span>
+            <span className="text-xs text-ink-muted">Warehouse</span>
             <p className="font-medium">{formatWarehouseLabel(selectedReservation.warehouseId)}</p>
           </div>
           <div className="flex justify-between">
-            <span className="text-xs text-slate-500">Reserved Quantity</span>
+            <span className="text-xs text-ink-muted">Reserved Quantity</span>
             <span className="font-money font-semibold">
               {formatNumber(selectedReservation.reservedQty, 4, locale)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-xs text-slate-500">Sales Order Ref</span>
+            <span className="text-xs text-ink-muted">Sales Order Ref</span>
             <span className="font-mono text-xs">{selectedReservation.salesOrderRef || '—'}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-xs text-slate-500">Concurrency Version</span>
+            <span className="text-xs text-ink-muted">Concurrency Version</span>
             <span className="font-mono text-xs">v{selectedReservation.rowVersion}</span>
           </div>
         </div>

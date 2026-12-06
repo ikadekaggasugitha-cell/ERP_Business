@@ -1,36 +1,36 @@
-/* Precision Carbon & Slate-White Tokens (Microservice Control Plane) */
+/* SAP Fiori Horizon Design Tokens — Morning Horizon (Light) & Evening Horizon (Dark) */
 :root {
   color-scheme: light;
 
-  /* Slate-White Architectural Surfaces */
-  --erp-canvas: oklch(97.6% 0.002 260);
-  --erp-chrome: oklch(95.6% 0.003 260);
-  --erp-surface: oklch(99.6% 0.001 260);
-  --erp-surface-alt: oklch(96.8% 0.003 260);
-  --erp-surface-muted: oklch(94.2% 0.004 260);
+  /* Morning Horizon Structural Surfaces */
+  --erp-canvas: oklch(97.1% 0.004 247);
+  --erp-chrome: oklch(100% 0 0);
+  --erp-surface: oklch(100% 0 0);
+  --erp-surface-alt: oklch(98.2% 0.003 247);
+  --erp-surface-muted: oklch(94.6% 0.006 247);
 
-  /* Crisp 1px Structural Hairlines */
-  --erp-border: oklch(88.8% 0.005 260);
-  --erp-border-subtle: oklch(93.2% 0.003 260);
-  --erp-border-strong: oklch(78.0% 0.007 260);
+  /* Horizon Hairlines & Field Borders */
+  --erp-border: oklch(88.2% 0.008 247);
+  --erp-border-subtle: oklch(93.2% 0.005 247);
+  --erp-border-strong: oklch(73.5% 0.012 247);
 
-  /* Architectural Ink Hierarchy */
-  --erp-ink: oklch(17.5% 0.012 260);
-  --erp-ink-2: oklch(36.0% 0.010 260);
-  --erp-ink-muted: oklch(51.5% 0.009 260);
+  /* Deep Horizon Ink Hierarchy */
+  --erp-ink: oklch(21.5% 0.018 248);
+  --erp-ink-2: oklch(40.5% 0.016 248);
+  --erp-ink-muted: oklch(52.5% 0.014 248);
 
-  /* Primary Action (Crisp Architectural Obsidian) */
-  --erp-accent: oklch(18.5% 0.014 260);
-  --erp-accent-hover: oklch(26.0% 0.015 260);
-  --erp-accent-active: oklch(13.0% 0.012 260);
-  --erp-accent-ink: oklch(99.2% 0.001 260);
-  --erp-accent-soft: oklch(94.8% 0.004 260);
-  --erp-accent-border: oklch(82.0% 0.007 260);
+  /* Primary Action — SAP Horizon Blue (#0070F2) */
+  --erp-accent: oklch(54.5% 0.195 256);
+  --erp-accent-hover: oklch(48.5% 0.195 256);
+  --erp-accent-active: oklch(42.5% 0.185 256);
+  --erp-accent-ink: oklch(100% 0 0);
+  --erp-accent-soft: oklch(95.6% 0.025 254);
+  --erp-accent-border: oklch(81.5% 0.075 255);
 
-  /* Engineering Cobalt Signal (Active Service, Links, Focus) */
-  --erp-cool: oklch(49.0% 0.145 258);
-  --erp-cool-soft: oklch(95.2% 0.022 258);
-  --erp-focus: oklch(49.0% 0.145 258);
+  /* Interactive Focus & Active Signal */
+  --erp-cool: oklch(52.0% 0.190 256);
+  --erp-cool-soft: oklch(95.6% 0.025 254);
+  --erp-focus: oklch(54.5% 0.195 256);
 
   /* 6-Role Operational Status Tokens (Desaturated High-Contrast) */
   --erp-ok: oklch(47.0% 0.125 158);
@@ -75,43 +75,45 @@
   --erp-scrim: oklch(14.0% 0.008 260 / 0.54);
   --erp-scrollbar-thumb: oklch(80.0% 0.006 260);
   --erp-scrollbar-thumb-hover: oklch(66.0% 0.008 260);
-  --erp-shadow-popover: 0 10px 24px -6px oklch(15.0% 0.010 260 / 0.12);
-  --erp-shadow-drawer: -8px 0 28px 0 oklch(15.0% 0.010 260 / 0.16);
-  --erp-shadow-dialog: 0 18px 42px -10px oklch(15.0% 0.010 260 / 0.18);
+  --erp-shadow-card: 0 1px 2px rgba(27, 45, 62, 0.05), 0 0 1px rgba(27, 45, 62, 0.08);
+  --erp-shadow-shell: 0 2px 4px rgba(27, 45, 62, 0.04);
+  --erp-shadow-popover: 0 10px 24px -6px oklch(21.5% 0.018 248 / 0.14);
+  --erp-shadow-drawer: -8px 0 28px 0 oklch(21.5% 0.018 248 / 0.18);
+  --erp-shadow-dialog: 0 18px 42px -10px oklch(21.5% 0.018 248 / 0.20);
 
-  /* Calibrated Engineering Chart Palette */
-  --erp-chart-asset: oklch(50.0% 0.135 258);
-  --erp-chart-liability: oklch(58.0% 0.140 68);
-  --erp-chart-equity: oklch(48.0% 0.110 286);
-  --erp-chart-revenue: oklch(48.0% 0.125 162);
-  --erp-chart-expense: oklch(52.0% 0.155 24);
-  --erp-chart-other: oklch(54.0% 0.010 260);
+  /* SAP Fiori Horizon Chart Palette */
+  --erp-chart-asset: oklch(54.5% 0.195 256);
+  --erp-chart-liability: oklch(61.5% 0.170 46);
+  --erp-chart-equity: oklch(52.0% 0.155 292);
+  --erp-chart-revenue: oklch(49.5% 0.135 152);
+  --erp-chart-expense: oklch(50.0% 0.185 24);
+  --erp-chart-other: oklch(54.0% 0.014 248);
 
-  /* Crisp Cool-Neutral Architectural Ramp */
-  --erp-stone-50: oklch(97.6% 0.002 260);
-  --erp-stone-100: oklch(94.6% 0.003 260);
-  --erp-stone-200: oklch(88.8% 0.005 260);
-  --erp-stone-300: oklch(80.5% 0.006 260);
-  --erp-stone-400: oklch(64.0% 0.008 260);
-  --erp-stone-500: oklch(50.0% 0.009 260);
-  --erp-stone-600: oklch(40.0% 0.010 260);
-  --erp-stone-700: oklch(31.0% 0.010 260);
-  --erp-stone-800: oklch(23.0% 0.009 260);
-  --erp-stone-900: oklch(17.5% 0.012 260);
-  --erp-stone-950: oklch(12.2% 0.008 260);
+  /* Horizon Cool-Neutral Ramp */
+  --erp-stone-50: oklch(97.1% 0.004 247);
+  --erp-stone-100: oklch(94.6% 0.006 247);
+  --erp-stone-200: oklch(88.2% 0.008 247);
+  --erp-stone-300: oklch(78.5% 0.010 247);
+  --erp-stone-400: oklch(64.0% 0.012 248);
+  --erp-stone-500: oklch(52.5% 0.014 248);
+  --erp-stone-600: oklch(40.5% 0.016 248);
+  --erp-stone-700: oklch(32.0% 0.016 248);
+  --erp-stone-800: oklch(25.5% 0.017 248);
+  --erp-stone-900: oklch(21.5% 0.018 248);
+  --erp-stone-950: oklch(15.5% 0.016 248);
 
-  /* Calibrated Engineering Cobalt Ramp */
-  --erp-brand-50: oklch(96.0% 0.016 258);
-  --erp-brand-100: oklch(92.0% 0.032 258);
-  --erp-brand-200: oklch(84.5% 0.060 258);
-  --erp-brand-300: oklch(74.0% 0.095 258);
-  --erp-brand-400: oklch(62.0% 0.125 258);
-  --erp-brand-500: oklch(54.0% 0.140 258);
-  --erp-brand-600: oklch(49.0% 0.145 258);
-  --erp-brand-700: oklch(42.0% 0.130 258);
-  --erp-brand-800: oklch(35.0% 0.105 258);
-  --erp-brand-900: oklch(28.0% 0.080 258);
-  --erp-brand-950: oklch(21.0% 0.055 258);
+  /* SAP Blue Horizon Brand Ramp */
+  --erp-brand-50: oklch(96.5% 0.018 254);
+  --erp-brand-100: oklch(92.5% 0.038 254);
+  --erp-brand-200: oklch(85.0% 0.072 255);
+  --erp-brand-300: oklch(74.0% 0.120 255);
+  --erp-brand-400: oklch(63.0% 0.165 256);
+  --erp-brand-500: oklch(54.5% 0.195 256);
+  --erp-brand-600: oklch(48.5% 0.195 256);
+  --erp-brand-700: oklch(42.5% 0.185 256);
+  --erp-brand-800: oklch(35.0% 0.145 256);
+  --erp-brand-900: oklch(27.5% 0.105 256);
+  --erp-brand-950: oklch(20.5% 0.070 256);
 
   /* Hallmark Canonical Alias Tokens */
   --color-paper: var(--erp-canvas);
@@ -148,35 +150,35 @@
 html.dark {
   color-scheme: dark;
 
-  /* Carbon Control-Plane Surfaces */
-  --erp-canvas: oklch(12.2% 0.006 260);
-  --erp-chrome: oklch(10.5% 0.005 260);
-  --erp-surface: oklch(15.2% 0.007 260);
-  --erp-surface-alt: oklch(13.4% 0.006 260);
-  --erp-surface-muted: oklch(18.5% 0.008 260);
+  /* Evening Horizon Surfaces */
+  --erp-canvas: oklch(17.5% 0.016 248);
+  --erp-chrome: oklch(21.0% 0.018 248);
+  --erp-surface: oklch(22.8% 0.019 248);
+  --erp-surface-alt: oklch(25.2% 0.020 248);
+  --erp-surface-muted: oklch(27.5% 0.021 248);
 
-  /* Carbon Hairlines */
-  --erp-border: oklch(24.0% 0.008 260);
-  --erp-border-subtle: oklch(19.5% 0.007 260);
-  --erp-border-strong: oklch(33.5% 0.010 260);
+  /* Evening Horizon Hairlines */
+  --erp-border: oklch(34.5% 0.022 248);
+  --erp-border-subtle: oklch(29.5% 0.019 248);
+  --erp-border-strong: oklch(44.5% 0.025 248);
 
-  /* High-Contrast Pale Ink */
-  --erp-ink: oklch(95.5% 0.003 260);
-  --erp-ink-2: oklch(78.0% 0.006 260);
-  --erp-ink-muted: oklch(60.0% 0.008 260);
+  /* Evening Horizon Pale Ink */
+  --erp-ink: oklch(96.5% 0.005 248);
+  --erp-ink-2: oklch(82.5% 0.012 248);
+  --erp-ink-muted: oklch(68.0% 0.015 248);
 
-  /* Primary Action on Dark */
-  --erp-accent: oklch(95.5% 0.003 260);
-  --erp-accent-hover: oklch(88.5% 0.004 260);
-  --erp-accent-active: oklch(82.0% 0.005 260);
-  --erp-accent-ink: oklch(13.0% 0.008 260);
-  --erp-accent-soft: oklch(20.0% 0.008 260);
-  --erp-accent-border: oklch(31.0% 0.010 260);
+  /* Primary Action — Evening Horizon Blue (#4DB1FF) */
+  --erp-accent: oklch(72.5% 0.165 248);
+  --erp-accent-hover: oklch(78.0% 0.150 248);
+  --erp-accent-active: oklch(65.0% 0.175 248);
+  --erp-accent-ink: oklch(15.5% 0.018 248);
+  --erp-accent-soft: oklch(28.0% 0.055 250);
+  --erp-accent-border: oklch(43.0% 0.105 250);
 
-  /* Engineering Cobalt Signal (Dark) */
-  --erp-cool: oklch(72.0% 0.130 256);
-  --erp-cool-soft: oklch(21.0% 0.040 256);
-  --erp-focus: oklch(72.0% 0.130 256);
+  /* Evening Horizon Signal */
+  --erp-cool: oklch(72.5% 0.165 248);
+  --erp-cool-soft: oklch(28.0% 0.055 250);
+  --erp-focus: oklch(72.5% 0.165 248);
 
   /* 6-Role Operational Status Tokens (Dark) */
   --erp-ok: oklch(79.0% 0.135 156);
@@ -217,17 +219,19 @@ html.dark {
   --erp-scrim: oklch(6.0% 0.005 260 / 0.72);
   --erp-scrollbar-thumb: oklch(30.0% 0.008 260);
   --erp-scrollbar-thumb-hover: oklch(42.0% 0.010 260);
+  --erp-shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28), 0 0 1px rgba(255, 255, 255, 0.06);
+  --erp-shadow-shell: 0 2px 6px rgba(0, 0, 0, 0.30);
   --erp-shadow-popover: 0 12px 28px -6px oklch(4.0% 0.005 260 / 0.50);
   --erp-shadow-drawer: -10px 0 32px 0 oklch(4.0% 0.005 260 / 0.56);
   --erp-shadow-dialog: 0 20px 46px -10px oklch(4.0% 0.005 260 / 0.60);
 
-  /* Calibrated Dark Chart Palette */
-  --erp-chart-asset: oklch(72.0% 0.130 256);
-  --erp-chart-liability: oklch(79.0% 0.140 76);
-  --erp-chart-equity: oklch(70.0% 0.115 284);
-  --erp-chart-revenue: oklch(73.0% 0.125 162);
-  --erp-chart-expense: oklch(71.0% 0.150 22);
-  --erp-chart-other: oklch(62.0% 0.010 260);
+  /* Evening Horizon Dark Chart Palette */
+  --erp-chart-asset: oklch(72.5% 0.165 248);
+  --erp-chart-liability: oklch(79.0% 0.150 56);
+  --erp-chart-equity: oklch(72.0% 0.135 288);
+  --erp-chart-revenue: oklch(74.0% 0.135 154);
+  --erp-chart-expense: oklch(72.0% 0.160 22);
+  --erp-chart-other: oklch(64.0% 0.014 248);
 
   /* Engineering Cobalt Ramp (Dark) */
   --erp-brand-50: oklch(19.0% 0.030 258);

@@ -73,8 +73,8 @@ export function PaymentsTab({
         const incoming = row.paymentType === 'Incoming';
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-              incoming ? 'bg-ok-soft text-ok ring-1 ring-ok-border' : 'bg-warn-soft text-warn ring-1 ring-warn-border'
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
+              incoming ? 'border-ok-border bg-ok-soft text-ok' : 'border-warn-border bg-warn-soft text-warn'
             }`}
           >
             {incoming ? (

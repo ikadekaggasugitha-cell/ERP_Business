@@ -2,6 +2,7 @@ import { VirtualizedTable, type ColumnDef } from '@/components/data-table/Virtua
 import { Select } from '@/components/ui/Select';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatCurrency, type SupportedLocale } from '@/lib/decimal';
+import { formatShortRef, shortenEmbeddedUuids } from '@/lib/format';
 import type { PageMeta } from '@/types';
 import { efakturTone } from './helpers';
 import type { TaxCodeDto, TaxInvoiceDto } from './types';
@@ -49,8 +50,8 @@ export function TaxInvoicesTab({
       accessorKey: 'sourceDocumentRef',
       width: '185px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-ink">
-          {row.sourceDocumentRef}
+        <span title={row.sourceDocumentRef} className="font-mono text-xs font-semibold text-ink">
+          {shortenEmbeddedUuids(row.sourceDocumentRef)}
         </span>
       ),
     },
@@ -59,7 +60,9 @@ export function TaxInvoicesTab({
       width: '185px',
       cell: (row) =>
         row.efakturNo ? (
-          <span className="font-mono text-xs text-ink-2">{row.efakturNo}</span>
+          <span title={row.efakturNo} className="font-mono text-xs text-ink-2">
+            {shortenEmbeddedUuids(row.efakturNo)}
+          </span>
         ) : (
           <span className="text-xs italic text-ink-muted">Unassigned</span>
         ),
@@ -77,7 +80,9 @@ export function TaxInvoicesTab({
             </p>
           </div>
         ) : (
-          <span className="font-mono text-xs text-ink-muted">{row.taxCodeId.slice(0, 13)}…</span>
+          <span title={row.taxCodeId} className="font-mono text-xs text-ink-muted">
+            {formatShortRef(row.taxCodeId)}
+          </span>
         );
       },
     },

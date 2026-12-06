@@ -2,8 +2,8 @@ import * as React from 'react';
 import { Play, Plus, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -141,27 +141,26 @@ export function DimensionsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'CO' }, { label: 'Cost & Profit Centers (CO-OM)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Cost & Profit Centers & Allocation
-          </h1>
-        </div>
-        {canWrite ? (
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'CO' }, { label: 'Cost & Profit Centers (CO-OM)' }]}
+        title="Cost & Profit Centers & Allocation"
+        moduleCode="CO-OM"
+        actions={
+          canWrite ? (
+            <>
             <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateType('cc')}>
-              Cost Center
-            </Button>
+                Cost Center
+              </Button>
             <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateType('pc')}>
-              Profit Center
-            </Button>
+                Profit Center
+              </Button>
             <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateType('rule')}>
-              Allocation Rule
-            </Button>
-          </div>
-        ) : null}
-      </div>
+                Allocation Rule
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Cost Centers" value={costCenters.length} icon={<SlidersHorizontal className="h-4 w-4" />} accent="brand" />

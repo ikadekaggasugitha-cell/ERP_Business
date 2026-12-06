@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Building2, Calculator, CheckCircle2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '@/components/data-table/VirtualizedTable';
-import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { Select } from '@/components/ui/Select';
@@ -119,24 +119,23 @@ export function FixedAssetsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'FI' }, { label: 'Asset Accounting (FI-AA)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Asset Accounting & Depreciation Register
-          </h1>
-        </div>
-        {canWrite ? (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: 'Asset Accounting (FI-AA)' }]}
+        title="Asset Accounting & Depreciation Register"
+        moduleCode="FI-AA"
+        actions={
+          canWrite ? (
+            <>
             <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateCatOpen(true)}>
-              New Category
-            </Button>
+                New Category
+              </Button>
             <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateAssetOpen(true)}>
-              New Fixed Asset
-            </Button>
-          </div>
-        ) : null}
-      </div>
+                New Fixed Asset
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard

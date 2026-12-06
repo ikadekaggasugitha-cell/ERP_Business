@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileJson, Printer } from 'lucide-react';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { apiClient, unwrapListResponse } from '../../lib/api';
 import { triggerPrint } from '../../lib/export';
@@ -237,51 +236,47 @@ export function ReportsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Breadcrumbs
-            items={[{ label: isId ? 'Laporan Keuangan & BI' : 'BI Financial Reporting' }]}
-          />
-          <div className="mt-2 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {isId ? 'Analitik & Laporan Keuangan (BI)' : 'Financial & BI Analytics'}
-            </h1>
-            <StatusBadge status="REPORTED" label="reporting.erp.example" dot={false} />
-          </div>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {isId
-              ? 'Snapshot Buku Besar, ringkasan penjualan, posisi persediaan gudang, serta neraca saldo siap ekspor.'
-              : 'GL balance snapshots, sales summaries, warehouse inventory positions, and exportable trial balance.'}
-          </p>
-        </div>
-
+      <PageHeader
+        breadcrumbs={[
+          { label: 'BI' },
+          { label: isId ? 'Laporan Keuangan & BI' : 'BI Financial Reporting' },
+        ]}
+        title={isId ? 'Analitik & Laporan Keuangan (BI)' : 'Financial & BI Analytics'}
+        moduleCode="FIN-REP"
+        subtitle={
+          isId
+            ? 'Snapshot Buku Besar, ringkasan penjualan, posisi persediaan gudang, serta neraca saldo siap ekspor.'
+            : 'GL balance snapshots, sales summaries, warehouse inventory positions, and exportable trial balance.'
+        }
+        actions={
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <Button
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<Download className="h-3.5 w-3.5" />}
-            onClick={handleExportActiveCsv}
-          >
+              onClick={handleExportActiveCsv}
+            >
             {isId ? 'Ekspor CSV' : 'Export CSV'}
-          </Button>
-          <Button
+            </Button>
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<FileJson className="h-3.5 w-3.5" />}
-            onClick={handleExportActiveJson}
-          >
+              onClick={handleExportActiveJson}
+            >
             {isId ? 'Ekspor JSON' : 'Export JSON'}
-          </Button>
-          <Button
+            </Button>
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<Printer className="h-3.5 w-3.5" />}
-            onClick={() => triggerPrint()}
-          >
+              onClick={() => triggerPrint()}
+            >
             {isId ? 'Cetak' : 'Print'}
-          </Button>
-        </div>
-      </header>
+            </Button>
+          </div>
+        }
+      />
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ReportTab)}>
         <TabsList>
@@ -319,7 +314,6 @@ export function ReportsWorkspace() {
             onSearchChange={setGlSearch}
             showChartTable={showChartTable}
             onToggleChartTable={() => setShowChartTable((p) => !p)}
-            onExportCsv={handleExportActiveCsv}
             baseCurrency={baseCurrency}
             locale={locale}
             isId={isId}
@@ -340,7 +334,6 @@ export function ReportsWorkspace() {
             onYearFilterChange={setSalesYearFilter}
             showChartTable={showChartTable}
             onToggleChartTable={() => setShowChartTable((p) => !p)}
-            onExportCsv={handleExportActiveCsv}
             baseCurrency={baseCurrency}
             locale={locale}
             isId={isId}
@@ -361,7 +354,6 @@ export function ReportsWorkspace() {
             onWarehouseFilterChange={setInvWarehouseFilter}
             showChartTable={showChartTable}
             onToggleChartTable={() => setShowChartTable((p) => !p)}
-            onExportCsv={handleExportActiveCsv}
             locale={locale}
             isId={isId}
           />
@@ -380,7 +372,6 @@ export function ReportsWorkspace() {
             isLoading={trialBalanceQuery.isLoading}
             error={trialBalanceQuery.error}
             onRetry={() => void trialBalanceQuery.refetch()}
-            onExportCsv={handleExportActiveCsv}
             baseCurrency={baseCurrency}
             locale={locale}
             isId={isId}

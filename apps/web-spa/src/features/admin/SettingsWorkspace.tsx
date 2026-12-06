@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Building2, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { Input } from '../../components/ui/Input';
@@ -51,20 +52,23 @@ function SettingsWorkspaceInner() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-          {isId ? 'Diagnostik & Sesi Aktif' : 'Session & Diagnostics'}
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          {isId
+      <PageHeader
+        breadcrumbs={[
+          { label: 'BC / GRC' },
+          { label: isId ? 'Diagnostik & Sesi Aktif' : 'Diagnostics & Session' },
+        ]}
+        title={isId ? 'Diagnostik & Sesi Aktif' : 'Session & Diagnostics'}
+        moduleCode="BC-GW"
+        subtitle={
+          isId
             ? 'Periksa kesehatan API Gateway, koneksi SSE real-time, entitas aktif, serta daftar peran dan izin sesi Anda.'
-            : 'Inspect live API Gateway health, realtime SSE connection, active entity scope, and session RBAC claims.'}
-        </p>
-      </div>
+            : 'Inspect live API Gateway health, realtime SSE connection, active entity scope, and session RBAC claims.'
+        }
+      />
 
       {/* Entity Summary & Gateway/SSE Health */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5">
+        <section className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Building2 className="h-4 w-4 text-brand-600" />
@@ -113,9 +117,9 @@ function SettingsWorkspaceInner() {
         </section>
 
         {/* Gateway & SSE Health */}
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5">
+      <section className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Activity className="h-4 w-4 text-emerald-600" />
               {isId ? 'Kesehatan Gateway & SSE' : 'Gateway & Realtime SSE Health'}
             </div>
@@ -133,10 +137,10 @@ function SettingsWorkspaceInner() {
           </div>
 
           <div className="mt-4 space-y-3 text-sm">
-            <div className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface-alt px-3 py-2.5">
               <div>
-                <div className="font-medium text-[var(--text-primary)]">API Gateway (`/healthz`)</div>
-                <div className="font-mono text-xs text-[var(--text-muted)]">
+                <div className="font-medium text-ink">API Gateway (/healthz)</div>
+                <div className="font-mono text-xs text-ink-muted">
                   {gatewayHealthQuery.data?.endpoint ?? '/healthz'}
                   {gatewayHealthQuery.data?.detail ? ` · ${gatewayHealthQuery.data.detail}` : ''}
                 </div>
@@ -152,18 +156,18 @@ function SettingsWorkspaceInner() {
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2.5">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface-alt px-3 py-2.5">
+          <div className="flex items-center gap-2">
                 {isRealtimeConnected ? (
                   <Wifi className="h-4 w-4 text-emerald-600" />
                 ) : (
                   <WifiOff className="h-4 w-4 text-amber-600" />
                 )}
                 <div>
-                  <div className="font-medium text-[var(--text-primary)]">
-                    SSE Stream (`/api/v1/stream/events`)
+                  <div className="font-medium text-ink">
+                    SSE Stream (/api/v1/stream/events)
                   </div>
-                  <div className="text-xs text-[var(--text-muted)]">
+                  <div className="text-xs text-ink-muted">
                     {isRealtimeConnected
                       ? 'Subscribed to domain invalidation stream'
                       : 'Disconnected / Standby'}
@@ -177,15 +181,15 @@ function SettingsWorkspaceInner() {
       </div>
 
       {/* Session Permissions Inspector */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5">
+        <section className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            <h2 className="text-sm font-semibold text-ink">
               {isId ? 'Inspektor Izin & Peran Sesi' : 'Session Permissions Inspector'}
             </h2>
             {adminTierLabel && (
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-md border border-ok-border bg-ok-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-ok">
                 {adminTierLabel}
               </span>
             )}

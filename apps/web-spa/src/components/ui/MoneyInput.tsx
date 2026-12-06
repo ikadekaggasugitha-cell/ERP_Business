@@ -76,7 +76,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     return (
       <div className="relative flex items-center w-full">
         {currency ? (
-          <span className="pointer-events-none absolute left-2 inline-flex items-center px-1.5 py-0.5 rounded border border-slate-200 bg-slate-100 text-[10.5px] font-semibold font-mono text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <span className="pointer-events-none absolute left-2 inline-flex items-center px-1.5 py-0.5 rounded border border-border bg-surface-muted text-[10.5px] font-semibold font-mono text-ink-2">
             {currency}
           </span>
         ) : null}
@@ -91,13 +91,13 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
           onBlur={handleBlur}
           aria-invalid={error || undefined}
           className={cn(
-            'w-full h-9 rounded-lg border bg-white pr-3 text-sm font-money text-right text-slate-900 placeholder:text-slate-400 shadow-2xs transition-colors',
-            'dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500',
+            'w-full h-9 rounded-lg border bg-surface pr-3 text-sm font-money text-right text-ink placeholder:text-ink-muted shadow-[var(--shadow-card)] transition-colors',
+            ' dark:placeholder:text-ink-muted',
             currency ? 'pl-14' : 'pl-3',
             error
               ? 'border-rose-500 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/20'
-              : 'border-slate-200 dark:border-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
-            'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:disabled:bg-slate-800/50',
+              : 'border-border focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
+            'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted dark:disabled:bg-surface-muted',
             className
           )}
           {...props}

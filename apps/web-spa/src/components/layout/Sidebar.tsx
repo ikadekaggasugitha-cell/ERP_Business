@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarCheck2,
   CheckSquare,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Coins,
@@ -143,67 +144,119 @@ export function Sidebar() {
     return () => mq.removeEventListener('change', onChange);
   }, [setMobileDrawerOpen]);
 
-  const isRouteActive = (to: string) => {
-    if (to === '/') return pathname === '/';
-    return pathname === to || pathname.startsWith(`${to}/`);
+  const isRouteActive = React.useCallback(
+    (to: string) => {
+      if (to === '/') return pathname === '/';
+      return pathname === to || pathname.startsWith(`${to}/`);
+    },
+    [pathname]
+  );
+
+  const activeGroup = React.useMemo(
+    () => grouped.find(({ items }) => items.some((item) => isRouteActive(item.to)))?.group ?? null,
+    [grouped, isRouteActive]
+  );
+
+  const [expandedGroups, setExpandedGroups] = React.useState<Set<PortalNavGroup>>(() => {
+    const initial = new Set<PortalNavGroup>(['overview', 'finance', 'platform', 'bi']);
+    if (activeGroup) initial.add(activeGroup);
+    return initial;
+  });
+
+  React.useEffect(() => {
+    if (activeGroup) {
+      setExpandedGroups((prev) => {
+        if (prev.has(activeGroup)) return prev;
+        const next = new Set(prev);
+        next.add(activeGroup);
+        return next;
+      });
+    }
+  }, [activeGroup]);
+
+  const toggleGroup = (group: PortalNavGroup) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) {
+        next.delete(group);
+      } else {
+        next.add(group);
+      }
+      return next;
+    });
   };
 
   const renderLinks = (collapsed: boolean, onSelect?: () => void) => (
-    <nav aria-label="Main Navigation" className="flex-1 overflow-y-auto px-2 py-2.5 space-y-4">
-      {grouped.map(({ group, items }) => (
+    <nav aria-label="Main Navigation" className="flex-1 overflow-y-auto px-2 py-2.5 space-y-2.5">
+      {grouped.map(({ group, items }) => {
+        const isGroupExpanded = collapsed || expandedGroups.has(group);
+        return (
         <div key={group} className="space-y-0.5">
-          {!collapsed ? (
-            <div className="px-2 pb-1 text-[11px] font-medium text-ink-muted">
-              {t(`groups.${group}`)}
-            </div>
-          ) : (
+            {!collapsed ? (
+              <button
+            type="button"
+                onClick={() => toggleGroup(group)}
+                aria-expanded={isGroupExpanded}
+                className="flex w-full items-center justify-between gap-1 rounded-md px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors cursor-pointer"
+              >
+                <span className="truncate">{t(`groups.${group}`)}</span>
+                {isGroupExpanded ? (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                )}
+              </button>
+            ) : (
             <div className="mx-2 my-1 h-px bg-border-subtle" />
-          )}
+            )}
 
-          {items.map((item) => {
-            const Icon = MODULE_ICONS[item.id] ?? LayoutDashboard;
-            const active = isRouteActive(item.to);
-            const label = t(item.labelKey, item.defaultLabel);
+            {isGroupExpanded
+              ? items.map((item) => {
+                  const Icon = MODULE_ICONS[item.id] ?? LayoutDashboard;
+                  const active = isRouteActive(item.to);
+                  const label = t(item.labelKey, item.defaultLabel);
 
-            return (
-              <Link
-                key={item.id}
-                to={item.to as '/'}
-                onClick={onSelect}
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.to as '/'}
+                      onClick={onSelect}
                 aria-current={active ? 'page' : undefined}
                 title={collapsed ? `${label} (${item.serviceId})` : undefined}
-                className={cn(
-                  'group flex items-center gap-2 rounded border px-2 py-1.5 text-[12.5px] transition-colors',
-                  collapsed && 'justify-center px-0',
-                  active
-                    ? 'border-border bg-surface text-ink font-medium'
-                    : 'border-transparent text-ink-2 hover:bg-surface-muted hover:text-ink'
-                )}
-              >
-                <Icon
-                  className={cn(
-                    'h-3.5 w-3.5 shrink-0 transition-colors',
-                    active ? 'text-cool' : 'text-ink-muted group-hover:text-ink'
-                  )}
-                />
-                {!collapsed ? (
-                  <>
-                    <span className="flex-1 truncate">{label}</span>
-                    <span
                       className={cn(
-                        'font-mono text-[10px] shrink-0',
-                        active ? 'text-cool' : 'text-ink-muted opacity-75 group-hover:opacity-100'
+                        'group flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12.5px] transition-colors',
+                  collapsed && 'justify-center px-0',
+                        active
+                          ? 'border-accent-border bg-accent-soft text-accent font-semibold'
+                          : 'border-transparent text-ink-2 hover:bg-surface-alt hover:text-ink'
                       )}
                     >
-                      {item.serviceId}
-                    </span>
-                  </>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+                      <Icon
+                        className={cn(
+                    'h-3.5 w-3.5 shrink-0 transition-colors',
+                          active ? 'text-accent' : 'text-ink-muted group-hover:text-ink'
+                        )}
+                      />
+                      {!collapsed ? (
+                        <>
+                    <span className="flex-1 truncate">{label}</span>
+                          <span
+                            className={cn(
+                        'font-mono text-[10px] shrink-0',
+                              active ? 'text-accent' : 'text-ink-muted opacity-75 group-hover:opacity-100'
+                            )}
+                          >
+                            {item.serviceId}
+                          </span>
+                        </>
+                      ) : null}
+                    </Link>
+                  );
+                })
+              : null}
+          </div>
+        );
+      })}
     </nav>
   );
 

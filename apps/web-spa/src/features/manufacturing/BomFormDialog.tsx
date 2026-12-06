@@ -117,7 +117,7 @@ export function BomFormDialog({
           <FormField
             label="Finished Product"
             required
-            className="sm:col-span-2"
+                  className="sm:col-span-2"
             error={bomForm.formState.errors.productItemId?.message}
           >
             {itemOptions.length > 0 ? (
@@ -154,15 +154,15 @@ export function BomFormDialog({
           />
         </FormField>
 
-        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="space-y-2.5 rounded-xl border border-border bg-surface-alt p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-medium text-ink-muted">
               BOM Component Lines
             </h3>
             <Button
-              type="button"
+                      type="button"
               variant="outline"
-              size="xs"
+                      size="xs"
               leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={() =>
                 bomLinesArray.append({ componentItemId: '', quantity: '1.00', uom: 'PCS' })
@@ -177,7 +177,7 @@ export function BomFormDialog({
             return (
               <div
                 key={fieldItem.id}
-                className="grid grid-cols-1 items-end gap-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-12"
+                className="grid grid-cols-1 items-end gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-12"
               >
                 <FormField
                   label={`Component #${idx + 1}`}
@@ -238,7 +238,7 @@ export function BomFormDialog({
                 <FormField
                   label="UOM"
                   required
-                  className="sm:col-span-2"
+            className="sm:col-span-2"
                   error={lineErr?.uom?.message}
                 >
                   <Input
@@ -251,9 +251,9 @@ export function BomFormDialog({
                 <div className="flex justify-end sm:col-span-1">
                   {bomLinesArray.fields.length > 1 ? (
                     <Button
-                      type="button"
+              type="button"
                       variant="ghost"
-                      size="xs"
+              size="xs"
                       className="text-rose-600"
                       onClick={() => bomLinesArray.remove(idx)}
                     >

@@ -59,7 +59,7 @@ export function PartiesTab({
       accessorKey: 'name',
       width: '28%',
       cell: (row) => (
-        <span className="font-medium text-slate-900 dark:text-slate-100">{row.name}</span>
+        <span className="font-medium text-ink">{row.name}</span>
       ),
     },
     {
@@ -81,7 +81,7 @@ export function PartiesTab({
       accessorKey: 'taxId',
       width: '18%',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+        <span className="font-mono text-xs text-ink-2">
           {row.taxId || '—'}
         </span>
       ),
@@ -91,14 +91,14 @@ export function PartiesTab({
       accessorKey: 'isShared',
       width: '12%',
       cell: (row) => (
-        <span className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+        <span className="inline-flex items-center gap-1 text-xs text-ink-2">
           {row.isShared ? (
             <>
               <Globe className="h-3.5 w-3.5 text-brand-600" /> Shared
             </>
           ) : (
             <>
-              <Building2 className="h-3.5 w-3.5 text-slate-400" /> Org
+              <Building2 className="h-3.5 w-3.5 text-ink-muted" /> Org
             </>
           )}
         </span>
@@ -134,7 +134,7 @@ export function PartiesTab({
               </Button>
             </>
           ) : (
-            <span className="text-[11px] text-slate-400">Read only</span>
+            <span className="text-[11px] text-ink-muted">Read only</span>
           )}
         </div>
       ),

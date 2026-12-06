@@ -28,10 +28,10 @@ export function JournalLinesTable({
     <>
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-xs font-bold text-ink">
             {isId ? 'Baris Akun & Nilai Fungsional' : 'Account Lines & Functional Values'}
           </h3>
-          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-mono text-ink-muted">
             {(entry.lines ?? []).length} {isId ? 'baris' : 'lines'} ·{' '}
             {normalizedStatus === 'POSTED'
               ? isId
@@ -71,29 +71,29 @@ export function JournalLinesTable({
                 return (
                   <tr
                     key={line.id ?? `${line.lineNo}-${line.accountId}`}
-                    className="border-b border-border-subtle last:border-b-0 dark:border-slate-800/70"
+                    className="border-b border-border-subtle last:border-b-0"
                   >
-                    <td className="px-3 py-2.5 font-mono text-slate-500">{line.lineNo}</td>
+                    <td className="px-3 py-2.5 font-mono text-ink-muted">{line.lineNo}</td>
                     <td className="px-3 py-2.5">
                       <div className="font-mono font-bold text-brand-700 dark:text-brand-400">
                         {account ? account.code : line.accountId.slice(0, 8)}
                       </div>
                       {account ? (
-                        <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                        <div className="text-[11px] text-ink-2">
                           {account.name}
                         </div>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                    <td className="px-3 py-2.5 text-ink-2">
                       {line.description || '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-money text-slate-800 dark:text-slate-200">
+                    <td className="px-3 py-2.5 text-right font-money text-ink">
                       {formatCurrency(line.debitAmount, entry.currencyCode, locale)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-money text-slate-800 dark:text-slate-200">
+                    <td className="px-3 py-2.5 text-right font-money text-ink">
                       {formatCurrency(line.creditAmount, entry.currencyCode, locale)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-money text-slate-600 dark:text-slate-400">
+                    <td className="px-3 py-2.5 text-right font-money text-ink-muted">
                       {formatCurrency(line.functionalAmount, 'IDR', locale)}
                     </td>
                   </tr>
@@ -104,14 +104,14 @@ export function JournalLinesTable({
               <tr className="border-t border-border bg-brand-50/50 font-semibold dark:bg-brand-950/30">
                 <td
                   colSpan={3}
-                  className="px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200"
+                  className="px-3 py-2.5 text-xs font-bold text-ink-2"
                 >
                   {isId ? 'TOTAL TRANSAKSI & REKONSILIASI' : 'TOTAL & RECONCILIATION'}
                 </td>
-                <td className="px-3 py-2.5 text-right font-money text-slate-900 dark:text-slate-100">
+                <td className="px-3 py-2.5 text-right font-money text-ink">
                   {formatCurrency(entry.totalDebit, entry.currencyCode, locale)}
                 </td>
-                <td className="px-3 py-2.5 text-right font-money text-slate-900 dark:text-slate-100">
+                <td className="px-3 py-2.5 text-right font-money text-ink">
                   {formatCurrency(entry.totalCredit, entry.currencyCode, locale)}
                 </td>
                 <td className="px-3 py-2.5 text-right">
@@ -134,12 +134,12 @@ export function JournalLinesTable({
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-surface-alt/80 dark:bg-slate-800/40 p-4 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border-subtle dark:border-slate-800">
-          <span className="font-bold text-slate-900 dark:text-slate-100">
+      <div className="rounded-xl border border-border bg-surface-alt/80  p-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
+          <span className="font-bold text-ink">
             {isId ? 'Kepatuhan Tri-Currency (ADR-014)' : 'Tri-Currency Compliance (ADR-014)'}
           </span>
-          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="font-mono text-[11px] text-ink-muted">
             {entry.currencyCode} @ {formatRate(entry.exchangeRate, locale)}
           </span>
         </div>
@@ -148,7 +148,7 @@ export function JournalLinesTable({
             <dt className="text-xs font-medium text-ink-muted">
               {isId ? '1. Mata uang transaksi' : '1. Transaction currency'}
             </dt>
-            <dd className="mt-1 font-money font-bold text-slate-900 dark:text-slate-100">
+            <dd className="mt-1 font-money font-bold text-ink">
               {formatCurrency(entry.totalDebit, entry.currencyCode, locale)}
             </dd>
           </div>
@@ -156,7 +156,7 @@ export function JournalLinesTable({
             <dt className="text-xs font-medium text-ink-muted">
               {isId ? '2. Fungsional entitas' : '2. Functional currency'}
             </dt>
-            <dd className="mt-1 font-money font-bold text-slate-900 dark:text-slate-100">
+            <dd className="mt-1 font-money font-bold text-ink">
               {formatCurrency(functionalTotal, ledgerInfo?.currencyCode || 'IDR', locale)}
             </dd>
           </div>
@@ -164,7 +164,7 @@ export function JournalLinesTable({
             <dt className="text-xs font-medium text-ink-muted">
               {isId ? '3. Audit konkurensi' : '3. Concurrency & audit'}
             </dt>
-            <dd className="mt-1 font-mono font-bold text-slate-900 dark:text-slate-100">
+            <dd className="mt-1 font-mono font-bold text-ink">
               If-Match v{entry.rowVersion}
             </dd>
           </div>

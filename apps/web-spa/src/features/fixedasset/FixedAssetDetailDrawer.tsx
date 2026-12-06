@@ -69,21 +69,21 @@ export function FixedAssetDetailDrawer({
     >
       {asset ? (
         <div className="space-y-5 text-xs">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border p-4">
             <div>
-              <p className="text-slate-500">Acquisition Date</p>
+              <p className="text-ink-muted">Acquisition Date</p>
               <p className="font-mono font-semibold">{formatDate(asset.acquisitionDate, locale)}</p>
             </div>
             <div>
-              <p className="text-slate-500">Depreciation Method</p>
+              <p className="text-ink-muted">Depreciation Method</p>
               <p className="font-semibold">{asset.depreciationMethod} ({asset.usefulLifeMonths} mo)</p>
             </div>
             <div>
-              <p className="text-slate-500">Acquisition Cost</p>
+              <p className="text-ink-muted">Acquisition Cost</p>
               <p className="font-mono tabular-nums font-semibold">{formatCurrency(asset.acquisitionCost, currency, locale)}</p>
             </div>
             <div>
-              <p className="text-slate-500">Net Book Value</p>
+              <p className="text-ink-muted">Net Book Value</p>
               <p className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
                 {formatCurrency(asset.netBookValue, currency, locale)}
               </p>
@@ -93,14 +93,14 @@ export function FixedAssetDetailDrawer({
           <div>
             <h3 className="mb-2 text-xs font-medium text-ink-muted">Depreciation Schedule</h3>
             {(depQ.data ?? []).length === 0 ? (
-              <p className="text-slate-500">No depreciation entries posted yet.</p>
+              <p className="text-ink-muted">No depreciation entries posted yet.</p>
             ) : (
               <div className="space-y-1.5">
                 {(depQ.data ?? []).map((d) => (
-                  <div key={d.id} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2">
+                  <div key={d.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                     <span className="font-mono">{formatDate(d.runDate, locale)}</span>
                     <span className="font-mono tabular-nums">{formatCurrency(d.depreciationAmount, currency, locale)}</span>
-                    <span className="font-mono tabular-nums text-slate-500">NBV: {formatCurrency(d.nbvAfter, currency, locale)}</span>
+                    <span className="font-mono tabular-nums text-ink-muted">NBV: {formatCurrency(d.nbvAfter, currency, locale)}</span>
                   </div>
                 ))}
               </div>
@@ -110,11 +110,11 @@ export function FixedAssetDetailDrawer({
           <div>
             <h3 className="mb-2 text-xs font-medium text-ink-muted">Transactions</h3>
             {(txnQ.data ?? []).length === 0 ? (
-              <p className="text-slate-500">No asset transactions recorded.</p>
+              <p className="text-ink-muted">No asset transactions recorded.</p>
             ) : (
               <div className="space-y-1.5">
                 {(txnQ.data ?? []).map((t) => (
-                  <div key={t.id} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2">
+                  <div key={t.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                     <span className="font-semibold">{t.transactionType}</span>
                     <span className="font-mono">{formatDate(t.transactionDate, locale)}</span>
                     <span className="font-mono tabular-nums">{formatCurrency(t.amount, currency, locale)}</span>

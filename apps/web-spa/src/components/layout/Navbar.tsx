@@ -51,22 +51,22 @@ export function Navbar() {
   const homeRoute = getDefaultLandingRoute(user).to;
 
   return (
-    <header className="sticky top-0 z-30 h-12 border-b border-border bg-chrome">
+    <header className="sticky top-0 z-30 h-12 border-b border-border bg-chrome shadow-[var(--shadow-shell)]">
       <div className="flex h-full items-center justify-between gap-2 px-2.5 sm:px-4">
         {/* Left: Mobile Menu + Brand + Portal Switcher */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <button
-            type="button"
+                type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label={t('app.openMenu')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded text-ink-2 hover:bg-surface-muted md:hidden cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-muted md:hidden cursor-pointer transition-colors"
           >
             <Menu className="h-4.5 w-4.5" />
           </button>
 
           <Link to={homeRoute as '/'} className="flex items-center gap-2 shrink-0 whitespace-nowrap">
             <BrandLogo size="sm" />
-            <span className="hidden sm:inline whitespace-nowrap text-[13px] font-semibold tracking-tight text-ink">
+            <span className="hidden sm:inline whitespace-nowrap text-[13.5px] font-semibold tracking-tight text-ink">
               {t('app.title')}
             </span>
           </Link>
@@ -79,19 +79,19 @@ export function Navbar() {
         </div>
 
         {/* Right Control-Plane Utilities */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          {/* Command Palette Trigger */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Command Palette Trigger (SAP Fiori Shell Search Pill) */}
           <button
-            type="button"
+                type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={t('app.searchTrigger')}
-            className="inline-flex h-8 shrink-0 items-center gap-2 rounded border border-border bg-surface px-2.5 text-xs text-ink-muted hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
+            className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border bg-surface-muted px-3 text-xs text-ink-muted hover:border-accent-border hover:bg-surface hover:text-ink cursor-pointer transition-colors"
           >
-            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
             <span className="hidden 2xl:inline max-w-44 truncate">
               {t('app.searchTrigger')}
             </span>
-            <kbd className="hidden md:inline-flex rounded border border-border bg-surface-alt px-1.5 py-0.5 text-[10px] font-mono text-ink-muted whitespace-nowrap">
+            <kbd className="hidden md:inline-flex rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-mono text-ink-muted whitespace-nowrap">
               ⌘K
             </kbd>
           </button>
@@ -100,16 +100,16 @@ export function Navbar() {
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
-                type="button"
+            type="button"
                 aria-label={t('app.orgSwitch')}
-                className="inline-flex h-8 max-w-36 lg:max-w-52 items-center gap-1.5 rounded border border-border bg-surface px-2 sm:px-2.5 text-xs font-medium text-ink hover:border-border-strong hover:bg-surface-alt cursor-pointer transition-colors shrink-0"
+                className="inline-flex h-8 max-w-40 lg:max-w-60 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 sm:px-2.5 text-xs font-medium text-ink hover:border-accent-border hover:bg-surface-alt cursor-pointer transition-colors shrink-0"
               >
-                <Building2 className="h-3.5 w-3.5 text-ink-muted shrink-0" aria-hidden="true" />
+                <Building2 className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
                 <span className="whitespace-nowrap font-mono font-medium text-ink">
                   {activeOrg?.code ?? 'ORG'}
                 </span>
                 {activeOrg?.name ? (
-                  <span className="hidden lg:inline max-w-32 2xl:max-w-44 truncate text-ink-muted">
+                  <span className="hidden lg:inline max-w-40 2xl:max-w-52 truncate text-ink-muted">
                     {activeOrg.name}
                   </span>
                 ) : null}
@@ -145,7 +145,7 @@ export function Navbar() {
                             : 'hover:bg-surface-alt focus:bg-surface-alt'
                         )}
                       >
-                        <div className="min-w-0">
+                  <div className="min-w-0">
                           <div className="flex items-center gap-1.5 font-medium text-ink">
                             <span className="font-mono text-[11px] text-cool">{org.code}</span>
                             <span className="truncate">{org.name}</span>
@@ -179,8 +179,8 @@ export function Navbar() {
               )}
               aria-hidden="true"
             />
-            <span className="hidden lg:inline whitespace-nowrap font-mono text-[11px] text-ink-muted">BC-GW</span>
-            <span className="hidden xl:inline whitespace-nowrap text-ink-2">
+            <span className="hidden xl:inline whitespace-nowrap font-mono text-[11px] text-ink-muted">BC-GW</span>
+            <span className="hidden 2xl:inline whitespace-nowrap text-ink-2">
               {isOffline
                 ? t('app.demoShort')
                 : isRealtimeConnected
@@ -193,7 +193,7 @@ export function Navbar() {
 
           {/* Language Toggle ID/EN */}
           <button
-            type="button"
+                type="button"
             onClick={() => setLocale(locale === 'id' ? 'en' : 'id')}
             aria-label={t('app.switchLanguage')}
             className="inline-flex h-8 items-center justify-center rounded border border-border bg-surface px-2 text-xs font-medium text-ink-2 hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
@@ -203,11 +203,11 @@ export function Navbar() {
 
           {/* Theme Toggle Light/Dark */}
           <button
-            type="button"
+                type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t('app.lightMode') : t('app.darkMode')}
             title={theme === 'dark' ? t('app.lightMode') : t('app.darkMode')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded border border-transparent text-ink-2 hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-ink-2 hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4 text-warn" />
@@ -223,11 +223,11 @@ export function Navbar() {
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
-                type="button"
+            type="button"
                 aria-label={t('app.profile')}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-border bg-surface pl-1 pr-1 sm:pr-2 text-xs hover:border-border-strong hover:bg-surface-alt cursor-pointer transition-colors"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface pl-1 pr-1.5 sm:pr-2.5 text-xs hover:border-accent-border hover:bg-surface-alt cursor-pointer transition-colors"
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] bg-accent text-accent-ink text-[11px] font-semibold">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink text-[11px] font-semibold">
                   {userInitials}
                 </span>
                 <span className="hidden xl:inline max-w-28 truncate font-medium text-ink">
@@ -241,13 +241,13 @@ export function Navbar() {
               <DropdownMenu.Content
                 align="end"
                 sideOffset={6}
-                className="z-50 w-80 overflow-hidden rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
+                className="z-50 w-80 overflow-hidden rounded-xl border border-border bg-surface text-ink shadow-[var(--shadow-popover)]"
               >
                 <div className="flex items-center gap-3 p-3.5 border-b border-border">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-accent text-accent-ink text-xs font-semibold">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink text-xs font-semibold">
                     {userInitials}
                   </span>
-                  <div className="min-w-0">
+                        <div className="min-w-0">
                     <p className="text-sm font-semibold truncate text-ink">
                       {user?.fullName || user?.username}
                     </p>

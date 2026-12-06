@@ -178,7 +178,7 @@ export function VirtualizedTable<T>({
   return (
     <div
       className={cn(
-        'relative w-full rounded-md border border-border bg-surface overflow-hidden',
+        'relative w-full rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden',
         className
       )}
     >
@@ -202,13 +202,17 @@ export function VirtualizedTable<T>({
                 />
               </div>
             ) : null}
-            {toolbar.filters}
+            {toolbar.filters ? (
+              <div className="flex flex-wrap items-center gap-2 [&>button[role=combobox]]:w-full [&>button[role=combobox]]:sm:w-48">
+                {toolbar.filters}
+              </div>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {toolbar.onExportCsv ? (
               <Button
-                variant="outline"
+                    variant="outline"
                 size="sm"
                 leftIcon={<Download className="h-3.5 w-3.5" />}
                 onClick={toolbar.onExportCsv}
@@ -283,7 +287,7 @@ export function VirtualizedTable<T>({
         >
           {/* Sticky Table Header */}
           <div
-            role="row"
+                    role="row"
             className="flex bg-surface-alt border-b border-border text-xs font-medium text-ink-muted py-2 px-3.5"
           >
             {columns.map((col, index) => {
@@ -315,7 +319,7 @@ export function VirtualizedTable<T>({
                       onClick={() => handleSortClick(col)}
                       className="inline-flex items-center gap-1 hover:text-ink cursor-pointer transition-colors"
                     >
-                      <span className="truncate">{col.header}</span>
+                    <span className="truncate">{col.header}</span>
                       {isSorted ? (
                         sort?.direction === 'asc' ? (
                           <ArrowUp className="h-3.5 w-3.5 text-cool shrink-0" />
@@ -327,7 +331,7 @@ export function VirtualizedTable<T>({
                       )}
                     </button>
                   ) : (
-                    <span className="truncate">{col.header}</span>
+                      <span className="truncate">{col.header}</span>
                   )}
                 </div>
               );
@@ -359,7 +363,7 @@ export function VirtualizedTable<T>({
                 return (
                   <div
                     key={rowKey}
-                    role="row"
+            role="row"
                     aria-rowindex={virtualRow.index + 1}
                     aria-selected={isSelected || undefined}
                     onClick={() => {
@@ -429,7 +433,7 @@ export function VirtualizedTable<T>({
                     })}
                   </span>
                   <Button
-                    variant="outline"
+                variant="outline"
                     size="xs"
                     disabled={isFirstPage}
                     onClick={() => pagination.onPageChange(pagination.page - 1)}
@@ -438,7 +442,7 @@ export function VirtualizedTable<T>({
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </Button>
                   <Button
-                    variant="outline"
+                variant="outline"
                     size="xs"
                     disabled={isLastPage}
                     onClick={() => pagination.onPageChange(pagination.page + 1)}

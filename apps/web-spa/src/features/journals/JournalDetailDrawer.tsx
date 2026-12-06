@@ -212,8 +212,8 @@ export function JournalDetailDrawer({
               {normalizedStatus === 'DRAFT' && canUpdate ? (
                 <>
                   <Button
-                    variant="outline"
-                    size="sm"
+                  variant="outline"
+                  size="sm"
                     disabled={isAnyMutating}
                     leftIcon={<Edit3 className="h-3.5 w-3.5" />}
                     onClick={() => {
@@ -224,8 +224,8 @@ export function JournalDetailDrawer({
                     {isId ? 'Ubah Draf' : 'Edit Draft'}
                   </Button>
                   <Button
-                    variant="danger-soft"
-                    size="sm"
+                  variant="danger-soft"
+                  size="sm"
                     disabled={isAnyMutating}
                     leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                     onClick={() => setConfirmDeleteOpen((prev) => !prev)}
@@ -238,7 +238,7 @@ export function JournalDetailDrawer({
               {normalizedStatus === 'DRAFT' && canApprove ? (
                 <Button
                   variant="success"
-                  size="sm"
+                    size="sm"
                   isLoading={postMutation.isPending}
                   disabled={isAnyMutating}
                   leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
@@ -250,8 +250,8 @@ export function JournalDetailDrawer({
 
               {normalizedStatus === 'POSTED' ? (
                 <Button
-                  variant="outline"
-                  size="sm"
+                    variant="outline"
+                    size="sm"
                   disabled={isAnyMutating}
                   leftIcon={<Printer className="h-3.5 w-3.5" />}
                   onClick={() => window.print()}
@@ -262,8 +262,8 @@ export function JournalDetailDrawer({
 
               {normalizedStatus === 'POSTED' && canApprove ? (
                 <Button
-                  variant="danger-soft"
-                  size="sm"
+                    variant="danger-soft"
+                    size="sm"
                   disabled={isAnyMutating}
                   leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
                   onClick={() => setReversePromptOpen((prev) => !prev)}
@@ -313,12 +313,12 @@ export function JournalDetailDrawer({
             onCancelReverse={() => setReversePromptOpen(false)}
           />
 
-          <dl className="grid grid-cols-2 gap-3.5 rounded-xl border border-border bg-surface-alt/80 p-4 text-xs sm:grid-cols-3 dark:bg-slate-800/40">
+          <dl className="grid grid-cols-2 gap-3.5 rounded-xl border border-border bg-surface-alt/80 p-4 text-xs sm:grid-cols-3">
             <div>
               <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Periode Fiskal' : 'Fiscal Period'}
               </dt>
-              <dd className="mt-1 font-mono font-semibold text-slate-900 dark:text-slate-100">
+              <dd className="mt-1 font-mono font-semibold text-ink">
                 {periodInfo ? `#${periodInfo.periodNo} · ${periodInfo.status}` : entry.fiscalPeriodId}
               </dd>
             </div>
@@ -326,7 +326,7 @@ export function JournalDetailDrawer({
               <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Tgl Posting' : 'Posting Date'}
               </dt>
-              <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
+              <dd className="mt-1 font-semibold text-ink">
                 {formatDate(entry.postingDate, locale)}
               </dd>
             </div>
@@ -334,7 +334,7 @@ export function JournalDetailDrawer({
               <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Sumber Jurnal' : 'Source'}
               </dt>
-              <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
+              <dd className="mt-1 font-semibold text-ink">
                 {entry.journalSource}
               </dd>
             </div>
@@ -342,7 +342,7 @@ export function JournalDetailDrawer({
               <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Buku Besar' : 'Ledger'}
               </dt>
-              <dd className="mt-1 font-mono font-semibold text-slate-900 dark:text-slate-100">
+              <dd className="mt-1 font-mono font-semibold text-ink">
                 {ledgerInfo ? `${ledgerInfo.code} (${ledgerInfo.ledgerType})` : entry.ledgerId}
               </dd>
             </div>
@@ -350,7 +350,7 @@ export function JournalDetailDrawer({
               <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Mata Uang & Kurs' : 'Currency & Rate'}
               </dt>
-              <dd className="mt-1 font-money font-semibold text-slate-900 dark:text-slate-100">
+              <dd className="mt-1 font-money font-semibold text-ink">
                 {entry.currencyCode} @ {formatRate(entry.exchangeRate, locale)}
               </dd>
             </div>
@@ -358,7 +358,7 @@ export function JournalDetailDrawer({
               <dt className="text-xs font-medium text-ink-muted">
                 {isId ? 'Versi & Status' : 'Version & Status'}
               </dt>
-              <dd className="mt-1 flex items-center gap-2 font-mono font-semibold text-slate-800 dark:text-slate-200">
+              <dd className="mt-1 flex items-center gap-2 font-mono font-semibold text-ink">
                 <span>v{entry.rowVersion}</span>
                 <span>·</span>
                 <span>{normalizedStatus || entry.status}</span>
@@ -370,7 +370,7 @@ export function JournalDetailDrawer({
             <p className="text-xs font-medium text-ink-muted">
               {isId ? 'Memo & Referensi Dokumen Sumber' : 'Memo & Source Document Ref'}
             </p>
-            <p className="mt-1 text-slate-800 dark:text-slate-200 font-medium">
+            <p className="mt-1 text-ink font-medium">
               {entry.sourceDocumentRef || (isId ? 'Tidak ada memo dokumen sumber.' : 'No source document memo.')}
             </p>
           </div>

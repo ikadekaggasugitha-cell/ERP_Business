@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Calculator, CheckCircle2, FileSpreadsheet, Plus, Send } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -146,21 +147,20 @@ function PayrollWorkspaceInner({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {txt.title}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{txt.subtitle}</p>
-        </div>
-
-        {canWrite && (
-          <Button onClick={() => setCreateOpen(true)}>
+      <PageHeader
+        breadcrumbs={[{ label: 'HCM' }, { label: 'HCM-PY' }]}
+        title={txt.title}
+        moduleCode="HCM-PY"
+        subtitle={txt.subtitle}
+        actions={
+          canWrite ? (
+            <Button onClick={() => setCreateOpen(true)}>
             <Plus className="mr-1.5 h-4 w-4" />
-            {txt.newRun}
-          </Button>
-        )}
-      </div>
+              {txt.newRun}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {!canWrite && !canApprove && (
         <div

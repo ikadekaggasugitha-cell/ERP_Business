@@ -34,8 +34,8 @@ export function ItemFormDialog({
     defaultValues: {
       code: '',
       name: '',
-      itemType: 'stock',
-      baseUom: 'PCS',
+        itemType: 'stock',
+        baseUom: 'PCS',
     },
   });
 
@@ -52,8 +52,8 @@ export function ItemFormDialog({
       itemForm.reset({
         code: '',
         name: '',
-        itemType: 'stock',
-        baseUom: 'PCS',
+      itemType: 'stock',
+      baseUom: 'PCS',
       });
     }
   }, [open, editingItem, itemForm]);
@@ -233,7 +233,7 @@ export function DeleteItemDialog({ item, onClose, onDeleted }: DeleteItemDialogP
         </>
       }
     >
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-ink-2">
         Concurrency check: <code className="font-mono text-xs">v{item?.rowVersion}</code>.
       </p>
     </AppDialog>

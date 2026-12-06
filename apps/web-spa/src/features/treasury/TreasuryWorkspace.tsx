@@ -10,11 +10,13 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { Decimal } from '../../lib/decimal';
+import { formatShortRef } from '../../lib/format';
 import { indexById } from '@/lib/feature-utils';
 import { formatCurrency } from '../../lib/utils';
 import { useAuthStore } from '../../store/auth-store';
@@ -201,7 +203,9 @@ export function TreasuryWorkspace() {
             <span className="font-mono font-semibold text-ink">{acc.code}</span> {acc.name}
           </span>
         ) : (
-          <span className="font-mono text-xs text-ink-muted">{row.glAccountId}</span>
+          <span title={row.glAccountId} className="font-mono text-xs text-ink-muted">
+            {formatShortRef(row.glAccountId)}
+          </span>
         );
       },
     },
@@ -216,58 +220,41 @@ export function TreasuryWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
-              {t('nav.treasury')}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-2">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  bankAccountsQuery.isError || paymentsQuery.isError || statementLinesQuery.isError
-                    ? 'bg-rose-500'
-                    : bankAccountsQuery.isFetching || paymentsQuery.isFetching
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                }`}
-              />
-              FI-BL
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-ink-muted">
-            Corporate bank accounts, cash disbursements & receipts, statement import, and auto-reconciliation.
-          </p>
-        </div>
-
-        {canWrite && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: t('nav.treasury') }]}
+        title={t('nav.treasury')}
+        moduleCode="FI-BL"
+        subtitle="Corporate bank accounts, cash disbursements & receipts, statement import, and auto-reconciliation."
+        actions={
+          canWrite ? (
+            <>
+              <Button
               variant="outline"
               leftIcon={<Building2 className="h-4 w-4" />}
-              onClick={() => setBankDialogOpen(true)}
-            >
-              Add Bank Account
-            </Button>
-            <Button
+                onClick={() => setBankDialogOpen(true)}
+              >
+                Add Bank Account
+              </Button>
+              <Button
               variant="outline"
               leftIcon={<ReceiptText className="h-4 w-4" />}
-              onClick={() => setStatementDialogOpen(true)}
-            >
-              Add Statement Lines
-            </Button>
-            <Button
+                onClick={() => setStatementDialogOpen(true)}
+              >
+                Add Statement Lines
+              </Button>
+              <Button
               leftIcon={<Plus className="h-4 w-4" />}
-              onClick={() => {
-                setEditingPayment(null);
-                setPaymentDialogOpen(true);
-              }}
-            >
-              New Payment
-            </Button>
-          </div>
-        )}
-      </div>
+                onClick={() => {
+                  setEditingPayment(null);
+                  setPaymentDialogOpen(true);
+                }}
+              >
+                New Payment
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

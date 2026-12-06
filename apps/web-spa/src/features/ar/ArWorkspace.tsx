@@ -4,12 +4,14 @@ import { BadgeCheck, Clock, FileSpreadsheet, Plus, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '@/components/data-table/VirtualizedTable';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { Select } from '@/components/ui/Select';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Decimal, formatCurrency, formatDate } from '@/lib/decimal';
 import { exportToCsv } from '@/lib/export';
+import { formatShortRef, shortenEmbeddedUuids } from '@/lib/format';
 import { indexById } from '@/lib/feature-utils';
 import { useAuthStore } from '@/store/auth-store';
 import { useUiStore } from '@/store/ui-store';
@@ -125,13 +127,15 @@ export function ArWorkspace() {
     {
       header: 'Invoice No',
       accessorKey: 'invoiceNo',
-      width: '160px',
+      width: '175px',
       cell: (row) => (
-        <span className="font-mono text-xs font-semibold text-ink">{row.invoiceNo}</span>
+        <span title={row.invoiceNo} className="font-mono text-xs font-semibold text-ink">
+          {shortenEmbeddedUuids(row.invoiceNo)}
+        </span>
       ),
     },
     {
-      header: 'Customer',
+          header: 'Customer',
       width: '230px',
       cell: (row) => {
         const party = partyById.get(row.customerId);
@@ -141,7 +145,9 @@ export function ArWorkspace() {
             <p className="truncate font-mono text-[11px] text-ink-muted">{party.code}</p>
           </div>
         ) : (
-          <span className="font-mono text-xs text-ink-muted">{row.customerId.slice(0, 13)}…</span>
+          <span title={row.customerId} className="font-mono text-xs text-ink-muted">
+            {formatShortRef(row.customerId)}
+          </span>
         );
       },
     },
@@ -198,7 +204,7 @@ export function ArWorkspace() {
       [
         { header: 'Invoice No', accessor: (r) => r.invoiceNo },
         {
-          header: 'Customer',
+      header: 'Customer',
           accessor: (r) => partyById.get(r.customerId)?.name ?? r.customerId,
         },
         { header: 'Customer ID', accessor: (r) => r.customerId },
@@ -216,36 +222,19 @@ export function ArWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
-              {t('nav.ar')}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-2">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  listQuery.isError
-                    ? 'bg-rose-500'
-                    : listQuery.isFetching
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                }`}
-              />
-              FI-AR
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-ink-muted">
-            Customer invoicing, receivable collections, and payment settlement.
-          </p>
-        </div>
-
-        {canWrite && (
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: t('nav.ar') }]}
+        title={t('nav.ar')}
+        moduleCode="FI-AR"
+        subtitle="Customer invoicing, receivable collections, and payment settlement."
+        actions={
+          canWrite ? (
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setFormOpen(true)}>
-            Issue Customer Invoice
-          </Button>
-        )}
-      </div>
+              Issue Customer Invoice
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

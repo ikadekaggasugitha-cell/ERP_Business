@@ -1,4 +1,4 @@
-/* Hallmark · app screen · genre: modern-minimal · theme: Console (deal 1/3, seed indonesian-multi-currency-enterprise-financial-c7ae·93323e1e·2026-12-04·r0) · console: carbon · shape: app screen · posture: restrained · redesign: full · v2.0.0 */
+/* Hallmark · app screen · genre: enterprise-fiori · theme: SAP Fiori Horizon (by request) (deal 1/3, seed indonesian-multi-currency-enterprise-financial-c7ae·93323e1e·2026-12-07·r1) · console: horizon · shape: app screen · posture: clean · redesign: full · v2.1.0 */
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: none, calibrated 6-role desaturated status tokens, solid action button contrast, and inverted dark toast pop-ups */
 /* Hallmark · dismissed 74 · pre-existing feature modules reference Tailwind slate-* utility tokens mapped in @theme to cool architectural OKLCH tokens · remapped in tokens.css without modifying unrelated feature files */
 /* Hallmark · dismissed 70 · ReservationDialogs uses a form field label "Reserved Quantity" and SalesDialogs triggers toast after a live confirmSalesOrder mutation · verified both call real API mutations */
@@ -85,7 +85,8 @@
   --color-toast-ink: var(--erp-toast-ink);
   --color-toast-muted: var(--erp-toast-muted);
 
-  --shadow-card: none;
+  --shadow-card: var(--erp-shadow-card);
+  --shadow-shell: var(--erp-shadow-shell);
   --shadow-popover: var(--erp-shadow-popover);
   --shadow-drawer: var(--erp-shadow-drawer);
   --shadow-dialog: var(--erp-shadow-dialog);

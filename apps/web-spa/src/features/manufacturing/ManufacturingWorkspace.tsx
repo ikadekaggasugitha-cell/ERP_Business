@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
   ClipboardList,
-  Factory,
   Layers,
   Play,
   Plus,
   RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -111,59 +111,51 @@ function ManufacturingContent() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600/10 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
-            <Factory className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                Production Planning &amp; Manufacturing
-              </h1>
-              {!canWrite ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <PageHeader
+        breadcrumbs={[{ label: 'MM / PP' }, { label: 'Production Planning' }]}
+        title="Production Planning & Manufacturing"
+        moduleCode="PP"
+        badges={
+          !canWrite ? (
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-2">
                   <ShieldAlert className="h-3 w-3" /> Read-only
-                </span>
-              ) : null}
-            </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Multi-level bills of materials, production work order release, and output completion.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
+            </span>
+          ) : undefined
+        }
+        subtitle="Multi-level bills of materials, production work order release, and output completion."
+        actions={
+          <>
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={invalidateManufacturing}
-          >
-            Refresh
-          </Button>
-          {canWrite ? (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
+              onClick={invalidateManufacturing}
+            >
+              Refresh
+            </Button>
+            {canWrite ? (
+              <>
+                <Button
+            variant="outline"
+            size="sm"
                 leftIcon={<Layers className="h-3.5 w-3.5" />}
-                onClick={() => setBomDialogOpen(true)}
-              >
-                New BOM
-              </Button>
-              <Button
+                  onClick={() => setBomDialogOpen(true)}
+                >
+                  New BOM
+                </Button>
+                <Button
                 variant="primary"
-                size="sm"
+            size="sm"
                 leftIcon={<Plus className="h-4 w-4" />}
-                onClick={openCreateWo}
-              >
-                New Work Order
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </header>
+                  onClick={openCreateWo}
+                >
+                  New Work Order
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard

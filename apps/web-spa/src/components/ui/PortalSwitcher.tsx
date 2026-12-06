@@ -69,8 +69,9 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
       role="tablist"
       aria-label={t('app.portalSwitch')}
       className={cn(
-        'inline-flex items-center gap-0.5 rounded bg-surface-muted p-0.5 border border-border shrink-0',
-        compact && 'w-full',
+        compact
+          ? 'inline-flex w-full items-center gap-0.5 rounded-lg bg-surface-muted p-0.5 border border-border shrink-0'
+          : 'inline-flex h-12 items-stretch gap-1 shrink-0',
         className
       )}
     >
@@ -86,14 +87,23 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
             onClick={() => handleSelect(item.id)}
             title={t(item.labelKey)}
             className={cn(
-              'inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[3px] px-2.5 text-xs font-medium transition-colors cursor-pointer',
-              compact && 'flex-1 px-1.5 text-[11px]',
-              active
-                ? 'bg-surface text-ink border border-border'
-                : 'border border-transparent text-ink-muted hover:text-ink'
+              'inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 text-xs transition-colors cursor-pointer',
+              compact
+                ? cn(
+                    'flex-1 h-7 rounded-md px-1.5 text-[11px] font-medium border',
+                    active
+                      ? 'bg-accent-soft text-accent border-accent-border font-semibold'
+                      : 'border-transparent text-ink-muted hover:text-ink'
+                  )
+                : cn(
+                    'px-2.5 border-b-2 text-[12.5px]',
+                    active
+                      ? 'border-accent text-accent font-semibold'
+                      : 'border-transparent text-ink-2 hover:text-ink hover:border-border-strong font-medium'
+                  )
             )}
           >
-            {!compact ? <Icon className={cn('h-3.5 w-3.5 shrink-0', active && 'text-cool')} /> : null}
+            {!compact ? <Icon className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-accent' : 'text-ink-muted')} /> : null}
             <span>{t(item.shortKey)}</span>
           </button>
         );

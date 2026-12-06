@@ -106,7 +106,7 @@ export function RequisitionsTab({
       header: 'Workflow Ref',
       accessorKey: 'workflowRef',
       width: '25%',
-      cell: (row) => <span className="text-xs text-slate-600">{row.workflowRef || '—'}</span>,
+      cell: (row) => <span className="text-xs text-ink-muted">{row.workflowRef || '—'}</span>,
     },
     {
       header: 'Status',
@@ -152,7 +152,7 @@ export function RequisitionsTab({
               Approve
             </Button>
           ) : (
-            <span className="text-[11px] text-slate-400">{row.status}</span>
+            <span className="text-[11px] text-ink-muted">{row.status}</span>
           )}
         </div>
       ),

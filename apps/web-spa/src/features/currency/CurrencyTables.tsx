@@ -265,7 +265,7 @@ export function ExchangeRatesTab({
           rateTypes.map((rt) => (
             <span
               key={rt.id}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-2"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-2"
             >
               <span className="font-mono font-bold text-ink">{rt.code}</span>
               <span className="text-ink-muted">{rt.name}</span>

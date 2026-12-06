@@ -89,7 +89,7 @@ export function ReservationsTab({
       accessorKey: 'salesOrderRef',
       width: '18%',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+        <span className="font-mono text-xs text-ink-2">
           {row.salesOrderRef || '—'}
         </span>
       ),
@@ -137,7 +137,7 @@ export function ReservationsTab({
               </Button>
             </>
           ) : (
-            <span className="text-[11px] text-slate-400">Closed</span>
+            <span className="text-[11px] text-ink-muted">Closed</span>
           )}
         </div>
       ),

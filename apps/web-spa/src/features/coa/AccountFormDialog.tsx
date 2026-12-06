@@ -193,7 +193,7 @@ export function AccountFormDialog({
       chartOfAccountsId: '',
       code: '',
       name: '',
-      accountType: 'Asset',
+        accountType: 'Asset',
       accountClass: '',
       parentId: '',
       isControl: false,
@@ -228,7 +228,7 @@ export function AccountFormDialog({
         chartOfAccountsId: defaultChartId,
         code: '',
         name: '',
-        accountType: 'Asset',
+      accountType: 'Asset',
         accountClass: '',
         parentId: '',
         isControl: false,
@@ -427,8 +427,8 @@ export function AccountFormDialog({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/60">
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface-alt p-3 sm:grid-cols-3">
+          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-ink-2">
             <span>{isId ? 'Izinkan Posting' : 'Allow Posting'}</span>
             <Controller
               control={accountForm.control}
@@ -438,7 +438,7 @@ export function AccountFormDialog({
               )}
             />
           </label>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-ink-2">
             <span>{isId ? 'Akun Kontrol' : 'Control Account'}</span>
             <Controller
               control={accountForm.control}
@@ -448,7 +448,7 @@ export function AccountFormDialog({
               )}
             />
           </label>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-ink-2">
             <span>{isId ? 'Akun Moneter' : 'Monetary Account'}</span>
             <Controller
               control={accountForm.control}

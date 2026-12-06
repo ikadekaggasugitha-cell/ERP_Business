@@ -24,7 +24,7 @@ export interface TrialBalanceTabProps {
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
-  onExportCsv: () => void;
+  onExportCsv?: () => void;
   baseCurrency: string;
   locale: 'id' | 'en';
   isId: boolean;
@@ -62,7 +62,7 @@ export function TrialBalanceTab({
         cell: (r) => (
           <div>
             <span className="font-medium">{r.accountName}</span>
-            <p className="text-[11px] text-slate-500">{r.accountType}</p>
+            <p className="text-[11px] text-ink-muted">{r.accountType}</p>
           </div>
         ),
       },
@@ -115,7 +115,7 @@ export function TrialBalanceTab({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-56">
             <Select

@@ -101,7 +101,7 @@ export function StockMovementsTab({
       accessorKey: 'sourceDocumentRef',
       width: '16%',
       cell: (row) => (
-        <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+        <span className="font-mono text-xs text-ink-2">
           {row.sourceDocumentRef || '—'}
         </span>
       ),

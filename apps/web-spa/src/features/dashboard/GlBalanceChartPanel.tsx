@@ -78,7 +78,7 @@ export function GlBalanceChartPanel({
   isId,
 }: GlBalanceChartPanelProps) {
   return (
-    <article className="rounded-md border border-border bg-surface overflow-hidden">
+    <article className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-alt px-4 py-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">

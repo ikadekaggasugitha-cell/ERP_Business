@@ -2,8 +2,8 @@ import * as React from 'react';
 import { CheckCircle2, Layers, Plus, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -137,24 +137,23 @@ export function ConsolidationWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'CO' }, { label: 'Group Reporting (FIN-CS)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Group Reporting & Consolidation
-          </h1>
-        </div>
-        {canWrite ? (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'CO' }, { label: 'Group Reporting (FIN-CS)' }]}
+        title="Group Reporting & Consolidation"
+        moduleCode="FIN-CS"
+        actions={
+          canWrite ? (
+            <>
             <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateGroupOpen(true)}>
-              New Group
-            </Button>
+                New Group
+              </Button>
             <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateRunOpen(true)}>
-              New Run
-            </Button>
-          </div>
-        ) : null}
-      </div>
+                New Run
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {isSubEntityAdmin ? (
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
@@ -195,10 +194,10 @@ export function ConsolidationWorkspace() {
         <div className="space-y-3 text-xs">
           <h3 className="font-medium text-ink-muted">Group Members & Ownership</h3>
           {(membersQ.data ?? []).length === 0 ? (
-            <p className="text-slate-500">No subsidiary members assigned yet.</p>
+            <p className="text-ink-muted">No subsidiary members assigned yet.</p>
           ) : (
             (membersQ.data ?? []).map((m) => (
-              <div key={m.id} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2">
+              <div key={m.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                 <span className="font-mono">{m.companyRef}</span>
                 <span className="font-semibold">{m.consolidationMethod}</span>
                 <span className="font-mono tabular-nums">{m.ownershipPercentage}%</span>

@@ -86,7 +86,7 @@ export function LoginView({
               <div className="text-xs text-ink-muted">{t('app.subtitle')}</div>
             </div>
           </div>
-          <span className="rounded-[3px] border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-2">
+          <span className="rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
             BC-GW
           </span>
         </div>
@@ -94,15 +94,15 @@ export function LoginView({
         <div className="max-w-lg space-y-5">
           <div className="space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight leading-snug text-ink">
-              {t('auth.welcomeBack')}
+                {t('auth.welcomeBack')}
             </h2>
             <p className="text-[13px] text-ink-2 leading-relaxed">{t('auth.subtitle')}</p>
           </div>
 
-          <div className="rounded-md border border-border bg-surface overflow-hidden">
-            <div className="flex items-center justify-between border-b border-border bg-surface-alt px-3.5 py-2 text-xs font-medium text-ink-muted">
+          <div className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border bg-surface-alt px-3.5 py-2.5 text-xs font-semibold text-ink-muted">
               <span>{isId ? 'Direktori Layanan Domain' : 'Domain Service Directory'}</span>
-              <span className="font-mono text-[11px]">RLS</span>
+              <span className="font-mono text-[11px] text-accent">RLS</span>
             </div>
             <div className="divide-y divide-border-subtle">
               {SERVICE_DOMAINS.map((svc) => (
@@ -113,7 +113,7 @@ export function LoginView({
                   <span className="text-ink font-medium truncate">
                     {isId ? svc.nameId : svc.nameEn}
                   </span>
-                  <span className="font-mono text-[11px] text-cool shrink-0">
+                  <span className="font-mono text-[11px] font-semibold text-accent shrink-0">
                     {svc.code}
                   </span>
                 </div>
@@ -132,17 +132,17 @@ export function LoginView({
       <div className="flex flex-col justify-center items-center p-4 sm:p-8 relative">
         <div className="absolute top-4 right-4 sm:top-5 sm:right-6 flex items-center gap-1.5">
           <button
-            type="button"
+                  type="button"
             onClick={onToggleLocale}
-            className="inline-flex h-7 items-center rounded border border-border bg-surface px-2 text-xs font-medium text-ink-2 hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
+            className="inline-flex h-8 items-center rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink-2 hover:border-accent-border hover:text-ink cursor-pointer transition-colors"
           >
             {locale.toUpperCase()}
           </button>
           <button
-            type="button"
+                  type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? t('app.lightMode') : t('app.darkMode')}
-            className="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-surface text-ink-2 hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-ink-2 hover:border-accent-border hover:text-ink cursor-pointer transition-colors"
           >
             {theme === 'dark' ? (
               <Sun className="h-3.5 w-3.5 text-warn" />
@@ -153,7 +153,7 @@ export function LoginView({
         </div>
 
         <div className="w-full max-w-md space-y-4">
-          <div className="rounded-md border border-border bg-surface overflow-hidden">
+          <div className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
             <div className="border-b border-border bg-surface-alt px-6 py-4 space-y-1">
               <div className="flex items-center gap-2 mb-2 lg:hidden">
                 <BrandLogo size="sm" />
@@ -161,7 +161,7 @@ export function LoginView({
                 <span className="font-mono text-[10px] text-ink-muted">BC-GW</span>
               </div>
               <h1 className="text-lg font-semibold tracking-tight text-ink">
-                {t('auth.welcomeBack')}
+              {t('auth.welcomeBack')}
               </h1>
               <p className="text-xs text-ink-muted">{t('app.subtitle')}</p>
             </div>
@@ -235,7 +235,7 @@ export function LoginView({
                 </div>
 
                 <Button
-                  type="button"
+            type="button"
                   variant="outline"
                   size="sm"
                   isLoading={isDemoSubmitting}

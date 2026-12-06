@@ -135,7 +135,7 @@ export function SalesOrdersTab({
             <>
               <Button
                 variant="outline"
-                size="xs"
+              size="xs"
                 aria-label={`Confirm ${row.soNo}`}
                 leftIcon={<CheckCircle2 className="h-3 w-3 text-emerald-600" />}
                 onClick={() => setConfirmingSo(row)}
@@ -144,7 +144,7 @@ export function SalesOrdersTab({
               </Button>
               <Button
                 variant="ghost"
-                size="xs"
+              size="xs"
                 aria-label={`Edit SO ${row.soNo}`}
                 isLoading={loadingEditSoId === row.id}
                 onClick={() => onEditSo(row)}
@@ -153,7 +153,7 @@ export function SalesOrdersTab({
               </Button>
               <Button
                 variant="ghost"
-                size="xs"
+              size="xs"
                 aria-label={`Delete SO ${row.soNo}`}
                 className="text-rose-600"
                 onClick={() => setDeletingSo(row)}
@@ -164,7 +164,7 @@ export function SalesOrdersTab({
           ) : canWrite && row.status === 'Confirmed' ? (
             <Button
               variant="primary"
-              size="xs"
+                size="xs"
               aria-label={`Deliver ${row.soNo}`}
               leftIcon={<Truck className="h-3 w-3" />}
               onClick={() => setDeliveringSo(row)}
@@ -172,7 +172,7 @@ export function SalesOrdersTab({
               Deliver
             </Button>
           ) : (
-            <span className="text-[11px] text-slate-400">Closed</span>
+            <span className="text-[11px] text-ink-muted">Closed</span>
           )}
         </div>
       ),

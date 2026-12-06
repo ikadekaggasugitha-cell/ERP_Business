@@ -59,7 +59,7 @@ export function ItemsTab({
       accessorKey: 'name',
       width: '34%',
       cell: (row) => (
-        <span className="font-medium text-slate-900 dark:text-slate-100">{row.name}</span>
+        <span className="font-medium text-ink">{row.name}</span>
       ),
     },
     {
@@ -81,7 +81,7 @@ export function ItemsTab({
       accessorKey: 'baseUom',
       width: '12%',
       cell: (row) => (
-        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+        <span className="inline-flex items-center rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-ink-2">
           {row.baseUom}
         </span>
       ),
@@ -91,7 +91,7 @@ export function ItemsTab({
       accessorKey: 'rowVersion',
       width: '7%',
       align: 'center',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
+      cell: (row) => <span className="font-mono text-xs text-ink-muted">v{row.rowVersion}</span>,
     },
     {
       header: 'Actions',
@@ -123,7 +123,7 @@ export function ItemsTab({
               </Button>
             </>
           ) : (
-            <span className="text-[11px] text-slate-400">Read only</span>
+            <span className="text-[11px] text-ink-muted">Read only</span>
           )}
         </div>
       ),

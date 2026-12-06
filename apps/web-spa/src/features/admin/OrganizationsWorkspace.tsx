@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -145,9 +146,9 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
       <div key={node.id} className="space-y-1.5" data-testid={`org-tree-node-${node.code}`}>
         <div
           style={{ marginLeft: `${depth * 20}px` }}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2.5 text-sm shadow-2xs"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-2.5 text-sm shadow-[var(--shadow-card)]"
         >
-          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
             {hasChildren ? (
               <button
                 type="button"
@@ -168,7 +169,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
             )}
 
             <div>
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-semibold text-brand-700 dark:text-brand-400">
                   {node.code}
                 </span>
@@ -188,7 +189,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
 
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
-              size="sm"
+                    size="sm"
               variant={selectedRootId === node.id ? 'primary' : 'outline'}
               onClick={() => setSelectedRootId(selectedRootId === node.id ? null : node.id)}
             >
@@ -199,7 +200,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
               <>
                 {isDraft && (
                   <Button
-                    size="sm"
+              size="sm"
                     onClick={() => handleActivate(node)}
                     disabled={activateOrgMutation.isPending}
                   >
@@ -208,7 +209,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
                   </Button>
                 )}
                 <Button
-                  size="sm"
+              size="sm"
                   variant="secondary"
                   onClick={() => {
                     setEditingOrg(node);
@@ -217,7 +218,14 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button size="sm" variant="danger" onClick={() => setDeleteTarget(node)}>
+                <Button
+              size="sm"
+                  variant="ghost"
+                  disabled={depth === 0 && hasChildren}
+                  aria-label={isId ? 'Hapus organisasi' : 'Delete organization'}
+                  className="text-ink-muted hover:text-bad hover:bg-bad-soft"
+                  onClick={() => setDeleteTarget(node)}
+                >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </>
@@ -236,36 +244,38 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {isId ? 'Struktur Perusahaan & Unit Organisasi' : 'Enterprise Structure & Org Units'}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {isId
-              ? 'Kelola struktur holding, entitas hukum, unit kerja, tipe organisasi, dan aktivasi lifecycle.'
-              : 'Manage holding hierarchy, legal entities, org units, structural types, and Draft-to-Active activation.'}
-          </p>
-        </div>
-
-        {canWrite && (
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[
+          { label: 'BC / GRC' },
+          { label: isId ? 'Struktur Perusahaan' : 'Enterprise Structure' },
+        ]}
+        title={isId ? 'Struktur Perusahaan & Unit Organisasi' : 'Enterprise Structure & Org Units'}
+        moduleCode="BC-ORG"
+        subtitle={
+          isId
+            ? 'Kelola struktur holding, entitas hukum, unit kerja, tipe organisasi, dan aktivasi lifecycle.'
+            : 'Manage holding hierarchy, legal entities, org units, structural types, and Draft-to-Active activation.'
+        }
+        actions={
+          canWrite ? (
+            <>
             <Button variant="secondary" onClick={() => setTypeDialogOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" />
-              New Org Type
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingOrg(null);
-                setOrgDialogOpen(true);
-              }}
-            >
+                New Org Type
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingOrg(null);
+                  setOrgDialogOpen(true);
+                }}
+              >
               <Plus className="mr-1.5 h-4 w-4" />
-              New Organization
-            </Button>
-          </div>
-        )}
-      </div>
+                New Organization
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {!canWrite && (
         <div
@@ -281,19 +291,27 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
           label="Total Units"
           value={String(orgList.length)}
           icon={<Building2 className="h-4 w-4" />}
+          isLoading={orgsQuery.isLoading}
         />
         <KpiCard
           label="Active Units"
           value={String(activeCount)}
           accent="emerald"
           icon={<CheckCircle2 className="h-4 w-4" />}
+          isLoading={orgsQuery.isLoading}
         />
-        <KpiCard label="Draft Units" value={String(draftCount)} accent="amber" />
+        <KpiCard
+          label="Draft Units"
+          value={String(draftCount)}
+          accent="amber"
+          isLoading={orgsQuery.isLoading}
+        />
         <KpiCard
           label="Organization Types"
           value={String(orgTypes.length)}
           accent="sky"
           icon={<Layers className="h-4 w-4" />}
+          isLoading={typesQuery.isLoading}
         />
       </div>
 
@@ -311,8 +329,8 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
 
         <TabsContent value="tree" className="mt-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-44">
+              <div className="flex flex-wrap items-center gap-2">
+              <div className="w-48">
                 <Select
                   value={resourceMode}
                   onValueChange={(next) => {
@@ -320,8 +338,8 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
                     setResourceMode(next as 'organizations' | 'org-units');
                   }}
                   options={[
-                    { value: 'organizations', label: 'Endpoint: /organizations' },
-                    { value: 'org-units', label: 'Endpoint: /org-units' },
+                    { value: 'organizations', label: isId ? 'Entitas & Holding' : 'Legal Entities' },
+                    { value: 'org-units', label: isId ? 'Unit Organisasi' : 'Org Units' },
                   ]}
                 />
               </div>
@@ -343,7 +361,7 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" onClick={expandAll}>
                 Expand All
               </Button>

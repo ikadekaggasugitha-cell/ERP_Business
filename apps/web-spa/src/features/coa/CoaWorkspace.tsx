@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, CalendarDays, FolderTree, Layers } from 'lucide-react';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { apiClient, unwrapListResponse } from '../../lib/api';
@@ -140,19 +140,16 @@ export function CoaWorkspace() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <Breadcrumbs
-          items={[{ label: isId ? 'Bagan Akun & Fiskal' : 'Chart of Accounts' }]}
-        />
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-          {isId ? 'Bagan Akun, Buku Besar & Fiskal' : 'Chart of Accounts, Ledgers & Fiscal'}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {isId
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: isId ? 'Bagan Akun & Fiskal' : 'Chart of Accounts' }]}
+        title={isId ? 'Bagan Akun, Buku Besar & Fiskal' : 'Chart of Accounts, Ledgers & Fiscal'}
+        moduleCode="FI-GL-MD"
+        subtitle={
+          isId
             ? 'Kelola hierarki akun akuntansi, entitas keuangan, buku besar (Ledger), serta tutup/buka/kunci periode fiskal.'
-            : 'Manage GL account hierarchy, financial organizations, ledgers, and fiscal period lifecycle transitions.'}
-        </p>
-      </header>
+            : 'Manage GL account hierarchy, financial organizations, ledgers, and fiscal period lifecycle transitions.'
+        }
+      />
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

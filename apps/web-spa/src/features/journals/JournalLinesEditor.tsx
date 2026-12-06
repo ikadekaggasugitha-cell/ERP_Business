@@ -60,13 +60,13 @@ export function JournalLinesEditor({
 }: JournalLinesEditorProps) {
   return (
     <>
-      <section className="space-y-3 rounded-xl border border-border bg-surface-alt/70 p-3.5 dark:bg-slate-800/40">
+      <section className="space-y-3 rounded-xl border border-border bg-surface-alt/70 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+        <div className="flex items-center gap-2">
+            <h3 className="text-xs font-bold text-ink">
               {isId ? 'Baris Entri Jurnal' : 'Journal Entry Lines'}
             </h3>
-            <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
               {fields.length} {isId ? 'Baris' : 'Lines'}
             </span>
             {showNoPostableAccountsWarning ? (
@@ -78,7 +78,7 @@ export function JournalLinesEditor({
             ) : null}
           </div>
           <Button
-            type="button"
+                    type="button"
             variant="outline"
             size="xs"
             leftIcon={<Plus className="h-3.5 w-3.5" />}
@@ -108,7 +108,7 @@ export function JournalLinesEditor({
             return (
               <div
                 key={fieldItem.id}
-                className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-3 shadow-2xs sm:grid-cols-12 sm:items-start"
+                className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-card)] sm:grid-cols-12 sm:items-start"
               >
                 <div className="sm:col-span-4">
                   <FormField
@@ -186,18 +186,18 @@ export function JournalLinesEditor({
                         {...register(`lines.${index}.description`)}
                       />
                     </FormField>
-                    <p className="mt-1 text-right font-mono text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                    <p className="mt-1 text-right font-mono text-[10px] text-ink-muted truncate">
                       ≈ {formatCurrency(lineFunctional, 'IDR', locale)}
                     </p>
                   </div>
                   <Button
-                    type="button"
+            type="button"
                     variant="ghost"
                     size="icon"
                     disabled={fields.length <= 2}
                     aria-label={`${isId ? 'Hapus baris' : 'Remove line'} ${index + 1}`}
                     onClick={() => remove(index)}
-                    className="text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
+                    className="text-ink-muted hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
@@ -215,15 +215,15 @@ export function JournalLinesEditor({
             ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200'
             : totals.isPositive
               ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-200'
-              : 'border-border bg-surface-alt text-slate-600 dark:text-slate-300'
+              : 'border-border bg-surface-alt text-ink-2'
         }`}
       >
-        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
           {totals.canSubmit ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
           ) : (
             <AlertCircle
-              className={`h-4 w-4 shrink-0 ${totals.isPositive ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`}
+              className={`h-4 w-4 shrink-0 ${totals.isPositive ? 'text-rose-600 dark:text-rose-400' : 'text-ink-muted'}`}
               aria-hidden="true"
             />
           )}

@@ -63,10 +63,10 @@ export function FinancialStatementView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h2>
+            <h2 className="text-sm font-bold text-ink">{title}</h2>
             {typeof data.isBalanced === 'boolean' ? (
               <StatusBadge
                 status={data.isBalanced ? 'POSTED' : 'REJECTED'}
@@ -82,7 +82,7 @@ export function FinancialStatementView({
               />
             ) : null}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-ink-muted">
             {data.period ? `${isId ? 'Periode' : 'Period'}: ${data.period}` : null}
             {data.period && data.asOfDate ? ' · ' : null}
             {data.asOfDate ? `${isId ? 'Per tanggal' : 'As of'}: ${data.asOfDate}` : null}
@@ -95,7 +95,7 @@ export function FinancialStatementView({
           href={csvUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-surface-alt"
         >
           <Download className="h-3.5 w-3.5" />
           <span>{isId ? 'Ekspor CSV (?format=csv)' : 'Export CSV (?format=csv)'}</span>
@@ -106,19 +106,19 @@ export function FinancialStatementView({
         {data.sections.map((section) => (
           <section
             key={section.code}
-            className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            className="overflow-hidden rounded-xl border border-border bg-surface"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex items-center justify-between border-b border-border bg-surface-alt px-4 py-2.5">
               <span className="text-xs font-semibold text-ink">
                 {section.name}
               </span>
-              <span className="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <span className="font-mono text-xs font-bold tabular-nums text-ink">
                 {formatCurrency(section.subtotal, ccy, locale)}
               </span>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/70">
+            <div className="divide-y divide-border-subtle">
               {section.items.length === 0 ? (
-                <div className="px-4 py-3 text-xs text-slate-500">
+                <div className="px-4 py-3 text-xs text-ink-muted">
                   {isId ? 'Tidak ada akun pada bagian ini.' : 'No accounts in this section.'}
                 </div>
               ) : (
@@ -128,12 +128,12 @@ export function FinancialStatementView({
                     className="flex items-center justify-between gap-4 px-4 py-2 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-slate-500 shrink-0">{item.accountCode}</span>
-                      <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                      <span className="font-mono text-ink-muted shrink-0">{item.accountCode}</span>
+                      <span className="truncate font-medium text-ink">
                         {item.accountName}
                       </span>
                     </div>
-                    <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 shrink-0">
+                    <span className="font-mono tabular-nums font-semibold text-ink shrink-0">
                       {formatCurrency(item.amount, ccy, locale)}
                     </span>
                   </div>
@@ -152,7 +152,7 @@ export function FinancialStatementView({
                 <p className="text-xs font-medium text-ink-muted">
                   {key.replace(/([A-Z])/g, ' $1').trim()}
                 </p>
-                <p className="font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                <p className="font-mono text-sm font-bold tabular-nums text-ink">
                   {formatCurrency(val, ccy, locale)}
                 </p>
               </div>

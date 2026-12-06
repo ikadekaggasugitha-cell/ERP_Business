@@ -2,8 +2,8 @@ import * as React from 'react';
 import { CalendarCheck2, CheckSquare, Lock, Plus, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -95,8 +95,8 @@ export function FinancialCloseWorkspace() {
       cell: (r) =>
         r.status === 'Pending' && canApprove ? (
           <Button
-            size="sm"
-            variant="primary"
+                  size="sm"
+                  variant="primary"
             onClick={(e) => {
               e.stopPropagation();
               void approveReopen.mutateAsync({ id: r.id, rowVersion: r.rowVersion }).then(
@@ -147,24 +147,23 @@ export function FinancialCloseWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'FI' }, { label: 'Financial Close (FI-CL)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Financial Close & Period Governance
-          </h1>
-        </div>
-        {canWrite ? (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: 'Financial Close (FI-CL)' }]}
+        title="Financial Close & Period Governance"
+        moduleCode="FI-CL"
+        actions={
+          canWrite ? (
+            <>
             <Button variant="outline" size="sm" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => setReopenOpen(true)}>
-              Request Reopen
-            </Button>
+                Request Reopen
+              </Button>
             <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateRunOpen(true)}>
-              New Closing Run
-            </Button>
-          </div>
-        ) : null}
-      </div>
+                New Closing Run
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Closing Runs" value={runs.length} icon={<CalendarCheck2 className="h-4 w-4" />} accent="brand" />
@@ -204,8 +203,8 @@ export function FinancialCloseWorkspace() {
             <div className="flex gap-2 justify-end">
               {selectedRun.status === 'InProgress' || selectedRun.status === 'Open' ? (
                 <Button
-                  variant="primary"
-                  size="sm"
+            variant="primary"
+            size="sm"
                   onClick={() =>
                     void transitionRun.mutateAsync({ id: selectedRun.id, action: 'close', rowVersion: selectedRun.rowVersion }).then(
                       () => {
@@ -222,7 +221,7 @@ export function FinancialCloseWorkspace() {
               {selectedRun.status === 'Closed' ? (
                 <Button
                   variant="danger"
-                  size="sm"
+            size="sm"
                   onClick={() =>
                     void transitionRun.mutateAsync({ id: selectedRun.id, action: 'lock', rowVersion: selectedRun.rowVersion }).then(
                       () => {
@@ -243,21 +242,21 @@ export function FinancialCloseWorkspace() {
         <div className="space-y-3 text-xs">
           <h3 className="font-medium text-ink-muted">Closing Checklist Tasks</h3>
           {(runDetailQ.data?.tasks ?? []).length === 0 ? (
-            <p className="text-slate-500">No checklist tasks for this run.</p>
+            <p className="text-ink-muted">No checklist tasks for this run.</p>
           ) : (
             (runDetailQ.data?.tasks ?? []).map((task) => (
-              <div key={task.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2.5">
+              <div key={task.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2.5">
                 <div>
                   <p className="font-semibold">
                     {task.taskOrder}. {task.taskName}
                   </p>
-                  <p className="text-[11px] text-slate-500">{task.isMandatory ? 'Mandatory' : 'Optional'}</p>
+                  <p className="text-[11px] text-ink-muted">{task.isMandatory ? 'Mandatory' : 'Optional'}</p>
                 </div>
                 {task.status === 'Completed' ? (
                   <StatusBadge status="COMPLETED" label="Completed" />
                 ) : canWrite ? (
                   <Button
-                    size="sm"
+            size="sm"
                     variant="outline"
                     onClick={() =>
                       void completeTask.mutateAsync({ id: task.id, rowVersion: task.rowVersion }).then(

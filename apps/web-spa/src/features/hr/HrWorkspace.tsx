@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Briefcase, Building2, Plus, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '@/components/data-table/VirtualizedTable';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { DomainErrorBoundary } from '@/components/ui/DomainErrorBoundary';
 import { Input } from '@/components/ui/Input';
@@ -14,6 +15,7 @@ import { formatDate } from '@/lib/decimal';
 import { exportToCsv } from '@/lib/export';
 import { hasUserPermission } from '@/lib/permissions';
 import { useAuthStore } from '@/store/auth-store';
+import { useUiStore } from '@/store/ui-store';
 import { EmployeeDetailDrawer } from './EmployeeDetailDrawer';
 import { EmployeeFormDialog } from './EmployeeFormDialog';
 import { HrPositionsTab, TerminateEmployeeDialog } from './HrPositionsTab';
@@ -48,6 +50,8 @@ interface HrWorkspaceInnerProps {
 
 function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerProps) {
   const txt = useHrText();
+  const isDemoSession = useAuthStore((s) => s.isDemoSession);
+  const demoMode = useUiStore((s) => s.demoMode);
   const [activeTab, setActiveTab] = useState('employees');
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -175,34 +179,33 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {txt.title}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{txt.subtitle}</p>
-        </div>
-
-        {canWrite && (
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'HCM' }, { label: 'HCM-PA' }]}
+        title={txt.title}
+        moduleCode="HCM-PA"
+        subtitle={txt.subtitle}
+        actions={
+          canWrite ? (
+            <>
             <Button variant="secondary" onClick={() => setPositionDialogOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" />
-              {txt.addPosition}
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingEmployee(null);
-                setEmployeeDialogOpen(true);
-              }}
-            >
+                {txt.addPosition}
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingEmployee(null);
+                  setEmployeeDialogOpen(true);
+                }}
+              >
               <UserPlus className="mr-1.5 h-4 w-4" />
-              {txt.addEmployee}
-            </Button>
-          </div>
-        )}
-      </div>
+                {txt.addEmployee}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
-      {!canWrite && (
+      {!canWrite && !isDemoSession && !demoMode && (
         <div
           role="status"
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-300"
@@ -216,24 +219,28 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
           label={txt.kpiTotalEmployees}
           value={String(employeeMeta?.totalElements ?? employees.length)}
           icon={<Users className="h-4 w-4" />}
+          isLoading={employeesQuery.isLoading}
         />
         <KpiCard
           label={txt.kpiActiveEmployees}
           value={String(activeCountOnPage)}
           accent="emerald"
           icon={<UserCheck className="h-4 w-4" />}
+          isLoading={employeesQuery.isLoading}
         />
         <KpiCard
           label={txt.kpiTerminated}
           value={String(terminatedCountOnPage)}
           accent="rose"
           icon={<UserX className="h-4 w-4" />}
+          isLoading={employeesQuery.isLoading}
         />
         <KpiCard
           label={txt.kpiPositions}
           value={String(positionMeta?.totalElements ?? positions.length)}
           accent="sky"
           icon={<Building2 className="h-4 w-4" />}
+          isLoading={positionsQuery.isLoading}
         />
       </div>
 
@@ -291,7 +298,7 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
                   'hr-employees.csv',
                 ),
               filters: (
-                <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
                   <div className="w-40">
                     <Select
                       value={statusFilter}

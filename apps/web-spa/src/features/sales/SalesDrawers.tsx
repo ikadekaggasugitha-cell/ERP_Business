@@ -76,14 +76,14 @@ export function SalesOrderDetailDrawer({
       }
     >
       {soDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading sales order details…</p>
+        <p className="text-sm text-ink-muted">Loading sales order details…</p>
       ) : soDetailQuery.error ? (
         <ErrorState error={soDetailQuery.error} onRetry={() => void soDetailQuery.refetch()} />
       ) : soDetailQuery.data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <span className="text-xs text-slate-500">Status</span>
+              <span className="text-xs text-ink-muted">Status</span>
               <div className="mt-1">
                 <StatusBadge
                   status={soDetailQuery.data.status.toUpperCase()}
@@ -93,7 +93,7 @@ export function SalesOrderDetailDrawer({
               </div>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Total Amount</span>
+              <span className="text-xs text-ink-muted">Total Amount</span>
               <p className="mt-1 font-money text-base font-bold">
                 {formatCurrency(
                   soDetailQuery.data.totalAmount,
@@ -104,13 +104,13 @@ export function SalesOrderDetailDrawer({
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Customer</span>
+              <span className="text-xs text-ink-muted">Customer</span>
               <p className="mt-1 text-xs font-medium">
                 {formatCustomer(soDetailQuery.data.customerId)}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Order Date</span>
+              <span className="text-xs text-ink-muted">Order Date</span>
               <p className="mt-1 font-mono text-xs">
                 {formatDate(soDetailQuery.data.orderDate, locale)}
               </p>
@@ -121,14 +121,14 @@ export function SalesOrderDetailDrawer({
             <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Sales Order Lines
             </h3>
-            <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <div className="divide-y divide-border rounded-lg border border-border">
               {soDetailQuery.data.lines.map((line) => (
                 <div key={line.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
                   <div>
-                    <p className="font-medium text-slate-900 dark:text-slate-100">
+                    <p className="font-medium text-ink">
                       #{line.lineNo} · {formatItem(line.itemId)}
                     </p>
-                    <p className="text-slate-500">
+                    <p className="text-ink-muted">
                       Ordered: <span className="font-money">{formatNumber(line.orderQty, 2, locale)}</span>{' '}
                       · Delivered:{' '}
                       <span className="font-money">{formatNumber(line.deliveredQty, 2, locale)}</span>
@@ -143,7 +143,7 @@ export function SalesOrderDetailDrawer({
                         2
                       )}
                     </p>
-                    <p className="font-money text-slate-500">
+                    <p className="font-money text-ink-muted">
                       @ {formatCurrency(line.unitPrice, soDetailQuery.data.currencyCode, locale, 2)}
                     </p>
                   </div>
@@ -194,7 +194,7 @@ export function DeliveryDetailDrawer({
       description="Outbound shipment lines."
     >
       {deliveryDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading delivery lines…</p>
+        <p className="text-sm text-ink-muted">Loading delivery lines…</p>
       ) : deliveryDetailQuery.error ? (
         <ErrorState
           error={deliveryDetailQuery.error}
@@ -202,9 +202,9 @@ export function DeliveryDetailDrawer({
         />
       ) : deliveryDetailQuery.data ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <span className="text-xs text-slate-500">Status</span>
+              <span className="text-xs text-ink-muted">Status</span>
               <div className="mt-1">
                 <StatusBadge
                   status="DELIVERED"
@@ -214,20 +214,20 @@ export function DeliveryDetailDrawer({
               </div>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Delivery Date</span>
+              <span className="text-xs text-ink-muted">Delivery Date</span>
               <p className="mt-1 font-mono text-xs">
                 {formatDate(deliveryDetailQuery.data.deliveryDate, locale)}
               </p>
             </div>
             <div className="col-span-2">
-              <span className="text-xs text-slate-500">Warehouse</span>
+              <span className="text-xs text-ink-muted">Warehouse</span>
               <p className="mt-1 text-xs font-medium">
                 {formatWarehouse(deliveryDetailQuery.data.warehouseId)}
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <div className="divide-y divide-border rounded-lg border border-border">
             {deliveryDetailQuery.data.lines.map((line) => (
               <div key={line.id} className="flex items-center justify-between px-3 py-2 text-xs">
                 <span>

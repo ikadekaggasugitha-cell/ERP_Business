@@ -70,9 +70,9 @@ export function JournalFormDialog({
       ledgerId: '',
       fiscalPeriodId: '',
       postingDate: todayIso(),
-      journalSource: 'Manual',
+        journalSource: 'Manual',
       currencyCode: 'IDR',
-      exchangeRate: '1.0000',
+        exchangeRate: '1.0000',
       sourceDocumentRef: '',
       lines: createEmptyLines(),
     },
@@ -130,9 +130,9 @@ export function JournalFormDialog({
         ledgerId: firstLedger?.id ?? '',
         fiscalPeriodId: preferredPeriod?.id ?? '',
         postingDate: todayIso(),
-        journalSource: 'Manual',
+      journalSource: 'Manual',
         currencyCode: firstLedger?.currencyCode ?? currencies[0]?.code ?? 'IDR',
-        exchangeRate: '1.0000',
+      exchangeRate: '1.0000',
         sourceDocumentRef: '',
         lines: createEmptyLines(),
       });
@@ -276,24 +276,24 @@ export function JournalFormDialog({
               className={`h-4 w-4 ${totals.canSubmit ? 'text-emerald-600' : 'text-rose-600'}`}
               aria-hidden="true"
             />
-            <span className="text-slate-600 dark:text-slate-300">
+            <span className="text-ink-2">
               {isId ? 'Debit:' : 'Debit:'}{' '}
-              <strong className="font-money text-slate-900 dark:text-slate-100">
+              <strong className="font-money text-ink">
                 {formatCurrency(totals.totalDebit, watchedCurrency, locale)}
               </strong>
             </span>
-            <span className="text-slate-400">·</span>
-            <span className="text-slate-600 dark:text-slate-300">
+            <span className="text-ink-muted">·</span>
+            <span className="text-ink-2">
               {isId ? 'Kredit:' : 'Credit:'}{' '}
-              <strong className="font-money text-slate-900 dark:text-slate-100">
+              <strong className="font-money text-ink">
                 {formatCurrency(totals.totalCredit, watchedCurrency, locale)}
               </strong>
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${
                 totals.canSubmit
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                  ? 'border-ok-border bg-ok-soft text-ok'
+                  : 'border-bad-border bg-bad-soft text-bad'
               }`}
             >
               {totals.canSubmit ? (

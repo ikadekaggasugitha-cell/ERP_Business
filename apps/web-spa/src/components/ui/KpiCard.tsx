@@ -56,8 +56,8 @@ export function KpiCard({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'w-full text-left rounded-md border border-border bg-surface px-4 py-3.5 transition-colors',
-        onClick && 'cursor-pointer hover:bg-surface-alt',
+        'w-full text-left rounded-xl border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)] transition-colors',
+        onClick && 'cursor-pointer hover:border-accent-border hover:bg-surface-alt',
         className
       )}
     >

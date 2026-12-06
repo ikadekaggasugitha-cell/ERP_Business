@@ -2,8 +2,8 @@ import * as React from 'react';
 import { CheckCircle2, PieChart, Plus, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -158,33 +158,45 @@ export function BudgetsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'CO' }, { label: 'Budget Control (CO-BPC)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Budget & Funds Control
-          </h1>
-        </div>
-        {canWrite ? (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'CO' }, { label: 'Budget Control (CO-BPC)' }]}
+        title="Budget & Funds Control"
+        moduleCode="CO-BPC"
+        actions={
+          canWrite ? (
+            <>
             <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreatePolicyOpen(true)}>
-              New Policy
-            </Button>
+                New Policy
+              </Button>
             <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateBudgetOpen(true)}>
-              New Budget
-            </Button>
-          </div>
-        ) : null}
-      </div>
+                New Budget
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <KpiCard label="Budgets" value={budgets.length} icon={<PieChart className="h-4 w-4" />} accent="brand" />
-        <KpiCard label="Control Policies" value={policies.length} icon={<ShieldCheck className="h-4 w-4" />} accent="amber" />
+        <KpiCard
+          label="Budgets"
+          value={budgets.length}
+          icon={<PieChart className="h-4 w-4" />}
+          accent="brand"
+          isLoading={budgetsQ.isLoading}
+        />
+        <KpiCard
+          label="Control Policies"
+          value={policies.length}
+          icon={<ShieldCheck className="h-4 w-4" />}
+          accent="amber"
+          isLoading={policiesQ.isLoading}
+        />
         <KpiCard
           label="Total Commitments"
           value={<span className="font-mono tabular-nums">{formatCurrency(totalCommitted, currency, locale)}</span>}
           icon={<CheckCircle2 className="h-4 w-4" />}
           accent="emerald"
+          isLoading={commitmentsQ.isLoading}
         />
       </div>
 
@@ -206,17 +218,19 @@ export function BudgetsWorkspace() {
             emptyTitle="No budgets configured"
             toolbar={{
               filters: (
-                <Select
-                  value={statusFilter}
-                  onValueChange={setStatusFilter}
-                  options={[
+                <div className="w-44">
+                  <Select
+                    value={statusFilter}
+                    onValueChange={setStatusFilter}
+                    options={[
                     { value: 'ALL', label: 'All Statuses' },
                     { value: 'Draft', label: 'Draft' },
                     { value: 'Submitted', label: 'Submitted' },
                     { value: 'Approved', label: 'Approved' },
                     { value: 'Closed', label: 'Closed' },
-                  ]}
-                />
+                    ]}
+                  />
+                </div>
               ),
             }}
           />
@@ -256,11 +270,11 @@ export function BudgetsWorkspace() {
         <div className="space-y-4 text-xs">
           <h3 className="font-medium text-ink-muted">Budget Lines</h3>
           {(detailQ.data?.lines ?? []).length === 0 ? (
-            <p className="text-slate-500">No budget lines added yet.</p>
+            <p className="text-ink-muted">No budget lines added yet.</p>
           ) : (
             <div className="space-y-1.5">
               {(detailQ.data?.lines ?? []).map((l) => (
-                <div key={l.id} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2">
+                <div key={l.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                   <span className="font-mono">Period {l.periodNo}</span>
                   <span className="font-mono tabular-nums font-semibold">{formatCurrency(l.budgetAmount, currency, locale)}</span>
                 </div>

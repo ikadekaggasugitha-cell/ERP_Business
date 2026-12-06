@@ -43,7 +43,7 @@ export function DashboardKpiStrip({
     return (
       <section
         aria-label={isId ? 'Memuat indikator utama' : 'Loading key metrics'}
-        className="rounded-md border border-border bg-border grid grid-cols-1 gap-px sm:grid-cols-2 xl:grid-cols-4 overflow-hidden"
+      className="rounded-md border border-border bg-border grid grid-cols-1 gap-px sm:grid-cols-2 xl:grid-cols-4 overflow-hidden"
       >
         <KpiSkeleton className="rounded-none border-0" />
         <KpiSkeleton className="rounded-none border-0" />
@@ -70,10 +70,9 @@ export function DashboardKpiStrip({
   return (
     <section
       aria-label={isId ? 'Indikator kinerja keuangan' : 'Financial key metrics'}
-      className="rounded-md border border-border bg-border grid grid-cols-1 gap-px sm:grid-cols-2 xl:grid-cols-4 overflow-hidden"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       <KpiCard
-        className="rounded-none border-0"
         serviceId="FI-GL"
         label={isId ? 'Total Aset Buku Besar (GL)' : 'GL Total Assets'}
         value={
@@ -98,7 +97,6 @@ export function DashboardKpiStrip({
       />
 
       <KpiCard
-        className="rounded-none border-0"
         serviceId="FI-AP"
         label={isId ? 'Kewajiban & Utang Usaha (FI-AP)' : 'Liabilities & Payables (FI-AP)'}
         value={
@@ -127,7 +125,6 @@ export function DashboardKpiStrip({
       />
 
       <KpiCard
-        className="rounded-none border-0"
         serviceId="FI-AR"
         label={isId ? 'Pendapatan & Piutang (FI-AR)' : 'Revenue & Receivables (FI-AR)'}
         value={
@@ -144,7 +141,6 @@ export function DashboardKpiStrip({
       />
 
       <KpiCard
-        className="rounded-none border-0"
         serviceId="FI-BL"
         label={isId ? 'Kas, Bank & Persediaan' : 'Cash, Bank & Inventory'}
         value={

@@ -182,7 +182,7 @@ export function ReceiveGoodsDialog({
         </div>
 
         {poDetailQuery.data && poDetailQuery.data.id === receivingPo?.id ? (
-          <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-1.5 rounded-lg border border-border bg-surface-alt p-3">
             <p className="text-xs font-medium text-ink-muted">
               PO Ordered Quantities
             </p>
@@ -307,15 +307,15 @@ export function RequisitionFormDialog({
           </FormField>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="space-y-2 rounded-xl border border-border bg-surface-alt p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-medium text-ink-muted">
               Requested Items
             </h3>
             <Button
-              type="button"
+                      type="button"
               variant="outline"
-              size="xs"
+                      size="xs"
               leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={() => prLinesArray.append({ itemId: '', requestQty: '1.00', neededDate: '' })}
             >
@@ -327,7 +327,7 @@ export function RequisitionFormDialog({
             return (
               <div
                 key={fieldItem.id}
-                className="grid grid-cols-1 items-end gap-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-12"
+                className="grid grid-cols-1 items-end gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-12"
               >
                 <FormField
                   label={`Item #${idx + 1}`}
@@ -383,9 +383,9 @@ export function RequisitionFormDialog({
                 <div className="flex justify-end sm:col-span-1">
                   {prLinesArray.fields.length > 1 ? (
                     <Button
-                      type="button"
+              type="button"
                       variant="ghost"
-                      size="xs"
+              size="xs"
                       className="text-rose-600"
                       onClick={() => prLinesArray.remove(idx)}
                     >
@@ -448,7 +448,7 @@ export function DeletePurchaseOrderDialog({
         </>
       }
     >
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-ink-2">
         Optimistic concurrency check:{' '}
         <code className="font-mono text-xs">v{deletingPo?.rowVersion}</code>.
       </p>

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { CheckSquare, FileCheck2, GitBranch, Layers, Plus, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { DomainErrorBoundary } from '@/components/ui/DomainErrorBoundary';
 import { KpiCard } from '@/components/ui/KpiCard';
@@ -135,27 +136,26 @@ function WorkflowWorkspaceInner({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {txt.title}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{txt.subtitle}</p>
-        </div>
-
-        {canWrite && (
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: 'MDG / BC' }, { label: 'BC-WF' }]}
+        title={txt.title}
+        moduleCode="BC-WF"
+        subtitle={txt.subtitle}
+        actions={
+          canWrite ? (
+            <>
             <Button variant="secondary" onClick={() => setCreateInstOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" />
-              {txt.createInstance}
-            </Button>
-            <Button onClick={() => setCreateDefOpen(true)}>
+                {txt.createInstance}
+              </Button>
+              <Button onClick={() => setCreateDefOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" />
-              {txt.createDefinition}
-            </Button>
-          </div>
-        )}
-      </div>
+                {txt.createDefinition}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {(!canApprove || !canWrite) && (
         <div

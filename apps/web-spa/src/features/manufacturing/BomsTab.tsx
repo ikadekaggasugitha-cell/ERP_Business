@@ -83,7 +83,7 @@ export function BomsTab({
       accessorKey: 'rowVersion',
       width: '13%',
       align: 'center',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
+      cell: (row) => <span className="font-mono text-xs text-ink-muted">v{row.rowVersion}</span>,
     },
   ];
 

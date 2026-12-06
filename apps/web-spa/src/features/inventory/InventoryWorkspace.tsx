@@ -11,6 +11,7 @@ import {
   Warehouse,
 } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -157,14 +158,14 @@ function InventoryContent() {
       header: 'Organization Ref',
       accessorKey: 'organizationRefId',
       width: '24%',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">{row.organizationRefId}</span>,
+      cell: (row) => <span className="font-mono text-xs text-ink-muted">{row.organizationRefId}</span>,
     },
     {
       header: 'Version',
       accessorKey: 'rowVersion',
       width: '10%',
       align: 'center',
-      cell: (row) => <span className="font-mono text-xs text-slate-500">v{row.rowVersion}</span>,
+      cell: (row) => <span className="font-mono text-xs text-ink-muted">v{row.rowVersion}</span>,
     },
   ];
 
@@ -172,67 +173,59 @@ function InventoryContent() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600/10 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
-            <Boxes className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                Inventory Management
-              </h1>
-              {!canWrite ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <PageHeader
+        breadcrumbs={[{ label: 'MM / PP' }, { label: 'Inventory Management' }]}
+        title="Inventory Management"
+        moduleCode="MM-IM"
+        badges={
+          !canWrite ? (
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-2">
                   <ShieldAlert className="h-3 w-3" /> Read-only
-                </span>
-              ) : null}
-            </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Real-time stock balances, multi-warehouse locations, stock movements, and allocations.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
+            </span>
+          ) : undefined
+        }
+        subtitle="Real-time stock balances, multi-warehouse locations, stock movements, and allocations."
+        actions={
+          <>
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={invalidateInventory}
-          >
-            Refresh
-          </Button>
-          {canWrite ? (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
+              onClick={invalidateInventory}
+            >
+              Refresh
+            </Button>
+            {canWrite ? (
+              <>
+                <Button
+            variant="outline"
+            size="sm"
                 leftIcon={<Warehouse className="h-3.5 w-3.5" />}
-                onClick={() => setWarehouseDialogOpen(true)}
-              >
-                New Warehouse
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
+                  onClick={() => setWarehouseDialogOpen(true)}
+                >
+                  New Warehouse
+                </Button>
+                <Button
+            variant="outline"
+            size="sm"
                 leftIcon={<ClipboardList className="h-3.5 w-3.5" />}
-                onClick={() => setReservationDialogOpen(true)}
-              >
-                New Reservation
-              </Button>
-              <Button
+                  onClick={() => setReservationDialogOpen(true)}
+                >
+                  New Reservation
+                </Button>
+                <Button
                 variant="primary"
-                size="sm"
+            size="sm"
                 leftIcon={<Plus className="h-4 w-4" />}
-                onClick={() => setMovementDialogOpen(true)}
-              >
-                Record Movement
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </header>
+                  onClick={() => setMovementDialogOpen(true)}
+                >
+                  Record Movement
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
@@ -333,8 +326,8 @@ function InventoryContent() {
               searchPlaceholder: 'Search warehouse code or name...',
               actions: canWrite ? (
                 <Button
-                  variant="primary"
-                  size="sm"
+                variant="primary"
+            size="sm"
                   leftIcon={<Plus className="h-3.5 w-3.5" />}
                   onClick={() => setWarehouseDialogOpen(true)}
                 >

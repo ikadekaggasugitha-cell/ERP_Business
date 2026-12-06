@@ -104,7 +104,7 @@ export function WorkOrdersTab({
       cell: (row) => {
         const bom = bomMap.get(row.bomId);
         return (
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+          <span className="font-mono text-xs text-ink-2">
             {bom ? `${bom.code} v${bom.version}` : shortId(row.bomId)}
           </span>
         );
@@ -153,7 +153,7 @@ export function WorkOrdersTab({
             <>
               <Button
                 variant="outline"
-                size="xs"
+              size="xs"
                 aria-label={`Release ${row.woNo}`}
                 leftIcon={<Play className="h-3 w-3 text-brand-600" />}
                 isLoading={releaseWoMutation.isPending}
@@ -163,7 +163,7 @@ export function WorkOrdersTab({
               </Button>
               <Button
                 variant="ghost"
-                size="xs"
+              size="xs"
                 aria-label={`Edit WO ${row.woNo}`}
                 onClick={() => onEditWo(row)}
               >
@@ -171,7 +171,7 @@ export function WorkOrdersTab({
               </Button>
               <Button
                 variant="ghost"
-                size="xs"
+              size="xs"
                 aria-label={`Delete WO ${row.woNo}`}
                 className="text-rose-600"
                 onClick={() => setDeletingWo(row)}
@@ -182,7 +182,7 @@ export function WorkOrdersTab({
           ) : canWrite && row.status === 'Released' ? (
             <Button
               variant="primary"
-              size="xs"
+                size="xs"
               aria-label={`Complete ${row.woNo}`}
               leftIcon={<CheckCircle2 className="h-3 w-3" />}
               onClick={() => setCompletingWo(row)}
@@ -190,7 +190,7 @@ export function WorkOrdersTab({
               Complete
             </Button>
           ) : (
-            <span className="text-[11px] text-slate-400">Closed</span>
+            <span className="text-[11px] text-ink-muted">Closed</span>
           )}
         </div>
       ),

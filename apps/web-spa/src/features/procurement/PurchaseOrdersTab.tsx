@@ -146,7 +146,7 @@ export function PurchaseOrdersTab({
               {canApprove ? (
                 <Button
                   variant="outline"
-                  size="xs"
+                    size="xs"
                   aria-label={`Approve PO ${row.poNo}`}
                   isLoading={approvePoMutation.isPending}
                   onClick={() => approvePoMutation.mutate(row)}
@@ -158,7 +158,7 @@ export function PurchaseOrdersTab({
                 <>
                   <Button
                     variant="ghost"
-                    size="xs"
+                  size="xs"
                     aria-label={`Edit PO ${row.poNo}`}
                     isLoading={loadingEditPoId === row.id}
                     onClick={() => onEditPo(row)}
@@ -167,7 +167,7 @@ export function PurchaseOrdersTab({
                   </Button>
                   <Button
                     variant="ghost"
-                    size="xs"
+                  size="xs"
                     aria-label={`Delete PO ${row.poNo}`}
                     className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                     onClick={() => setDeletingPo(row)}
@@ -180,7 +180,7 @@ export function PurchaseOrdersTab({
           ) : canWrite && row.status === 'Approved' ? (
             <Button
               variant="primary"
-              size="xs"
+                  size="xs"
               aria-label={`Receive ${row.poNo}`}
               leftIcon={<PackageCheck className="h-3 w-3" />}
               onClick={() => setReceivingPo(row)}
@@ -188,7 +188,7 @@ export function PurchaseOrdersTab({
               Receive
             </Button>
           ) : (
-            <span className="text-[11px] text-slate-400">View only</span>
+            <span className="text-[11px] text-ink-muted">View only</span>
           )}
         </div>
       ),

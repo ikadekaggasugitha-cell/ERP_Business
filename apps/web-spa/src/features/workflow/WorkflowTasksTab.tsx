@@ -4,6 +4,7 @@ import { VirtualizedTable, type ColumnDef } from '@/components/data-table/Virtua
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatShortRef } from '@/lib/format';
 import type { PageMeta } from '@/types';
 import type { WorkflowTask } from './workflow-api';
 import type { WorkflowText } from './workflow-i18n';
@@ -74,8 +75,8 @@ export function WorkflowTasksTab({
         accessorKey: 'assigneeId',
         header: 'Assignee',
         cell: (row) => (
-          <span className="font-mono text-xs text-[var(--text-secondary)]">
-            {row.assigneeId}
+          <span title={row.assigneeId} className="font-mono text-xs text-[var(--text-secondary)]">
+            {formatShortRef(row.assigneeId)}
           </span>
         ),
       },
@@ -94,7 +95,7 @@ export function WorkflowTasksTab({
         cell: (row) => {
           const isSelf = Boolean(currentUserId && row.createdBy === currentUserId);
           return isSelf ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-md border border-warn-border bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
               <ShieldAlert className="h-3 w-3" />
               {txt.sodBadge}
             </span>

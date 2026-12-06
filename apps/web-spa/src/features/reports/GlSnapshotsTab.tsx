@@ -17,6 +17,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { formatCurrency, formatDateTime } from '../../lib/decimal';
+import { shortenEmbeddedUuids } from '../../lib/format';
 import {
   summarizeGlReport,
   type GlBalanceSnapshotDto,
@@ -41,12 +42,12 @@ function GlReportTooltip({
   if (!active || !payload?.length || !payload[0]?.payload) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
-      <p className="font-semibold text-slate-900 dark:text-slate-100">{item.category}</p>
-      <p className="mt-1 font-money font-bold text-slate-800 dark:text-slate-200">
+    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-lg">
+      <p className="font-semibold text-ink">{item.category}</p>
+      <p className="mt-1 font-money font-bold text-ink">
         {formatCurrency(item.closingTotal, currency, locale)}
       </p>
-      <p className="text-[11px] text-slate-500">{item.count} accounts</p>
+      <p className="text-[11px] text-ink-muted">{item.count} accounts</p>
     </div>
   );
 }
@@ -61,7 +62,7 @@ export interface GlSnapshotsTabProps {
   onSearchChange: (value: string) => void;
   showChartTable: boolean;
   onToggleChartTable: () => void;
-  onExportCsv: () => void;
+  onExportCsv?: () => void;
   baseCurrency: string;
   locale: 'id' | 'en';
   isId: boolean;
@@ -88,15 +89,22 @@ export function GlSnapshotsTab({
     () => [
       {
         header: isId ? 'Kode Akun' : 'Account Code',
-        width: '150px',
-        cell: (r) => <span className="font-mono font-semibold">{r.accountCode}</span>,
+        width: '185px',
+        cell: (r) => (
+          <span title={r.accountCode} className="font-mono font-semibold">
+            {shortenEmbeddedUuids(r.accountCode)}
+          </span>
+        ),
       },
       {
         header: isId ? 'ID Periode Fiskal' : 'Fiscal Period ID',
-        width: '260px',
+        width: '160px',
         cell: (r) => (
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-            {r.fiscalPeriodId}
+          <span
+            title={r.fiscalPeriodId}
+            className="font-mono text-xs text-ink-2"
+          >
+            {r.fiscalPeriodId ? `FP-${r.fiscalPeriodId.slice(0, 8)}` : '-'}
           </span>
         ),
       },
@@ -105,7 +113,7 @@ export function GlSnapshotsTab({
         align: 'right',
         width: '180px',
         cell: (r) => (
-          <span className="font-money font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-money font-semibold text-ink">
             {formatCurrency(r.closingBalance, baseCurrency, locale)}
           </span>
         ),
@@ -114,7 +122,7 @@ export function GlSnapshotsTab({
         header: isId ? 'Diperbarui' : 'Refreshed At',
         width: '180px',
         cell: (r) => (
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-ink-muted">
             {formatDateTime(r.refreshedAt, locale)}
           </span>
         ),
@@ -158,9 +166,9 @@ export function GlSnapshotsTab({
         />
       </div>
 
-      <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <article className="rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="text-sm font-semibold text-ink">
             {isId ? 'Distribusi Saldo Snapshot per Kategori' : 'Snapshot Balance by Category'}
           </h2>
           <Button
@@ -187,7 +195,7 @@ export function GlSnapshotsTab({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
+                <tr className="border-b border-border text-ink-muted">
                   <th scope="col" className="py-2 font-semibold">
                     {isId ? 'Kategori' : 'Category'}
                   </th>
@@ -201,7 +209,7 @@ export function GlSnapshotsTab({
               </thead>
               <tbody>
                 {glMetrics.series.map((s) => (
-                  <tr key={s.category} className="border-b border-slate-100 dark:border-slate-800/70">
+                  <tr key={s.category} className="border-b border-border-subtle">
                     <td className="py-2 font-medium">{s.category}</td>
                     <td className="py-2 text-right font-money">{s.count}</td>
                     <td className="py-2 text-right font-money font-semibold">

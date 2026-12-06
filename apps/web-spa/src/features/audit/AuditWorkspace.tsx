@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Download, Eye, FileJson, FilterX, ShieldCheck, Users } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { Input } from '../../components/ui/Input';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatDateTime } from '../../lib/decimal';
+import { formatShortRef } from '../../lib/format';
 import { exportToCsv, exportToJson } from '../../lib/export';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
@@ -146,7 +148,9 @@ function AuditWorkspaceInner({
               {row.entityType}
             </div>
             {row.entityId && (
-              <div className="font-mono text-[11px] text-[var(--text-muted)]">{row.entityId}</div>
+              <div title={row.entityId} className="font-mono text-[11px] text-[var(--text-muted)]">
+                {formatShortRef(row.entityId)}
+              </div>
             )}
           </div>
         ),
@@ -154,23 +158,25 @@ function AuditWorkspaceInner({
       {
         accessorKey: 'action',
         header: isId ? 'Aksi' : 'Action',
+        width: '250px',
         cell: (row) => <StatusBadge status={row.action} />,
       },
       {
         accessorKey: 'actorId',
         header: isId ? 'Aktor' : 'Actor ID',
         cell: (row) => (
-          <span className="font-mono text-xs text-[var(--text-secondary)]">
-            {row.actorId ?? 'system'}
+          <span title={row.actorId ?? 'system'} className="font-mono text-xs text-[var(--text-secondary)]">
+            {row.actorId ? formatShortRef(row.actorId) : 'system'}
           </span>
         ),
       },
       {
         accessorKey: 'correlationId',
         header: 'Correlation ID',
+        width: '130px',
         cell: (row) => (
-          <span className="font-mono text-xs text-[var(--text-muted)]">
-            {row.correlationId ?? '—'}
+          <span title={row.correlationId ?? undefined} className="font-mono text-xs text-[var(--text-muted)]">
+            {row.correlationId ? formatShortRef(row.correlationId) : '—'}
           </span>
         ),
       },
@@ -210,29 +216,31 @@ function AuditWorkspaceInner({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {isId ? 'Jejak Audit & Kepatuhan' : 'Audit Trail & Compliance'}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {isId
-              ? 'Jejak audit lintas layanan dengan diff JSON sebelum/sesudah dan pelacakan correlationId.'
-              : 'Immutable cross-service audit ledger with before/after JSON diffing and correlation tracing.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[
+          { label: 'BC / GRC' },
+          { label: isId ? 'Jejak Audit' : 'Audit Trail' },
+        ]}
+        title={isId ? 'Jejak Audit & Kepatuhan' : 'Audit Trail & Compliance'}
+        moduleCode="GRC-AUD"
+        subtitle={
+          isId
+            ? 'Jejak audit lintas layanan dengan diff JSON sebelum/sesudah dan pelacakan correlationId.'
+            : 'Immutable cross-service audit ledger with before/after JSON diffing and correlation tracing.'
+        }
+        actions={
+          <>
           <Button variant="secondary" size="sm" onClick={handleExportCsv}>
             <Download className="mr-1.5 h-4 w-4" />
-            Export CSV
-          </Button>
+              Export CSV
+            </Button>
           <Button variant="secondary" size="sm" onClick={handleExportJson}>
             <FileJson className="mr-1.5 h-4 w-4" />
-            Export JSON
-          </Button>
-        </div>
-      </div>
+              Export JSON
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard

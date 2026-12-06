@@ -27,7 +27,7 @@ export function QuickActionsSyncPanel({
 }: QuickActionsSyncPanelProps) {
   return (
     <aside className="space-y-4">
-      <div className="rounded-md border border-border bg-surface overflow-hidden">
+      <div className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
         <div className="flex items-center justify-between border-b border-border bg-surface-alt px-4 py-2.5">
           <h2 className="text-[13px] font-semibold text-ink">
             {isId ? 'Aksi Cepat & Pintasan Modul' : 'Quick Actions & Module Shortcuts'}
@@ -41,7 +41,9 @@ export function QuickActionsSyncPanel({
             className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <BookOpen className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent-soft text-accent">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Entri Jurnal GL' : 'GL Journal Entry'}
@@ -63,7 +65,9 @@ export function QuickActionsSyncPanel({
             className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <FolderTree className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent-soft text-accent">
+                <FolderTree className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Bagan Akun & Fiskal' : 'Chart of Accounts'}
@@ -85,7 +89,9 @@ export function QuickActionsSyncPanel({
             className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <Coins className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent-soft text-accent">
+                <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Mata Uang & Kurs' : 'Currency & FX Rates'}
@@ -107,7 +113,9 @@ export function QuickActionsSyncPanel({
             className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-alt cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <FileSpreadsheet className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent-soft text-accent">
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Laporan BI & Ekspor' : 'BI Reporting & Exports'}
@@ -118,19 +126,19 @@ export function QuickActionsSyncPanel({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
+          <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
         </div>
       </div>
 
-      <div className="rounded-md border border-border bg-surface overflow-hidden">
+      <div className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
         <div className="flex items-center justify-between border-b border-border bg-surface-alt px-4 py-2.5">
           <h3 className="text-[13px] font-semibold text-ink">
             {isId ? 'Status Sinkronisasi & BI' : 'Synchronization & BI Status'}
           </h3>
-          <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
+              <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
         </div>
 
         <dl className="divide-y divide-border-subtle px-4 text-xs">

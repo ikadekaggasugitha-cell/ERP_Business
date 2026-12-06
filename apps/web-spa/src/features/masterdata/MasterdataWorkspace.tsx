@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
-  Database,
   Package,
   Plus,
   RefreshCw,
@@ -10,6 +9,7 @@ import {
   Tag,
   Users,
 } from 'lucide-react';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -122,52 +122,44 @@ function MasterdataContent() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600/10 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
-            <Database className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                Business Partner &amp; Material Master
-              </h1>
-              {!canWrite ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <PageHeader
+        breadcrumbs={[{ label: 'MDG / BC' }, { label: 'Business Partner & Material' }]}
+        title="Business Partner & Material Master"
+        moduleCode="MDG-BP"
+        badges={
+          !canWrite ? (
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-2">
                   <ShieldAlert className="h-3 w-3" /> Read-only
-                </span>
-              ) : null}
-            </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Central registry of customers, suppliers, tax IDs, SKUs, and units of measure.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
+            </span>
+          ) : undefined
+        }
+        subtitle="Central registry of customers, suppliers, tax IDs, SKUs, and units of measure."
+        actions={
+          <>
+            <Button
             variant="outline"
             size="sm"
             leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={() => {
-              void partiesQuery.refetch();
-              void itemsQuery.refetch();
-            }}
-          >
-            Refresh
-          </Button>
-          {canWrite ? (
-            <Button
+              onClick={() => {
+                void partiesQuery.refetch();
+                void itemsQuery.refetch();
+              }}
+            >
+              Refresh
+            </Button>
+            {canWrite ? (
+              <Button
               variant="primary"
-              size="sm"
+            size="sm"
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={activeTab === 'parties' ? openCreateParty : openCreateItem}
-            >
+              >
               {activeTab === 'parties' ? 'New Partner' : 'New Item'}
-            </Button>
-          ) : null}
-        </div>
-      </header>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard

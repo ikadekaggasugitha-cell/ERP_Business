@@ -2,8 +2,8 @@ import * as React from 'react';
 import { Calendar, Plus, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -146,19 +146,18 @@ export function MaintenanceWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'EAM / PS' }, { label: 'Plant Maintenance (PM)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Plant Maintenance & Work Orders
-          </h1>
-        </div>
-        {canWrite ? (
+      <PageHeader
+        breadcrumbs={[{ label: 'EAM / PS' }, { label: 'Plant Maintenance (PM)' }]}
+        title="Plant Maintenance & Work Orders"
+        moduleCode="PM"
+        actions={
+          canWrite ? (
           <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-            New Work Order
-          </Button>
-        ) : null}
-      </div>
+              New Work Order
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Work Orders" value={workOrders.length} icon={<Wrench className="h-4 w-4" />} accent="brand" />

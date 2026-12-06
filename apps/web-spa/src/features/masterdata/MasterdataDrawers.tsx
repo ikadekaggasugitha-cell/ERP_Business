@@ -68,7 +68,7 @@ export function PartyDetailDrawer({
       }
     >
       {partyDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading partner details…</p>
+        <p className="text-sm text-ink-muted">Loading partner details…</p>
       ) : partyDetailQuery.error ? (
         <ErrorState
           error={partyDetailQuery.error}
@@ -76,9 +76,9 @@ export function PartyDetailDrawer({
         />
       ) : partyDetailQuery.data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <span className="text-xs text-slate-500">Type</span>
+              <span className="text-xs text-ink-muted">Type</span>
               <div className="mt-1">
                 <StatusBadge
                   status={partyDetailQuery.data.partyType.toUpperCase()}
@@ -88,19 +88,19 @@ export function PartyDetailDrawer({
               </div>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Tax ID</span>
-              <p className="mt-1 font-mono text-xs font-medium text-slate-800 dark:text-slate-200">
+              <span className="text-xs text-ink-muted">Tax ID</span>
+              <p className="mt-1 font-mono text-xs font-medium text-ink">
                 {partyDetailQuery.data.taxId || 'Not registered'}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Visibility</span>
+              <span className="text-xs text-ink-muted">Visibility</span>
               <p className="mt-1 text-xs font-medium">
                 {partyDetailQuery.data.isShared ? 'Shared across orgs' : 'Organization local'}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Row Version</span>
+              <span className="text-xs text-ink-muted">Row Version</span>
               <p className="mt-1 font-mono text-xs">v{partyDetailQuery.data.rowVersion}</p>
             </div>
           </div>
@@ -110,7 +110,7 @@ export function PartyDetailDrawer({
               <MapPin className="h-3.5 w-3.5" /> Registered Addresses
             </h3>
             {partyDetailQuery.data.addresses.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-800">
+              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-ink-muted">
                 No addresses recorded for this business partner.
               </p>
             ) : (
@@ -118,7 +118,7 @@ export function PartyDetailDrawer({
                 {partyDetailQuery.data.addresses.map((addr) => (
                   <div
                     key={addr.id}
-                    className="rounded-lg border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-lg border border-border bg-surface p-3 text-xs"
                   >
                     <div className="mb-1 flex items-center justify-between">
                       <span className="font-semibold uppercase text-brand-700 dark:text-brand-300">
@@ -128,11 +128,11 @@ export function PartyDetailDrawer({
                         <StatusBadge status="ACTIVE" label="Primary" tone="success" />
                       ) : null}
                     </div>
-                    <p className="text-slate-800 dark:text-slate-200">{addr.line1}</p>
+                    <p className="text-ink">{addr.line1}</p>
                     {addr.line2 ? (
-                      <p className="text-slate-600 dark:text-slate-400">{addr.line2}</p>
+                      <p className="text-ink-muted">{addr.line2}</p>
                     ) : null}
-                    <p className="text-slate-500">
+                    <p className="text-ink-muted">
                       {[addr.city, addr.stateProvince, addr.postalCode, addr.countryCode]
                         .filter(Boolean)
                         .join(', ')}
@@ -209,14 +209,14 @@ export function ItemDetailDrawer({
       }
     >
       {itemDetailQuery.isLoading ? (
-        <p className="text-sm text-slate-500">Loading item details…</p>
+        <p className="text-sm text-ink-muted">Loading item details…</p>
       ) : itemDetailQuery.error ? (
         <ErrorState error={itemDetailQuery.error} onRetry={() => void itemDetailQuery.refetch()} />
       ) : itemDetailQuery.data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
             <div>
-              <span className="text-xs text-slate-500">Item Type</span>
+              <span className="text-xs text-ink-muted">Item Type</span>
               <div className="mt-1">
                 <StatusBadge
                   status={itemDetailQuery.data.itemType.toUpperCase()}
@@ -226,11 +226,11 @@ export function ItemDetailDrawer({
               </div>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Base UOM</span>
+              <span className="text-xs text-ink-muted">Base UOM</span>
               <p className="mt-1 font-mono text-sm font-semibold">{itemDetailQuery.data.baseUom}</p>
             </div>
             <div>
-              <span className="text-xs text-slate-500">Concurrency Version</span>
+              <span className="text-xs text-ink-muted">Concurrency Version</span>
               <p className="mt-1 font-mono text-xs">v{itemDetailQuery.data.rowVersion}</p>
             </div>
           </div>
@@ -240,11 +240,11 @@ export function ItemDetailDrawer({
               UOM Conversions
             </h3>
             {itemDetailQuery.data.uoms.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-800">
+              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-ink-muted">
                 Uses base unit ({itemDetailQuery.data.baseUom}) only.
               </p>
             ) : (
-              <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              <div className="divide-y divide-border rounded-lg border border-border">
                 {itemDetailQuery.data.uoms.map((uom) => (
                   <div
                     key={uom.id}
@@ -256,7 +256,7 @@ export function ItemDetailDrawer({
                         <StatusBadge status="ACTIVE" label="Base" tone="brand" />
                       ) : null}
                     </div>
-                    <span className="font-money text-slate-600 dark:text-slate-300">
+                    <span className="font-money text-ink-2">
                       1 {uom.uomCode} = {formatNumber(uom.conversionToBase, 4, locale)}{' '}
                       {itemDetailQuery.data.baseUom}
                     </span>

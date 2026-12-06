@@ -124,7 +124,7 @@ export function FiscalPeriodsTab({
         header: isId ? 'Periode' : 'Period',
         width: '120px',
         cell: (row) => (
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+          <span className="font-mono font-semibold text-ink">
             #{row.periodNo}
           </span>
         ),
@@ -135,7 +135,7 @@ export function FiscalPeriodsTab({
         cell: (row) => {
           const yr = yearById.get(row.fiscalYearId);
           return (
-            <span className="font-medium text-slate-800 dark:text-slate-200">
+            <span className="font-medium text-ink">
               {yr ? `${yr.yearNo} — ${yr.name}` : row.fiscalYearId.slice(0, 8)}
             </span>
           );
@@ -173,7 +173,7 @@ export function FiscalPeriodsTab({
           const norm = row.status.trim().toUpperCase();
           if (!canWrite || norm === 'LOCKED') {
             return (
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-ink-muted">
                 {norm === 'LOCKED' ? (isId ? 'Final / Terkunci' : 'Permanently Locked') : '—'}
               </span>
             );
@@ -183,8 +183,8 @@ export function FiscalPeriodsTab({
             <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
               {norm === 'OPEN' ? (
                 <Button
-                  variant="outline"
-                  size="xs"
+                    variant="outline"
+                    size="xs"
                   isLoading={transitionMutation.isPending}
                   onClick={() => transitionMutation.mutate({ period: row, action: 'close' })}
                 >
@@ -195,8 +195,8 @@ export function FiscalPeriodsTab({
               {norm === 'CLOSED' ? (
                 <>
                   <Button
-                    variant="outline"
-                    size="xs"
+                  variant="outline"
+                  size="xs"
                     leftIcon={<LockOpen className="h-3 w-3" />}
                     isLoading={transitionMutation.isPending}
                     onClick={() => transitionMutation.mutate({ period: row, action: 'reopen' })}
@@ -204,8 +204,8 @@ export function FiscalPeriodsTab({
                     {isId ? 'Buka Ulang' : 'Reopen'}
                   </Button>
                   <Button
-                    variant="danger"
-                    size="xs"
+              variant="danger"
+                  size="xs"
                     leftIcon={<Lock className="h-3 w-3" />}
                     disabled={transitionMutation.isPending}
                     onClick={() => setConfirmLockPeriod(row)}
@@ -225,22 +225,22 @@ export function FiscalPeriodsTab({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <CalendarDays className="h-4 w-4 text-brand-600 dark:text-brand-400" aria-hidden="true" />
                 {isId ? 'Kalender Fiskal' : 'Fiscal Calendars'}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-ink-muted">
                 {calendars.length} {isId ? 'kalender terdaftar' : 'registered calendars'}
               </p>
             </div>
             {canWrite ? (
               <Button
-                variant="outline"
-                size="xs"
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  variant="outline"
+                  size="xs"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
                 onClick={() => setCalendarDialogOpen(true)}
               >
                 {isId ? 'Kalender Baru' : 'New Calendar'}
@@ -248,19 +248,19 @@ export function FiscalPeriodsTab({
             ) : null}
           </div>
 
-          <ul className="mt-3 divide-y divide-slate-100 text-xs dark:divide-slate-800">
+          <ul className="mt-3 divide-y divide-border-subtle text-xs">
             {calendars.length === 0 ? (
-              <li className="py-4 text-center text-slate-500 dark:text-slate-400">
+              <li className="py-4 text-center text-ink-muted">
                 {isId ? 'Belum ada kalender fiskal.' : 'No fiscal calendars configured.'}
               </li>
             ) : (
               calendars.map((c) => (
                 <li key={c.id} className="flex items-center justify-between py-2">
                   <div>
-                    <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    <span className="font-mono font-semibold text-ink">
                       {c.code}
                     </span>{' '}
-                    <span className="text-slate-600 dark:text-slate-300">- {c.name}</span>
+                    <span className="text-ink-2">- {c.name}</span>
                   </div>
                   <StatusBadge status="ACTIVE" label={c.periodType} tone="neutral" dot={false} />
                 </li>
@@ -269,22 +269,22 @@ export function FiscalPeriodsTab({
           </ul>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-semibold text-ink">
                 {isId ? 'Tahun Fiskal' : 'Fiscal Years'}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-ink-muted">
                 {fiscalYears.length} {isId ? 'tahun buku aktif' : 'configured fiscal years'}
               </p>
             </div>
             {canWrite ? (
               <Button
-                variant="outline"
-                size="xs"
+                  variant="outline"
+                  size="xs"
                 disabled={calendars.length === 0}
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
                 onClick={() => setYearDialogOpen(true)}
               >
                 {isId ? 'Tahun Fiskal Baru' : 'New Fiscal Year'}
@@ -292,20 +292,20 @@ export function FiscalPeriodsTab({
             ) : null}
           </div>
 
-          <ul className="mt-3 divide-y divide-slate-100 text-xs dark:divide-slate-800">
+          <ul className="mt-3 divide-y divide-border-subtle text-xs">
             {fiscalYears.length === 0 ? (
-              <li className="py-4 text-center text-slate-500 dark:text-slate-400">
+              <li className="py-4 text-center text-ink-muted">
                 {isId ? 'Belum ada tahun fiskal.' : 'No fiscal years configured.'}
               </li>
             ) : (
               fiscalYears.map((y) => (
                 <li key={y.id} className="flex items-center justify-between gap-2 py-2">
                   <div>
-                    <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                    <span className="font-mono font-semibold text-ink">
                       {y.yearNo}
                     </span>{' '}
-                    <span className="text-slate-700 dark:text-slate-300">{y.name}</span>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-ink-2">{y.name}</span>
+                    <p className="text-[11px] text-ink-muted">
                       {calendarById.get(y.fiscalCalendarId)?.code ?? ''} · {y.startDate} → {y.endDate}
                     </p>
                   </div>
@@ -332,8 +332,8 @@ export function FiscalPeriodsTab({
           </div>
           <div className="flex items-center gap-2">
             <Button
-              variant="danger"
-              size="xs"
+                    variant="danger"
+                  size="xs"
               isLoading={transitionMutation.isPending}
               onClick={() =>
                 transitionMutation.mutate({ period: confirmLockPeriod, action: 'lock' })
@@ -380,7 +380,7 @@ export function FiscalPeriodsTab({
               variant="primary"
               size="sm"
               disabled={fiscalYears.length === 0}
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
+                leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setPeriodDialogOpen(true)}
             >
               {isId ? 'Tambah Periode' : 'New Period'}

@@ -23,11 +23,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent text-accent-ink hover:bg-accent-hover active:bg-accent-active border border-transparent',
+    'bg-accent text-accent-ink hover:bg-accent-hover active:bg-accent-active border border-transparent font-semibold',
   secondary:
     'bg-surface-muted text-ink hover:bg-border-subtle border border-border',
   outline:
-    'bg-surface text-ink hover:bg-surface-alt border border-border-strong',
+    'bg-surface text-accent hover:bg-accent-soft border border-accent-border font-medium',
   ghost:
     'bg-transparent text-ink-2 hover:bg-surface-muted hover:text-ink border border-transparent',
   danger:
@@ -39,11 +39,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'h-7 px-2.5 text-xs gap-1.5 rounded',
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded',
-  md: 'h-9 px-3.5 text-[13px] gap-2 rounded',
-  lg: 'h-10 px-4 text-[13px] gap-2 rounded',
-  icon: 'h-8 w-8 p-0 rounded',
+  xs: 'h-7 px-2.5 text-xs gap-1.5 rounded-md',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
+  md: 'h-9 px-3.5 text-[13px] gap-2 rounded-lg',
+  lg: 'h-10 px-4 text-[13px] gap-2 rounded-lg',
+  icon: 'h-8 w-8 p-0 rounded-lg',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

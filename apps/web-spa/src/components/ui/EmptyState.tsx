@@ -18,7 +18,7 @@ export function EmptyState({
   description,
   action,
   onResetFilters,
-  imageSrc = '/empty-state.png',
+  imageSrc,
   className,
 }: EmptyStateProps) {
   const { t } = useTranslation();
@@ -39,7 +39,9 @@ export function EmptyState({
           className="h-20 w-20 object-contain mb-3 opacity-85"
         />
       ) : (
-        <FolderOpen className="mb-3 h-8 w-8 text-ink-muted" aria-hidden="true" />
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-accent-border bg-accent-soft text-accent">
+          <FolderOpen className="h-5 w-5" aria-hidden="true" />
+        </div>
       )}
 
       <h3 className="text-sm font-medium text-ink">

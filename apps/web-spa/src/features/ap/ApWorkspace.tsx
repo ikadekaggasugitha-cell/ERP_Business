@@ -4,6 +4,7 @@ import { CheckCircle2, CreditCard, FileText, Plus, Receipt } from 'lucide-react'
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '@/components/data-table/VirtualizedTable';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { Select } from '@/components/ui/Select';
@@ -132,7 +133,7 @@ export function ApWorkspace() {
       ),
     },
     {
-      header: 'Vendor',
+          header: 'Vendor',
       width: '174px',
       cell: (row) => {
         const party = partyById.get(row.vendorId);
@@ -142,7 +143,9 @@ export function ApWorkspace() {
             <p className="truncate font-mono text-[11px] text-ink-muted">{party.code}</p>
           </div>
         ) : (
-          <span className="font-mono text-xs text-ink-muted">{row.vendorId.slice(0, 13)}…</span>
+          <span title={row.vendorId} className="font-mono text-xs text-ink-muted">
+            BP-{row.vendorId.slice(-4).toUpperCase()}
+          </span>
         );
       },
     },
@@ -210,7 +213,7 @@ export function ApWorkspace() {
       [
         { header: 'Invoice No', accessor: (r) => r.invoiceNo },
         {
-          header: 'Vendor',
+      header: 'Vendor',
           accessor: (r) => partyById.get(r.vendorId)?.name ?? r.vendorId,
         },
         { header: 'Vendor ID', accessor: (r) => r.vendorId },
@@ -228,36 +231,19 @@ export function ApWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
-              {t('nav.ap')}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-2">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  listQuery.isError
-                    ? 'bg-rose-500'
-                    : listQuery.isFetching
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                }`}
-              />
-              FI-AP
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-ink-muted">
-            Supplier invoice intake, multi-line GL cost distribution, and General Ledger posting.
-          </p>
-        </div>
-
-        {canWrite && (
+      <PageHeader
+        breadcrumbs={[{ label: 'FI' }, { label: t('nav.ap') }]}
+        title={t('nav.ap')}
+        moduleCode="FI-AP"
+        subtitle="Supplier invoice intake, multi-line GL cost distribution, and General Ledger posting."
+        actions={
+          canWrite ? (
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={handleOpenCreate}>
-            New Vendor Invoice
-          </Button>
-        )}
-      </div>
+              New Vendor Invoice
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
@@ -323,7 +309,7 @@ export function ApWorkspace() {
         toolbar={{
           searchValue: searchTerm,
           onSearchChange: setSearchTerm,
-          searchPlaceholder: 'Search invoice number, vendor, currency...',
+          searchPlaceholder: 'Search invoice, vendor, currency...',
           onExportCsv: filteredItems.length > 0 ? handleExportCsv : undefined,
           filters: (
             <Select

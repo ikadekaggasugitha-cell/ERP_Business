@@ -11,10 +11,10 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, error, numeric, leftIcon, rightAdornment, type = 'text', ...props }, ref) => {
     const baseInputClass = cn(
-      'w-full h-9 rounded border bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors',
+      'w-full h-9 rounded-lg border bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors',
       error
         ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'
-        : 'border-border-strong focus-visible:outline-2 focus-visible:outline-focus',
+        : 'border-border-strong hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-focus',
       'disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-muted disabled:text-ink-muted',
       numeric && 'font-money text-right',
       leftIcon ? 'pl-9' : '',

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { KeyRound, Plus, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -116,15 +117,15 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
   ) => {
     if (!effectiveRoleId || !canWrite || activeRole?.isSystem) return;
     const toGrant =
-      mode === 'full'
+        mode === 'full'
         ? perms.filter((p) => !grantedSet.has(p.id))
-        : mode === 'view'
+          : mode === 'view'
           ? perms.filter((p) => p.action.toLowerCase() === 'read' && !grantedSet.has(p.id))
           : [];
     const toRevoke =
       mode === 'none'
         ? perms.filter((p) => grantedSet.has(p.id))
-        : mode === 'view'
+          : mode === 'view'
           ? perms.filter((p) => p.action.toLowerCase() !== 'read' && grantedSet.has(p.id))
           : [];
     if (toGrant.length === 0 && toRevoke.length === 0) return;
@@ -138,11 +139,11 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
         await revokePerm.mutateAsync({ permissionId: perm.id });
       }
       const modeLabel =
-        mode === 'full'
+      mode === 'full'
           ? isId
             ? 'Akses Penuh'
             : 'Full Access'
-          : mode === 'view'
+        : mode === 'view'
             ? isId
               ? 'Lihat Saja'
               : 'View Only'
@@ -193,36 +194,38 @@ function SecurityWorkspaceInner({ orgId, canWrite }: SecurityWorkspaceInnerProps
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            {isId ? 'Peran & Otorisasi RBAC' : 'Roles & Authorizations (RBAC)'}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {isId
-              ? 'Kelola peran keamanan, katalog izin modul, dan matriks pemberian hak akses interaktif.'
-              : 'Configure roles, permission catalog, and interactive module-level RBAC permission assignments.'}
-          </p>
-        </div>
-
-        {canWrite && (
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        breadcrumbs={[
+          { label: 'BC / GRC' },
+          { label: isId ? 'Peran & Otorisasi' : 'Roles & RBAC' },
+        ]}
+        title={isId ? 'Peran & Otorisasi RBAC' : 'Roles & Authorizations (RBAC)'}
+        moduleCode="BC-SEC"
+        subtitle={
+          isId
+            ? 'Kelola peran keamanan, katalog izin modul, dan matriks pemberian hak akses interaktif.'
+            : 'Configure roles, permission catalog, and interactive module-level RBAC permission assignments.'
+        }
+        actions={
+          canWrite ? (
+            <>
             <Button variant="secondary" onClick={() => setPermDialogOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" />
-              New Permission
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingRole(null);
-                setRoleDialogOpen(true);
-              }}
-            >
+                New Permission
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingRole(null);
+                  setRoleDialogOpen(true);
+                }}
+              >
               <Plus className="mr-1.5 h-4 w-4" />
-              New Role
-            </Button>
-          </div>
-        )}
-      </div>
+                New Role
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {!canWrite && (
         <div

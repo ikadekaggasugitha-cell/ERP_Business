@@ -308,7 +308,7 @@ export function DeleteSalesOrderDialog({
         </>
       }
     >
-      <p className="text-sm text-slate-600 dark:text-slate-300">
+      <p className="text-sm text-ink-2">
         Optimistic concurrency check:{' '}
         <code className="font-mono text-xs">v{deletingSo?.rowVersion}</code>.
       </p>

@@ -62,7 +62,7 @@ export interface HrText {
 }
 
 const EN_TEXT: HrText = {
-  title: 'Human Resources & Organization Staffing',
+  title: 'Personnel Administration',
   subtitle: 'Manage employee directory, PII-protected records, employment history, compensation grades, and positions.',
   readOnlyHint: 'Read-only mode: hr:write permission is required to create, update, or terminate records.',
   tabEmployees: 'Employees',
@@ -74,7 +74,7 @@ const EN_TEXT: HrText = {
   addEmployee: 'New Employee',
   editEmployee: 'Edit Employee',
   addPosition: 'New Position',
-  searchPlaceholder: 'Filter loaded rows by name or employee #...',
+  searchPlaceholder: 'Search name or employee #...',
   nationalIdFilterPlaceholder: 'Exact National ID (NIK) lookup...',
   statusAll: 'All Statuses',
   statusActive: 'Active',
@@ -123,7 +123,7 @@ const EN_TEXT: HrText = {
 };
 
 const ID_TEXT: HrText = {
-  title: 'Sumber Daya Manusia & Kepegawaian',
+  title: 'Administrasi SDM',
   subtitle: 'Kelola direktori karyawan, perlindungan PII, riwayat penempatan, grade kompensasi, dan posisi jabatan.',
   readOnlyHint: 'Mode baca-saja: izin hr:write diperlukan untuk membuat, mengubah, atau memberhentikan karyawan.',
   tabEmployees: 'Karyawan',
@@ -135,7 +135,7 @@ const ID_TEXT: HrText = {
   addEmployee: 'Tambah Karyawan',
   editEmployee: 'Ubah Karyawan',
   addPosition: 'Tambah Posisi',
-  searchPlaceholder: 'Saring baris termuat berdasarkan nama atau NIP...',
+  searchPlaceholder: 'Cari nama atau NIP...',
   nationalIdFilterPlaceholder: 'Cari NIK persis...',
   statusAll: 'Semua Status',
   statusActive: 'Aktif',

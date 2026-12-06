@@ -2,8 +2,8 @@ import * as React from 'react';
 import { FolderKanban, Plus, Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -87,8 +87,8 @@ export function ProjectsWorkspace() {
       cell: (r) =>
         canApprove && r.status === 'Draft' ? (
           <Button
-            size="sm"
-            variant="primary"
+                  size="sm"
+                  variant="primary"
             onClick={(e) => {
               e.stopPropagation();
               void approveBilling.mutateAsync({ id: r.id, rowVersion: r.rowVersion }).then(
@@ -125,19 +125,18 @@ export function ProjectsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'EAM / PS' }, { label: 'Project System (PS)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Project System & WBS Billing
-          </h1>
-        </div>
-        {canWrite ? (
+      <PageHeader
+        breadcrumbs={[{ label: 'EAM / PS' }, { label: 'Project System (PS)' }]}
+        title="Project System & WBS Billing"
+        moduleCode="PS"
+        actions={
+          canWrite ? (
           <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-            New Project
-          </Button>
-        ) : null}
-      </div>
+              New Project
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Total Projects" value={projects.length} icon={<FolderKanban className="h-4 w-4" />} accent="brand" />
@@ -197,15 +196,15 @@ export function ProjectsWorkspace() {
             <div className="flex gap-2 justify-end">
               {selectedProject.status === 'Draft' ? (
                 <Button
-                  size="sm"
-                  variant="primary"
+            size="sm"
+            variant="primary"
                   onClick={() =>
                     void transitionProject.mutateAsync({ id: selectedProject.id, action: 'activate', rowVersion: selectedProject.rowVersion }).then(
                       () => {
                         toast.success('Project activated');
                         setSelectedProject(null);
                       },
-                      (err) => showApiError(err, 'Failed')
+                        (err) => showApiError(err, 'Failed')
                     )
                   }
                 >
@@ -215,7 +214,7 @@ export function ProjectsWorkspace() {
               {selectedProject.status === 'Active' ? (
                 <>
                   <Button
-                    size="sm"
+            size="sm"
                     variant="outline"
                     onClick={() =>
                       void transitionProject.mutateAsync({ id: selectedProject.id, action: 'hold', rowVersion: selectedProject.rowVersion }).then(
@@ -223,14 +222,14 @@ export function ProjectsWorkspace() {
                           toast.success('Project placed on hold');
                           setSelectedProject(null);
                         },
-                        (err) => showApiError(err, 'Failed')
+                      (err) => showApiError(err, 'Failed')
                       )
                     }
                   >
                     Hold
                   </Button>
                   <Button
-                    size="sm"
+            size="sm"
                     variant="danger"
                     onClick={() =>
                       void transitionProject.mutateAsync({ id: selectedProject.id, action: 'close', rowVersion: selectedProject.rowVersion }).then(
@@ -238,7 +237,7 @@ export function ProjectsWorkspace() {
                           toast.success('Project closed');
                           setSelectedProject(null);
                         },
-                        (err) => showApiError(err, 'Failed')
+                      (err) => showApiError(err, 'Failed')
                       )
                     }
                   >
@@ -253,17 +252,17 @@ export function ProjectsWorkspace() {
         <div className="space-y-3 text-xs">
           <h3 className="font-medium text-ink-muted">Work Breakdown Structure (WBS)</h3>
           {(wbsQ.data ?? []).length === 0 ? (
-            <p className="text-slate-500">No WBS elements defined yet.</p>
+            <p className="text-ink-muted">No WBS elements defined yet.</p>
           ) : (
             (wbsQ.data ?? []).map((w) => (
               <div
                 key={w.id}
                 style={{ paddingLeft: `${Math.max(0, w.levelNo - 1) * 16 + 12}px` }}
-                className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 py-2 pr-3"
+                className="flex items-center justify-between rounded-lg border border-border py-2 pr-3"
               >
                 <span className="font-mono font-semibold">{w.code}</span>
                 <span className="flex-1 px-2 truncate">{w.name}</span>
-                <span className="text-slate-400 font-mono">L{w.levelNo}</span>
+                <span className="text-ink-muted font-mono">L{w.levelNo}</span>
               </div>
             ))
           )}

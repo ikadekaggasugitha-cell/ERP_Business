@@ -272,9 +272,9 @@ export function DashboardWorkspace() {
               {isId ? 'Ringkasan Eksekutif' : 'Overview Dashboard'}
             </h1>
             {activeOrg ? (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-[3px] border border-border bg-surface-alt px-2 py-0.5 text-[11px] font-mono text-ink-2">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 text-[11px] font-mono font-semibold text-accent">
                 <span>{activeOrg.code}</span>
-                <span className="text-ink-muted">{baseCurrency}</span>
+                <span className="opacity-75">{baseCurrency}</span>
               </span>
             ) : null}
           </div>
@@ -285,9 +285,9 @@ export function DashboardWorkspace() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          <div className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-surface px-2.5 text-xs">
-            <Coins className="h-3.5 w-3.5 text-ink-muted shrink-0" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs shadow-[var(--shadow-card)]">
+            <Coins className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
             <span className="text-ink-muted">{isId ? 'Valas:' : 'CCY:'}</span>
             <span className="font-mono font-medium text-ink">
               {activeCurrencyCodes.join(', ')}
@@ -296,7 +296,7 @@ export function DashboardWorkspace() {
 
           <Button
             variant="outline"
-            size="sm"
+              size="sm"
             onClick={handleRefreshAll}
             isLoading={isRefreshing}
             leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
@@ -307,7 +307,7 @@ export function DashboardWorkspace() {
           {canCreateGl ? (
             <Button
               variant="primary"
-              size="sm"
+            size="sm"
               leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setJournalFormOpen(true)}
             >
@@ -320,34 +320,25 @@ export function DashboardWorkspace() {
       {/* Live Microservice Mesh Strip */}
       <section
         aria-label={isId ? 'Status layanan mikro' : 'Microservice runtime status'}
-        className="rounded-md border border-border bg-surface flex items-stretch divide-x divide-border overflow-x-auto no-scrollbar"
+        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"
       >
         {serviceMesh.map((svc) => {
           const content = (
-            <div className="flex items-center justify-between gap-3 px-3 py-2 min-w-[152px] sm:min-w-0 flex-1">
+            <div className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full shrink-0',
-                    svc.state === 'ok' && 'bg-ok',
-                    svc.state === 'syncing' && 'bg-cool',
-                    svc.state === 'error' && 'bg-bad',
-                    (svc.state === 'polling' || svc.state === 'restricted') && 'bg-ink-muted'
-                  )}
-                  aria-hidden="true"
-                />
-                <span className="font-mono text-[11px] font-medium text-ink shrink-0">
+                <span className="rounded bg-accent-soft border border-accent-border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent shrink-0">
                   {svc.code}
                 </span>
-                <span className="text-xs text-ink-muted truncate">{svc.label}</span>
+                <span className="text-xs font-medium text-ink truncate">{svc.label}</span>
               </div>
               <span
                 className={cn(
-                  'text-[11px] font-medium shrink-0',
-                  svc.state === 'ok' && 'text-ok',
-                  svc.state === 'syncing' && 'text-cool',
-                  svc.state === 'error' && 'text-bad',
-                  (svc.state === 'polling' || svc.state === 'restricted') && 'text-ink-muted'
+                  'rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold shrink-0',
+                  svc.state === 'ok' && 'border-ok-border bg-ok-soft text-ok',
+                  svc.state === 'syncing' && 'border-info-border bg-info-soft text-info',
+                  svc.state === 'error' && 'border-bad-border bg-bad-soft text-bad',
+                  (svc.state === 'polling' || svc.state === 'restricted') &&
+                    'border-border bg-surface-muted text-ink-muted'
                 )}
               >
                 {meshStateLabel(svc.state)}
@@ -357,7 +348,10 @@ export function DashboardWorkspace() {
 
           if (!svc.to) {
             return (
-              <div key={svc.code} className="flex-1 flex">
+              <div
+                key={svc.code}
+                className="flex rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
+              >
                 {content}
               </div>
             );
@@ -368,7 +362,7 @@ export function DashboardWorkspace() {
               key={svc.code}
               type="button"
               onClick={() => handleNavigate(svc.to!)}
-              className="flex-1 flex text-left hover:bg-surface-alt cursor-pointer transition-colors"
+              className="flex w-full rounded-xl border border-border bg-surface text-left shadow-[var(--shadow-card)] hover:border-accent-border hover:bg-surface-alt cursor-pointer transition-colors"
             >
               {content}
             </button>

@@ -46,7 +46,7 @@ export function RolesListTab({
                 {role.isSystem && (
                   <span
                     title="System Role Locked"
-                    className="inline-flex items-center gap-0.5 rounded bg-slate-500/15 px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300"
+                    className="inline-flex items-center gap-0.5 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] text-ink-2"
                   >
                     <Lock className="h-2.5 w-2.5" />
                     SYSTEM

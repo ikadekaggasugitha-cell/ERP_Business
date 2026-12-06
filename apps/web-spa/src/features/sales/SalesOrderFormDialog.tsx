@@ -49,7 +49,7 @@ export function SalesOrderFormDialog({
       customerId: '',
       orderDate: new Date().toISOString().slice(0, 10),
       currencyCode: defaultCurrency,
-      lines: [{ itemId: '', orderQty: '1.00', unitPrice: '0.00' }],
+        lines: [{ itemId: '', orderQty: '1.00', unitPrice: '0.00' }],
     },
   });
 
@@ -81,7 +81,7 @@ export function SalesOrderFormDialog({
         customerId: '',
         orderDate: new Date().toISOString().slice(0, 10),
         currencyCode: defaultCurrency,
-        lines: [{ itemId: '', orderQty: '1.00', unitPrice: '0.00' }],
+      lines: [{ itemId: '', orderQty: '1.00', unitPrice: '0.00' }],
       });
     }
   }, [open, editingSo, defaultCurrency, soForm]);
@@ -209,15 +209,15 @@ export function SalesOrderFormDialog({
           )}
         </FormField>
 
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="space-y-3 rounded-xl border border-border bg-surface-alt p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-medium text-ink-muted">
               Order Line Items
             </h3>
             <Button
-              type="button"
+                        type="button"
               variant="outline"
-              size="xs"
+                        size="xs"
               leftIcon={<Plus className="h-3.5 w-3.5" />}
               onClick={() => soLinesArray.append({ itemId: '', orderQty: '1.00', unitPrice: '0.00' })}
             >
@@ -234,7 +234,7 @@ export function SalesOrderFormDialog({
               return (
                 <div
                   key={fieldItem.id}
-                  className="grid grid-cols-1 items-end gap-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-12"
+                  className="grid grid-cols-1 items-end gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-12"
                 >
                   <FormField
                     label={`Item #${idx + 1}`}
@@ -308,14 +308,14 @@ export function SalesOrderFormDialog({
                   </FormField>
 
                   <div className="flex items-center justify-between gap-2 sm:col-span-2 sm:justify-end">
-                    <span className="font-money text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <span className="font-money text-xs font-semibold text-ink-2">
                       {formatCurrency(lineSubtotal, watchedSoCurrency, locale, 2)}
                     </span>
                     {soLinesArray.fields.length > 1 ? (
                       <Button
-                        type="button"
+              type="button"
                         variant="ghost"
-                        size="xs"
+              size="xs"
                         className="text-rose-600"
                         onClick={() => soLinesArray.remove(idx)}
                       >
@@ -328,9 +328,9 @@ export function SalesOrderFormDialog({
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
-            <span className="text-xs font-medium text-slate-500">Exact SO Total</span>
-            <span className="font-money text-base font-bold text-slate-900 dark:text-slate-100">
+          <div className="flex items-center justify-between border-t border-border pt-3">
+            <span className="text-xs font-medium text-ink-muted">Exact SO Total</span>
+            <span className="font-money text-base font-bold text-ink">
               {formatCurrency(computedSoTotal, watchedSoCurrency, locale, 2)}
             </span>
           </div>

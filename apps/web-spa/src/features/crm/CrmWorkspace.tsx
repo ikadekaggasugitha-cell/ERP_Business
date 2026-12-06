@@ -2,8 +2,8 @@ import * as React from 'react';
 import { Handshake, Headset, Plus, Target } from 'lucide-react';
 import { toast } from 'sonner';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { AppDialog } from '../../components/ui/AppDialog';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
@@ -249,19 +249,18 @@ export function CrmWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Breadcrumbs items={[{ label: 'SD / CX' }, { label: 'Customer Management (CX-CRM)' }]} />
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Customer Management & Pipeline
-          </h1>
-        </div>
-        {canWrite ? (
+      <PageHeader
+        breadcrumbs={[{ label: 'SD / CX' }, { label: 'Customer Management (CX-CRM)' }]}
+        title="Customer Management & Pipeline"
+        moduleCode="CX-CRM"
+        actions={
+          canWrite ? (
           <Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateLeadOpen(true)}>
-            New Lead
-          </Button>
-        ) : null}
-      </div>
+              New Lead
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Active Leads" value={leads.length} icon={<Target className="h-4 w-4" />} accent="brand" />

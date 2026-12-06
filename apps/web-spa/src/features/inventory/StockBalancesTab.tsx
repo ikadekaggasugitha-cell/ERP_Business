@@ -80,7 +80,7 @@ export function StockBalancesTab({
               {item ? item.code : shortId(row.itemId)}
             </span>
             {item ? (
-              <span className="ml-1.5 text-slate-700 dark:text-slate-300">{item.name}</span>
+              <span className="ml-1.5 text-ink-2">{item.name}</span>
             ) : null}
           </div>
         );
@@ -91,7 +91,7 @@ export function StockBalancesTab({
       accessorKey: 'warehouseId',
       width: '18%',
       cell: (row) => (
-        <span className="text-slate-700 dark:text-slate-300">
+        <span className="text-ink-2">
           {formatWarehouseLabel(row.warehouseId)}
         </span>
       ),
@@ -142,7 +142,7 @@ export function StockBalancesTab({
       width: '12%',
       align: 'right',
       cell: (row) => (
-        <span className="font-money text-slate-600 dark:text-slate-300">
+        <span className="font-money text-ink-2">
           {formatCurrency(row.avgCost, currencyCode, locale, 2)}
         </span>
       ),
