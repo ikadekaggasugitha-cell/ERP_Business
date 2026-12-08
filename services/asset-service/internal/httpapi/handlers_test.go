@@ -19,6 +19,7 @@ type fakeAssetStore struct {
 	completed   bool
 	createCalls int
 	assetRow    *astdb.AstAsset
+	locs        []astdb.ListFunctionalLocationsRow
 }
 
 func (f *fakeAssetStore) CreateAsset(context.Context, []uuid.UUID, astdb.CreateAssetParams) (astdb.CreateAssetRow, error) {
@@ -64,6 +65,20 @@ func (f *fakeAssetStore) RecordVerificationAndEmit(context.Context, []uuid.UUID,
 }
 func (f *fakeAssetStore) ListVerifications(context.Context, []uuid.UUID, *uuid.UUID, int32, int32) ([]astdb.AstAssetVerification, int64, error) {
 	return nil, 0, nil
+}
+func (f *fakeAssetStore) CreateFunctionalLocation(_ context.Context, _ []uuid.UUID, arg astdb.CreateFunctionalLocationParams) (astdb.CreateFunctionalLocationRow, error) {
+	row := astdb.CreateFunctionalLocationRow{
+		ID: uuid.New(), Code: arg.Code, Name: arg.Name,
+		ParentLocationID: arg.ParentLocationID, PlantOrgID: arg.PlantOrgID, Status: arg.Status, RowVersion: 1,
+	}
+	f.locs = append(f.locs, astdb.ListFunctionalLocationsRow{
+		ID: row.ID, OrganizationID: arg.OrganizationID, Code: row.Code, Name: row.Name,
+		ParentLocationID: row.ParentLocationID, PlantOrgID: row.PlantOrgID, Status: row.Status, RowVersion: 1,
+	})
+	return row, nil
+}
+func (f *fakeAssetStore) ListFunctionalLocations(context.Context, []uuid.UUID, int32, int32) ([]astdb.ListFunctionalLocationsRow, int64, error) {
+	return f.locs, int64(len(f.locs)), nil
 }
 
 func newTestMux(store AssetStore) http.Handler {

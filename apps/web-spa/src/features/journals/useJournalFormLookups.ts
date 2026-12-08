@@ -7,10 +7,12 @@ import { buildSearchParams } from '@/lib/feature-utils';
 import type { ListEnvelope } from '../../types';
 import type {
   AccountLookupDto,
+  BusinessPartnerLookupDto,
   CurrencyLookupDto,
   FiscalPeriodLookupDto,
   JournalEntryDto,
   LedgerLookupDto,
+  ProfitCenterLookupDto,
 } from './journals-types';
 
 export function useJournalFormLookups(
@@ -62,6 +64,39 @@ export function useJournalFormLookups(
         { query: { page: 1, size: 100 } },
       );
       return unwrapListResponse(res).items;
+    },
+  });
+
+  const profitCentersQuery = useQuery({
+    queryKey: ['profit-centers', 'lookup'],
+    enabled: open,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const res = await apiClient<ListEnvelope<ProfitCenterLookupDto> | ProfitCenterLookupDto[]>(
+          '/profit-centers',
+          { query: { page: 1, size: 100 } },
+        );
+        return unwrapListResponse(res).items;
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  const businessPartnersQuery = useQuery({
+    queryKey: ['business-partners', 'lookup', 'journals'],
+    enabled: open,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const res = await apiClient<
+          ListEnvelope<BusinessPartnerLookupDto> | BusinessPartnerLookupDto[]
+        >('/parties', { query: { page: 1, size: 100 } });
+        return unwrapListResponse(res).items;
+      } catch {
+        return [];
+      }
     },
   });
 
@@ -123,6 +158,27 @@ export function useJournalFormLookups(
     [postableAccounts],
   );
 
+  const profitCenterOptions: ComboboxOption[] = useMemo(
+    () =>
+      (profitCentersQuery.data ?? []).map((pc) => ({
+        value: pc.id,
+        label: `${pc.code} — ${pc.name}`,
+        keywords: [pc.code, pc.name],
+      })),
+    [profitCentersQuery.data],
+  );
+
+  const businessPartnerOptions: ComboboxOption[] = useMemo(
+    () =>
+      (businessPartnersQuery.data ?? []).map((bp) => ({
+        value: bp.id,
+        label: `${bp.code} — ${bp.name}`,
+        subtitle: bp.partyType,
+        keywords: [bp.code, bp.name, bp.partyType],
+      })),
+    [businessPartnersQuery.data],
+  );
+
   return {
     ledgers,
     periods,
@@ -132,6 +188,8 @@ export function useJournalFormLookups(
     periodOptions,
     currencyOptions,
     accountOptions,
+    profitCenterOptions,
+    businessPartnerOptions,
     missingLookups:
       !ledgersQuery.isLoading &&
       !periodsQuery.isLoading &&

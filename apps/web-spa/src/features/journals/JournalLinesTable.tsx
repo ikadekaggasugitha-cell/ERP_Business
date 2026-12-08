@@ -1,5 +1,6 @@
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatCurrency, formatRate } from '@/lib/decimal';
+import { formatShortRef } from '@/lib/format';
 import type { AppLocale } from '../../types';
 import type { AccountLookupDto, JournalEntryDto, LedgerLookupDto } from './journals-types';
 
@@ -81,6 +82,25 @@ export function JournalLinesTable({
                       {account ? (
                         <div className="text-xs text-ink-2">
                           {account.name}
+                        </div>
+                      ) : null}
+                      {(line.profitCenterId || line.businessPartnerId || line.costCenterId) ? (
+                        <div className="mt-1 flex flex-wrap gap-1 font-mono text-xs text-ink-muted">
+                          {line.profitCenterId ? (
+                            <span className="rounded border border-border bg-surface-alt px-1.5 py-0.5">
+                              PC {formatShortRef(line.profitCenterId)}
+                            </span>
+                          ) : null}
+                          {line.businessPartnerId ? (
+                            <span className="rounded border border-border bg-surface-alt px-1.5 py-0.5">
+                              BP {formatShortRef(line.businessPartnerId)}
+                            </span>
+                          ) : null}
+                          {line.costCenterId ? (
+                            <span className="rounded border border-border bg-surface-alt px-1.5 py-0.5">
+                              CC {formatShortRef(line.costCenterId)}
+                            </span>
+                          ) : null}
                         </div>
                       ) : null}
                     </td>

@@ -24,6 +24,7 @@ type fakeInvStore struct {
 	balances   map[string]inventorydb.ListStockBalancesRow
 	movements  []inventorydb.ListStockMovementsRow
 	res        map[uuid.UUID]inventorydb.GetReservationRow
+	counts     map[uuid.UUID]repository.PhysicalCountDetail
 	outbox     []inventorydb.InsertOutboxParams
 }
 
@@ -32,6 +33,7 @@ func newFakeInvStore() *fakeInvStore {
 		warehouses: make(map[uuid.UUID]inventorydb.ListWarehousesRow),
 		balances:   make(map[string]inventorydb.ListStockBalancesRow),
 		res:        make(map[uuid.UUID]inventorydb.GetReservationRow),
+		counts:     make(map[uuid.UUID]repository.PhysicalCountDetail),
 	}
 }
 
@@ -202,6 +204,132 @@ func (f *fakeInvStore) ListWithCount(_ context.Context, _ []uuid.UUID, _ invento
 		})
 	}
 	return out, int64(len(out)), nil
+}
+
+func (f *fakeInvStore) CreatePhysicalCountSnapshot(_ context.Context, _ []uuid.UUID, arg inventorydb.CreatePhysicalCountParams, explicit []uuid.UUID) (repository.PhysicalCountDetail, error) {
+	id := uuid.New()
+	zeroNum, _ := platform.ParseNumeric("0")
+	lines := make([]inventorydb.ListPhysicalCountLinesRow, 0)
+	seen := map[uuid.UUID]bool{}
+	for _, b := range f.balances {
+		if b.WarehouseID != arg.WarehouseID {
+			continue
+		}
+		seen[b.ItemID] = true
+		lines = append(lines, inventorydb.ListPhysicalCountLinesRow{
+			ID: uuid.New(), OrganizationID: arg.OrganizationID, PhysicalCountID: id,
+			ItemID: b.ItemID, SystemQty: b.OnHandQty, CountedQty: b.OnHandQty, VarianceQty: zeroNum, RowVersion: 1,
+		})
+	}
+	for _, itemID := range explicit {
+		if seen[itemID] {
+			continue
+		}
+		lines = append(lines, inventorydb.ListPhysicalCountLinesRow{
+			ID: uuid.New(), OrganizationID: arg.OrganizationID, PhysicalCountID: id,
+			ItemID: itemID, SystemQty: zeroNum, CountedQty: zeroNum, VarianceQty: zeroNum, RowVersion: 1,
+		})
+	}
+	detail := repository.PhysicalCountDetail{
+		Header: inventorydb.GetPhysicalCountRow{
+			ID: id, OrganizationID: arg.OrganizationID, CountNo: arg.CountNo, WarehouseID: arg.WarehouseID,
+			CountDate: arg.CountDate, Status: "Draft", Notes: arg.Notes, CreatedBy: arg.CreatedBy, RowVersion: 1,
+		},
+		Lines: lines,
+	}
+	f.counts[id] = detail
+	return detail, nil
+}
+
+func (f *fakeInvStore) ListPhysicalCountsWithCount(_ context.Context, _ []uuid.UUID, arg inventorydb.ListPhysicalCountsParams) ([]inventorydb.ListPhysicalCountsRow, int64, error) {
+	out := make([]inventorydb.ListPhysicalCountsRow, 0, len(f.counts))
+	for _, d := range f.counts {
+		if arg.Status != nil && d.Header.Status != *arg.Status {
+			continue
+		}
+		out = append(out, inventorydb.ListPhysicalCountsRow{
+			ID: d.Header.ID, OrganizationID: d.Header.OrganizationID, CountNo: d.Header.CountNo,
+			WarehouseID: d.Header.WarehouseID, CountDate: d.Header.CountDate, Status: d.Header.Status,
+			Notes: d.Header.Notes, RowVersion: d.Header.RowVersion,
+		})
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakeInvStore) GetPhysicalCountDetail(_ context.Context, _ []uuid.UUID, id uuid.UUID) (repository.PhysicalCountDetail, error) {
+	d, ok := f.counts[id]
+	if !ok {
+		return repository.PhysicalCountDetail{}, pgx.ErrNoRows
+	}
+	return d, nil
+}
+
+func (f *fakeInvStore) UpdatePhysicalCountLines(_ context.Context, _ []uuid.UUID, countID, _ uuid.UUID, updates []repository.PhysicalCountLineUpdate) (repository.PhysicalCountDetail, error) {
+	d, ok := f.counts[countID]
+	if !ok {
+		return repository.PhysicalCountDetail{}, pgx.ErrNoRows
+	}
+	if d.Header.Status == "Posted" {
+		return repository.PhysicalCountDetail{}, repository.ErrPhysicalCountAlreadyPosted
+	}
+	for _, u := range updates {
+		found := false
+		for i := range d.Lines {
+			if d.Lines[i].ItemID == u.ItemID {
+				sys := platform.NumericToRat(d.Lines[i].SystemQty)
+				cnt := platform.NumericToRat(u.CountedQty)
+				d.Lines[i].CountedQty = u.CountedQty
+				d.Lines[i].VarianceQty, _ = platform.RatToNumeric(new(big.Rat).Sub(cnt, sys), 4)
+				found = true
+			}
+		}
+		if !found {
+			zeroNum, _ := platform.ParseNumeric("0")
+			d.Lines = append(d.Lines, inventorydb.ListPhysicalCountLinesRow{
+				ID: uuid.New(), OrganizationID: d.Header.OrganizationID, PhysicalCountID: countID,
+				ItemID: u.ItemID, SystemQty: zeroNum, CountedQty: u.CountedQty, VarianceQty: u.CountedQty, RowVersion: 1,
+			})
+		}
+	}
+	d.Header.Status = "Counted"
+	d.Header.RowVersion++
+	f.counts[countID] = d
+	return d, nil
+}
+
+func (f *fakeInvStore) PostPhysicalCount(_ context.Context, _ []uuid.UUID, countID, actor, corrID uuid.UUID) (repository.PhysicalCountDetail, error) {
+	d, ok := f.counts[countID]
+	if !ok {
+		return repository.PhysicalCountDetail{}, pgx.ErrNoRows
+	}
+	if d.Header.Status == "Posted" {
+		return repository.PhysicalCountDetail{}, repository.ErrPhysicalCountAlreadyPosted
+	}
+	zeroCost, _ := platform.ParseNumeric("0")
+	for _, l := range d.Lines {
+		v := platform.NumericToRat(l.VarianceQty)
+		if v == nil || v.Sign() == 0 {
+			continue
+		}
+		mType := "Receipt"
+		if v.Sign() < 0 {
+			mType = "Issue"
+		}
+		if _, err := f.RecordStockMovement(context.Background(), nil, inventorydb.CreateStockMovementParams{
+			OrganizationID: d.Header.OrganizationID, MovementDate: d.Header.CountDate,
+			WarehouseID: d.Header.WarehouseID, ItemID: l.ItemID, MovementType: mType,
+			Quantity: l.VarianceQty, CorrelationID: corrID, CreatedBy: actor,
+		}, zeroCost); err != nil {
+			return repository.PhysicalCountDetail{}, err
+		}
+	}
+	d.Header.Status = "Posted"
+	d.Header.RowVersion++
+	f.counts[countID] = d
+	f.outbox = append(f.outbox, inventorydb.InsertOutboxParams{
+		AggregateType: "PhysicalCount", AggregateID: d.Header.ID, EventType: "inventory.stock_opname.posted",
+	})
+	return d, nil
 }
 
 func doInvReq(t *testing.T, handler http.Handler, method, path, orgID, userID, perms string, headers map[string]string, body any) *httptest.ResponseRecorder {

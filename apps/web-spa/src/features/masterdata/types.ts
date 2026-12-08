@@ -1,4 +1,5 @@
 export type PartyType = 'customer' | 'vendor' | 'both';
+export type ValuationMethod = 'MOVING_AVG' | 'STANDARD' | 'FIFO';
 
 export interface PartyAddress {
   id: string;
@@ -21,6 +22,10 @@ export interface PartyRecord {
   partyType: PartyType;
   taxId?: string | null;
   isShared: boolean;
+  creditLimit?: string;
+  paymentTermsDays?: number;
+  currencyCode?: string;
+  isCreditBlocked?: boolean;
   rowVersion: number;
 }
 
@@ -45,6 +50,10 @@ export interface CreatePartyPayload {
   partyType: PartyType;
   taxId?: string;
   isShared: boolean;
+  creditLimit?: string;
+  paymentTermsDays?: number;
+  currencyCode?: string;
+  isCreditBlocked?: boolean;
   addresses?: PartyAddressInput[];
 }
 
@@ -54,6 +63,10 @@ export interface UpdatePartyPayload {
   partyType: PartyType;
   taxId?: string;
   isShared: boolean;
+  creditLimit?: string;
+  paymentTermsDays?: number;
+  currencyCode?: string;
+  isCreditBlocked?: boolean;
 }
 
 export type ItemType = 'stock' | 'service' | 'asset';
@@ -73,6 +86,16 @@ export interface ItemRecord {
   name: string;
   itemType: ItemType;
   baseUom: string;
+  defaultVendorId?: string | null;
+  leadTimeDays?: number;
+  reorderPoint?: string;
+  safetyStock?: string;
+  valuationMethod?: ValuationMethod | string;
+  standardCost?: string;
+  inventoryAccountId?: string | null;
+  cogsAccountId?: string | null;
+  defaultSalesPrice?: string;
+  salesAccountId?: string | null;
   rowVersion: number;
 }
 
@@ -85,6 +108,16 @@ export interface CreateItemPayload {
   name: string;
   itemType: ItemType;
   baseUom: string;
+  defaultVendorId?: string;
+  leadTimeDays?: number;
+  reorderPoint?: string;
+  safetyStock?: string;
+  valuationMethod?: ValuationMethod | string;
+  standardCost?: string;
+  inventoryAccountId?: string;
+  cogsAccountId?: string;
+  defaultSalesPrice?: string;
+  salesAccountId?: string;
 }
 
 export interface UpdateItemPayload {
@@ -92,4 +125,14 @@ export interface UpdateItemPayload {
   name: string;
   itemType: ItemType;
   baseUom: string;
+  defaultVendorId?: string;
+  leadTimeDays?: number;
+  reorderPoint?: string;
+  safetyStock?: string;
+  valuationMethod?: ValuationMethod | string;
+  standardCost?: string;
+  inventoryAccountId?: string;
+  cogsAccountId?: string;
+  defaultSalesPrice?: string;
+  salesAccountId?: string;
 }

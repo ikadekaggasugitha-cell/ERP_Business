@@ -6,12 +6,49 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/masterdata-service/internal/masterdatadb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
+
+func parseNonNegativeNumericDefaultZero(field, raw string) (pgtype.Numeric, error) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		v = "0"
+	}
+	num, err := platform.ParseOptionalNumeric(v)
+	if err != nil {
+		return pgtype.Numeric{}, httpx.BadRequest(field + " bukan angka desimal valid")
+	}
+	if r := platform.NumericToRat(num); r != nil && r.Sign() < 0 {
+		return pgtype.Numeric{}, httpx.BadRequest(field + " tidak boleh negatif")
+	}
+	return num, nil
+}
+
+func parseOptionalUUIDPtr(field, raw string) (*uuid.UUID, error) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return nil, nil
+	}
+	parsed, err := uuid.Parse(v)
+	if err != nil {
+		return nil, httpx.BadRequest(field + " harus UUID valid")
+	}
+	return &parsed, nil
+}
+
+func uuidPtrValue(id *uuid.UUID) *string {
+	if id == nil {
+		return nil
+	}
+	s := id.String()
+	return &s
+}
 
 type addressReq struct {
 	AddressType   string  `json:"addressType"`
@@ -25,12 +62,16 @@ type addressReq struct {
 }
 
 type partyReq struct {
-	Code      string       `json:"code"`
-	Name      string       `json:"name"`
-	PartyType string       `json:"partyType"`
-	TaxID     string       `json:"taxId"`
-	IsShared  bool         `json:"isShared"`
-	Addresses []addressReq `json:"addresses"`
+	Code             string       `json:"code"`
+	Name             string       `json:"name"`
+	PartyType        string       `json:"partyType"`
+	TaxID            string       `json:"taxId"`
+	IsShared         bool         `json:"isShared"`
+	CreditLimit      string       `json:"creditLimit"`
+	PaymentTermsDays *int32       `json:"paymentTermsDays"`
+	CurrencyCode     string       `json:"currencyCode"`
+	IsCreditBlocked  bool         `json:"isCreditBlocked"`
+	Addresses        []addressReq `json:"addresses"`
 }
 
 func (s *Server) createParty(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +118,28 @@ func (s *Server) createParty(w http.ResponseWriter, r *http.Request) {
 	if t := strings.TrimSpace(req.TaxID); t != "" {
 		taxID = &t
 	}
-	payload, _ := json.Marshal(map[string]any{"code": code, "name": name, "partyType": pt, "taxId": taxID, "isShared": req.IsShared})
+	creditLimit, err := parseNonNegativeNumericDefaultZero("creditLimit", req.CreditLimit)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	termsDays := int32(30)
+	if req.PaymentTermsDays != nil {
+		if *req.PaymentTermsDays < 0 {
+			httpx.WriteError(w, r, httpx.BadRequest("paymentTermsDays tidak boleh negatif"))
+			return
+		}
+		termsDays = *req.PaymentTermsDays
+	}
+	currCode := strings.ToUpper(strings.TrimSpace(req.CurrencyCode))
+	if currCode == "" {
+		currCode = "IDR"
+	}
+	creditLimitStr := platform.FormatNumeric(creditLimit, 4)
+	payload, _ := json.Marshal(map[string]any{
+		"code": code, "name": name, "partyType": pt, "taxId": taxID, "isShared": req.IsShared,
+		"creditLimit": creditLimitStr, "paymentTermsDays": termsDays, "currencyCode": currCode, "isCreditBlocked": req.IsCreditBlocked,
+	})
 	ev := masterdatadb.InsertOutboxParams{
 		AggregateType:  "Party",
 		EventType:      "masterdata.party.upserted",
@@ -86,24 +148,32 @@ func (s *Server) createParty(w http.ResponseWriter, r *http.Request) {
 		CorrelationID:  httpx.CorrelationUUID(r),
 	}
 	created, err := s.repo.CreatePartyAndEmit(r.Context(), scope, masterdatadb.CreatePartyParams{
-		OrganizationID: scope[0],
-		Code:           code,
-		Name:           name,
-		PartyType:      pt,
-		TaxID:          taxID,
-		IsShared:       req.IsShared,
-		CreatedBy:      actor,
+		OrganizationID:   scope[0],
+		Code:             code,
+		Name:             name,
+		PartyType:        pt,
+		TaxID:            taxID,
+		IsShared:         req.IsShared,
+		CreditLimit:      creditLimit,
+		PaymentTermsDays: termsDays,
+		CurrencyCode:     currCode,
+		IsCreditBlocked:  req.IsCreditBlocked,
+		CreatedBy:        actor,
 	}, addrs, ev)
 	if err != nil {
 		httpx.WriteError(w, r, httpx.MapDBError(err, "kode party sudah terdaftar"))
 		return
 	}
 	httpx.SaveIDResponse(w, s.idem, scope, key, hash, http.StatusCreated, created.RowVersion, map[string]any{
-		"id":         created.ID,
-		"code":       code,
-		"name":       name,
-		"partyType":  pt,
-		"rowVersion": created.RowVersion,
+		"id":               created.ID,
+		"code":             code,
+		"name":             name,
+		"partyType":        pt,
+		"creditLimit":      creditLimitStr,
+		"paymentTermsDays": termsDays,
+		"currencyCode":     currCode,
+		"isCreditBlocked":  req.IsCreditBlocked,
+		"rowVersion":       created.RowVersion,
 	})
 }
 
@@ -129,14 +199,18 @@ func (s *Server) listParties(w http.ResponseWriter, r *http.Request) {
 	out := make([]map[string]any, 0, len(rows))
 	for _, p := range rows {
 		out = append(out, map[string]any{
-			"id":             p.ID,
-			"organizationId": p.OrganizationID,
-			"code":           p.Code,
-			"name":           p.Name,
-			"partyType":      p.PartyType,
-			"taxId":          p.TaxID,
-			"isShared":       p.IsShared,
-			"rowVersion":     p.RowVersion,
+			"id":               p.ID,
+			"organizationId":   p.OrganizationID,
+			"code":             p.Code,
+			"name":             p.Name,
+			"partyType":        p.PartyType,
+			"taxId":            p.TaxID,
+			"isShared":         p.IsShared,
+			"creditLimit":      platform.FormatNumeric(p.CreditLimit, 4),
+			"paymentTermsDays": p.PaymentTermsDays,
+			"currencyCode":     p.CurrencyCode,
+			"isCreditBlocked":  p.IsCreditBlocked,
+			"rowVersion":       p.RowVersion,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
@@ -180,15 +254,19 @@ func (s *Server) getParty(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, p.RowVersion, map[string]any{
-		"id":             p.ID,
-		"organizationId": p.OrganizationID,
-		"code":           p.Code,
-		"name":           p.Name,
-		"partyType":      p.PartyType,
-		"taxId":          p.TaxID,
-		"isShared":       p.IsShared,
-		"rowVersion":     p.RowVersion,
-		"addresses":      addrOut,
+		"id":               p.ID,
+		"organizationId":   p.OrganizationID,
+		"code":             p.Code,
+		"name":             p.Name,
+		"partyType":        p.PartyType,
+		"taxId":            p.TaxID,
+		"isShared":         p.IsShared,
+		"creditLimit":      platform.FormatNumeric(p.CreditLimit, 4),
+		"paymentTermsDays": p.PaymentTermsDays,
+		"currencyCode":     p.CurrencyCode,
+		"isCreditBlocked":  p.IsCreditBlocked,
+		"rowVersion":       p.RowVersion,
+		"addresses":        addrOut,
 	})
 }
 
@@ -239,7 +317,34 @@ func (s *Server) updateParty(w http.ResponseWriter, r *http.Request) {
 	if t := strings.TrimSpace(req.TaxID); t != "" {
 		taxID = &t
 	}
-	payload, _ := json.Marshal(map[string]any{"code": existing.Code, "name": name, "partyType": pt, "taxId": taxID, "isShared": req.IsShared})
+	creditLimit := existing.CreditLimit
+	if strings.TrimSpace(req.CreditLimit) != "" {
+		creditLimit, err = parseNonNegativeNumericDefaultZero("creditLimit", req.CreditLimit)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+	}
+	termsDays := existing.PaymentTermsDays
+	if req.PaymentTermsDays != nil {
+		if *req.PaymentTermsDays < 0 {
+			httpx.WriteError(w, r, httpx.BadRequest("paymentTermsDays tidak boleh negatif"))
+			return
+		}
+		termsDays = *req.PaymentTermsDays
+	}
+	currCode := existing.CurrencyCode
+	if c := strings.ToUpper(strings.TrimSpace(req.CurrencyCode)); c != "" {
+		currCode = c
+	}
+	if currCode == "" {
+		currCode = "IDR"
+	}
+	creditLimitStr := platform.FormatNumeric(creditLimit, 4)
+	payload, _ := json.Marshal(map[string]any{
+		"code": existing.Code, "name": name, "partyType": pt, "taxId": taxID, "isShared": req.IsShared,
+		"creditLimit": creditLimitStr, "paymentTermsDays": termsDays, "currencyCode": currCode, "isCreditBlocked": req.IsCreditBlocked,
+	})
 	corr := httpx.CorrelationUUID(r)
 	evUpsert := masterdatadb.InsertOutboxParams{
 		AggregateType:  "Party",
@@ -250,13 +355,17 @@ func (s *Server) updateParty(w http.ResponseWriter, r *http.Request) {
 		CorrelationID:  corr,
 	}
 	newVer, err := s.repo.UpdatePartyAndEmit(r.Context(), scope, masterdatadb.UpdatePartyParams{
-		ID:         id,
-		RowVersion: ver,
-		Name:       name,
-		PartyType:  pt,
-		TaxID:      taxID,
-		IsShared:   req.IsShared,
-		UpdatedBy:  &actor,
+		ID:               id,
+		RowVersion:       ver,
+		Name:             name,
+		PartyType:        pt,
+		TaxID:            taxID,
+		IsShared:         req.IsShared,
+		CreditLimit:      creditLimit,
+		PaymentTermsDays: termsDays,
+		CurrencyCode:     currCode,
+		IsCreditBlocked:  req.IsCreditBlocked,
+		UpdatedBy:        &actor,
 	}, evUpsert)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -267,11 +376,15 @@ func (s *Server) updateParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, newVer, map[string]any{
-		"id":         id,
-		"code":       existing.Code,
-		"name":       name,
-		"partyType":  pt,
-		"rowVersion": newVer,
+		"id":               id,
+		"code":             existing.Code,
+		"name":             name,
+		"partyType":        pt,
+		"creditLimit":      creditLimitStr,
+		"paymentTermsDays": termsDays,
+		"currencyCode":     currCode,
+		"isCreditBlocked":  req.IsCreditBlocked,
+		"rowVersion":       newVer,
 	})
 }
 

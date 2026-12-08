@@ -90,6 +90,25 @@ func (q *Queries) CountEmployees(ctx context.Context, status *string) (int64, er
 	return count, err
 }
 
+const countExpenseClaims = `-- name: CountExpenseClaims :one
+SELECT count(*) FROM hr.expense_claim
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+  AND ($2::uuid IS NULL OR employee_id = $2)
+`
+
+type CountExpenseClaimsParams struct {
+	Status     *string    `json:"status"`
+	EmployeeID *uuid.UUID `json:"employee_id"`
+}
+
+func (q *Queries) CountExpenseClaims(ctx context.Context, arg CountExpenseClaimsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countExpenseClaims, arg.Status, arg.EmployeeID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPositions = `-- name: CountPositions :one
 SELECT count(*)
 FROM hr.position
@@ -359,6 +378,78 @@ func (q *Queries) CreateEmployment(ctx context.Context, arg CreateEmploymentPara
 	return i, err
 }
 
+const createExpenseClaim = `-- name: CreateExpenseClaim :one
+INSERT INTO hr.expense_claim (
+    organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Submitted', $10)
+RETURNING id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version
+`
+
+type CreateExpenseClaimParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	ClaimNo        string         `json:"claim_no"`
+	EmployeeID     uuid.UUID      `json:"employee_id"`
+	ClaimDate      pgtype.Date    `json:"claim_date"`
+	Category       string         `json:"category"`
+	Description    string         `json:"description"`
+	Amount         pgtype.Numeric `json:"amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	ReceiptRef     *string        `json:"receipt_ref"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateExpenseClaimRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	ClaimNo        string             `json:"claim_no"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	ClaimDate      pgtype.Date        `json:"claim_date"`
+	Category       string             `json:"category"`
+	Description    string             `json:"description"`
+	Amount         pgtype.Numeric     `json:"amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	ReceiptRef     *string            `json:"receipt_ref"`
+	Status         string             `json:"status"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) CreateExpenseClaim(ctx context.Context, arg CreateExpenseClaimParams) (CreateExpenseClaimRow, error) {
+	row := q.db.QueryRow(ctx, createExpenseClaim,
+		arg.OrganizationID,
+		arg.ClaimNo,
+		arg.EmployeeID,
+		arg.ClaimDate,
+		arg.Category,
+		arg.Description,
+		arg.Amount,
+		arg.CurrencyCode,
+		arg.ReceiptRef,
+		arg.CreatedBy,
+	)
+	var i CreateExpenseClaimRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.ClaimNo,
+		&i.EmployeeID,
+		&i.ClaimDate,
+		&i.Category,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyCode,
+		&i.ReceiptRef,
+		&i.Status,
+		&i.ApprovedBy,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const createLeaveRequest = `-- name: CreateLeaveRequest :one
 INSERT INTO hr.leave_request (
     organization_id, employee_id, leave_type, start_date, end_date,
@@ -623,6 +714,53 @@ func (q *Queries) GetEmployeeByNationalIDHash(ctx context.Context, nationalIDHas
 		&i.HireDate,
 		&i.Status,
 		&i.UserRefID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getExpenseClaim = `-- name: GetExpenseClaim :one
+SELECT id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version
+FROM hr.expense_claim
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetExpenseClaimRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	ClaimNo        string             `json:"claim_no"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	ClaimDate      pgtype.Date        `json:"claim_date"`
+	Category       string             `json:"category"`
+	Description    string             `json:"description"`
+	Amount         pgtype.Numeric     `json:"amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	ReceiptRef     *string            `json:"receipt_ref"`
+	Status         string             `json:"status"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) GetExpenseClaim(ctx context.Context, id uuid.UUID) (GetExpenseClaimRow, error) {
+	row := q.db.QueryRow(ctx, getExpenseClaim, id)
+	var i GetExpenseClaimRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.ClaimNo,
+		&i.EmployeeID,
+		&i.ClaimDate,
+		&i.Category,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyCode,
+		&i.ReceiptRef,
+		&i.Status,
+		&i.ApprovedBy,
+		&i.CreatedBy,
+		&i.CreatedAt,
 		&i.RowVersion,
 	)
 	return i, err
@@ -916,6 +1054,82 @@ func (q *Queries) ListEmploymentsByEmployee(ctx context.Context, employeeID uuid
 	return items, nil
 }
 
+const listExpenseClaims = `-- name: ListExpenseClaims :many
+SELECT id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version
+FROM hr.expense_claim
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+  AND ($4::uuid IS NULL OR employee_id = $4)
+ORDER BY claim_date DESC, created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListExpenseClaimsParams struct {
+	Limit      int32      `json:"limit"`
+	Offset     int32      `json:"offset"`
+	Status     *string    `json:"status"`
+	EmployeeID *uuid.UUID `json:"employee_id"`
+}
+
+type ListExpenseClaimsRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	ClaimNo        string             `json:"claim_no"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	ClaimDate      pgtype.Date        `json:"claim_date"`
+	Category       string             `json:"category"`
+	Description    string             `json:"description"`
+	Amount         pgtype.Numeric     `json:"amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	ReceiptRef     *string            `json:"receipt_ref"`
+	Status         string             `json:"status"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) ListExpenseClaims(ctx context.Context, arg ListExpenseClaimsParams) ([]ListExpenseClaimsRow, error) {
+	rows, err := q.db.Query(ctx, listExpenseClaims,
+		arg.Limit,
+		arg.Offset,
+		arg.Status,
+		arg.EmployeeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListExpenseClaimsRow
+	for rows.Next() {
+		var i ListExpenseClaimsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.ClaimNo,
+			&i.EmployeeID,
+			&i.ClaimDate,
+			&i.Category,
+			&i.Description,
+			&i.Amount,
+			&i.CurrencyCode,
+			&i.ReceiptRef,
+			&i.Status,
+			&i.ApprovedBy,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLeaveRequests = `-- name: ListLeaveRequests :many
 SELECT id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
 FROM hr.leave_request
@@ -1135,4 +1349,68 @@ func (q *Queries) UpdateEmployee(ctx context.Context, arg UpdateEmployeeParams) 
 	var row_version int32
 	err := row.Scan(&row_version)
 	return row_version, err
+}
+
+const updateExpenseClaimStatus = `-- name: UpdateExpenseClaimStatus :one
+UPDATE hr.expense_claim
+SET status = $3,
+    approved_by = COALESCE($4, approved_by),
+    updated_by = $5
+WHERE id = $1 AND status = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version
+`
+
+type UpdateExpenseClaimStatusParams struct {
+	ID         uuid.UUID  `json:"id"`
+	Status     string     `json:"status"`
+	Status_2   string     `json:"status_2"`
+	ApprovedBy *uuid.UUID `json:"approved_by"`
+	UpdatedBy  *uuid.UUID `json:"updated_by"`
+}
+
+type UpdateExpenseClaimStatusRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	ClaimNo        string             `json:"claim_no"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	ClaimDate      pgtype.Date        `json:"claim_date"`
+	Category       string             `json:"category"`
+	Description    string             `json:"description"`
+	Amount         pgtype.Numeric     `json:"amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	ReceiptRef     *string            `json:"receipt_ref"`
+	Status         string             `json:"status"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) UpdateExpenseClaimStatus(ctx context.Context, arg UpdateExpenseClaimStatusParams) (UpdateExpenseClaimStatusRow, error) {
+	row := q.db.QueryRow(ctx, updateExpenseClaimStatus,
+		arg.ID,
+		arg.Status,
+		arg.Status_2,
+		arg.ApprovedBy,
+		arg.UpdatedBy,
+	)
+	var i UpdateExpenseClaimStatusRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.ClaimNo,
+		&i.EmployeeID,
+		&i.ClaimDate,
+		&i.Category,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyCode,
+		&i.ReceiptRef,
+		&i.Status,
+		&i.ApprovedBy,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.RowVersion,
+	)
+	return i, err
 }

@@ -29,6 +29,7 @@ import {
   listWarehouses,
 } from './api';
 import { CreateReservationDialog } from './ReservationDialogs';
+import { PhysicalInventoryTab } from './PhysicalInventoryTab';
 import { ReservationsTab } from './ReservationsTab';
 import { StockBalancesTab } from './StockBalancesTab';
 import { StockMovementDialog } from './StockMovementDialog';
@@ -45,7 +46,7 @@ function InventoryContent() {
   const canWrite = hasUserPermission(user, 'inventory:write');
 
   const [activeTab, setActiveTab] = useState<
-    'balances' | 'warehouses' | 'movements' | 'reservations'
+    'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname'
   >('balances');
 
   // Pagination & server-side filters
@@ -269,7 +270,7 @@ function InventoryContent() {
       <Tabs
         value={activeTab}
         onValueChange={(v) =>
-          setActiveTab(v as 'balances' | 'warehouses' | 'movements' | 'reservations')
+          setActiveTab(v as 'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname')
         }
       >
         <TabsList>
@@ -284,6 +285,9 @@ function InventoryContent() {
           </TabsTrigger>
           <TabsTrigger value="reservations">
             Reservations ({reservationsQuery.data?.page.totalElements ?? rawReservations.length})
+          </TabsTrigger>
+          <TabsTrigger value="opname">
+            Stock Opname
           </TabsTrigger>
         </TabsList>
 
@@ -382,6 +386,19 @@ function InventoryContent() {
             formatWarehouseLabel={formatWarehouseLabel}
             formatItemLabel={formatItemLabel}
             onMutated={invalidateInventory}
+          />
+        </TabsContent>
+
+        <TabsContent value="opname">
+          <PhysicalInventoryTab
+            activeOrgId={activeOrgId}
+            canWrite={canWrite}
+            locale={locale}
+            defaultWarehouseId={defaultWarehouseId}
+            warehouseSelectOptions={warehouseSelectOptions}
+            formatWarehouseLabel={formatWarehouseLabel}
+            formatItemLabel={formatItemLabel}
+            onPosted={invalidateInventory}
           />
         </TabsContent>
       </Tabs>

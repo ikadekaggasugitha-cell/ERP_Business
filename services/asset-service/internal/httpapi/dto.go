@@ -19,9 +19,10 @@ type assetDTO struct {
 	Specification   json.RawMessage `json:"specification"`
 	AcquisitionDate *string         `json:"acquisitionDate,omitempty"`
 	OrganizationRef uuid.UUID       `json:"organizationRef"`
-	FixedAssetRef   *uuid.UUID      `json:"fixedAssetRef,omitempty"`
-	Barcode         *string         `json:"barcode,omitempty"`
-	Status          string          `json:"status"`
+	FixedAssetRef        *uuid.UUID      `json:"fixedAssetRef,omitempty"`
+	Barcode              *string         `json:"barcode,omitempty"`
+	FunctionalLocationID *uuid.UUID      `json:"functionalLocationId,omitempty"`
+	Status               string          `json:"status"`
 	IsSystem        bool            `json:"isSystem"`
 	CreatedAt       *string         `json:"createdAt,omitempty"`
 	UpdatedAt       *string         `json:"updatedAt,omitempty"`
@@ -33,7 +34,7 @@ func toAssetDTO(r astdb.AstAsset) assetDTO {
 		ID: r.ID, OrganizationID: r.OrganizationID, AssetCode: r.AssetCode, Name: r.Name,
 		Category: r.Category, Specification: httpx.RawJSONOrEmptyObj(r.Specification),
 		AcquisitionDate: platform.FormatOptionalDate(r.AcquisitionDate), OrganizationRef: r.OrganizationRef,
-		FixedAssetRef: r.FixedAssetRef, Barcode: r.Barcode, Status: r.Status,
+		FixedAssetRef: r.FixedAssetRef, Barcode: r.Barcode, FunctionalLocationID: r.FunctionalLocationID, Status: r.Status,
 		IsSystem:  r.OrganizationID == platform.SystemOrgID,
 		CreatedAt: platform.FormatOptionalTimestamp(r.CreatedAt), UpdatedAt: platform.FormatOptionalTimestamp(r.UpdatedAt), RowVersion: r.RowVersion,
 	}

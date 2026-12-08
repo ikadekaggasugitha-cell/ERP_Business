@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/masterdata-service/internal/masterdatadb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
@@ -14,10 +16,109 @@ import (
 )
 
 type itemReq struct {
-	Code     string `json:"code"`
-	Name     string `json:"name"`
-	ItemType string `json:"itemType"`
-	BaseUom  string `json:"baseUom"`
+	Code               string `json:"code"`
+	Name               string `json:"name"`
+	ItemType           string `json:"itemType"`
+	BaseUom            string `json:"baseUom"`
+	DefaultVendorID    string `json:"defaultVendorId"`
+	LeadTimeDays       *int32 `json:"leadTimeDays"`
+	ReorderPoint       string `json:"reorderPoint"`
+	SafetyStock        string `json:"safetyStock"`
+	ValuationMethod    string `json:"valuationMethod"`
+	StandardCost       string `json:"standardCost"`
+	InventoryAccountID string `json:"inventoryAccountId"`
+	CogsAccountID      string `json:"cogsAccountId"`
+	DefaultSalesPrice  string `json:"defaultSalesPrice"`
+	SalesAccountID     string `json:"salesAccountId"`
+}
+
+type parsedItemViews struct {
+	defaultVendorID    *uuid.UUID
+	leadTimeDays       int32
+	reorderPoint       pgtype.Numeric
+	safetyStock        pgtype.Numeric
+	valuationMethod    string
+	standardCost       pgtype.Numeric
+	inventoryAccountID *uuid.UUID
+	cogsAccountID      *uuid.UUID
+	defaultSalesPrice  pgtype.Numeric
+	salesAccountID     *uuid.UUID
+}
+
+func parseItemViews(req itemReq, defaults *masterdatadb.MdItem) (parsedItemViews, error) {
+	var out parsedItemViews
+	var err error
+	if out.defaultVendorID, err = parseOptionalUUIDPtr("defaultVendorId", req.DefaultVendorID); err != nil {
+		return out, err
+	}
+	if out.inventoryAccountID, err = parseOptionalUUIDPtr("inventoryAccountId", req.InventoryAccountID); err != nil {
+		return out, err
+	}
+	if out.cogsAccountID, err = parseOptionalUUIDPtr("cogsAccountId", req.CogsAccountID); err != nil {
+		return out, err
+	}
+	if out.salesAccountID, err = parseOptionalUUIDPtr("salesAccountId", req.SalesAccountID); err != nil {
+		return out, err
+	}
+	if defaults != nil {
+		if strings.TrimSpace(req.DefaultVendorID) == "" && out.defaultVendorID == nil {
+			out.defaultVendorID = defaults.DefaultVendorID
+		}
+		if strings.TrimSpace(req.InventoryAccountID) == "" && out.inventoryAccountID == nil {
+			out.inventoryAccountID = defaults.InventoryAccountID
+		}
+		if strings.TrimSpace(req.CogsAccountID) == "" && out.cogsAccountID == nil {
+			out.cogsAccountID = defaults.CogsAccountID
+		}
+		if strings.TrimSpace(req.SalesAccountID) == "" && out.salesAccountID == nil {
+			out.salesAccountID = defaults.SalesAccountID
+		}
+		out.leadTimeDays = defaults.LeadTimeDays
+	}
+	if req.LeadTimeDays != nil {
+		if *req.LeadTimeDays < 0 {
+			return out, httpx.BadRequest("leadTimeDays tidak boleh negatif")
+		}
+		out.leadTimeDays = *req.LeadTimeDays
+	}
+	vm := strings.ToUpper(strings.TrimSpace(req.ValuationMethod))
+	if vm == "" && defaults != nil {
+		vm = defaults.ValuationMethod
+	}
+	if vm == "" {
+		vm = "MOVING_AVG"
+	}
+	if vm != "MOVING_AVG" && vm != "STANDARD" && vm != "FIFO" {
+		return out, httpx.BadRequest("valuationMethod harus MOVING_AVG, STANDARD, atau FIFO")
+	}
+	out.valuationMethod = vm
+
+	parseNum := func(field, raw string, def *pgtype.Numeric) (pgtype.Numeric, error) {
+		if strings.TrimSpace(raw) == "" && def != nil && def.Valid {
+			return *def, nil
+		}
+		return parseNonNegativeNumericDefaultZero(field, raw)
+	}
+	var defRP, defSS, defSC, defSP *pgtype.Numeric
+	if defaults != nil {
+		defRP = &defaults.ReorderPoint
+		defSS = &defaults.SafetyStock
+		defSC = &defaults.StandardCost
+		defSP = &defaults.DefaultSalesPrice
+	}
+	if out.reorderPoint, err = parseNum("reorderPoint", req.ReorderPoint, defRP); err != nil {
+		return out, err
+	}
+	if out.safetyStock, err = parseNum("safetyStock", req.SafetyStock, defSS); err != nil {
+		return out, err
+	}
+	if out.standardCost, err = parseNum("standardCost", req.StandardCost, defSC); err != nil {
+		return out, err
+	}
+	if out.defaultSalesPrice, err = parseNum("defaultSalesPrice", req.DefaultSalesPrice, defSP); err != nil {
+		return out, err
+	}
+	return out, nil
 }
 
 func (s *Server) createItem(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +141,11 @@ func (s *Server) createItem(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("code, name, baseUom, dan itemType (stock/service/asset) wajib diisi"))
 		return
 	}
+	views, err := parseItemViews(req, nil)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	payload, _ := json.Marshal(map[string]any{"code": code, "name": name, "itemType": it, "baseUom": uom})
 	ev := masterdatadb.InsertOutboxParams{
 		AggregateType:  "Item",
@@ -49,24 +155,44 @@ func (s *Server) createItem(w http.ResponseWriter, r *http.Request) {
 		CorrelationID:  httpx.CorrelationUUID(r),
 	}
 	created, err := s.repo.CreateItemAndEmit(r.Context(), scope, masterdatadb.CreateItemParams{
-		OrganizationID: scope[0],
-		Code:           code,
-		Name:           name,
-		ItemType:       it,
-		BaseUom:        uom,
-		CreatedBy:      actor,
+		OrganizationID:     scope[0],
+		Code:               code,
+		Name:               name,
+		ItemType:           it,
+		BaseUom:            uom,
+		DefaultVendorID:    views.defaultVendorID,
+		LeadTimeDays:       views.leadTimeDays,
+		ReorderPoint:       views.reorderPoint,
+		SafetyStock:        views.safetyStock,
+		ValuationMethod:    views.valuationMethod,
+		StandardCost:       views.standardCost,
+		InventoryAccountID: views.inventoryAccountID,
+		CogsAccountID:      views.cogsAccountID,
+		DefaultSalesPrice:  views.defaultSalesPrice,
+		SalesAccountID:     views.salesAccountID,
+		CreatedBy:          actor,
 	}, ev)
 	if err != nil {
 		httpx.WriteError(w, r, httpx.MapDBError(err, "kode item sudah terdaftar"))
 		return
 	}
 	httpx.SaveIDResponse(w, s.idem, scope, key, hash, http.StatusCreated, created.RowVersion, map[string]any{
-		"id":         created.ID,
-		"code":       code,
-		"name":       name,
-		"itemType":   it,
-		"baseUom":    uom,
-		"rowVersion": created.RowVersion,
+		"id":                 created.ID,
+		"code":               code,
+		"name":               name,
+		"itemType":           it,
+		"baseUom":            uom,
+		"defaultVendorId":    uuidPtrValue(views.defaultVendorID),
+		"leadTimeDays":       views.leadTimeDays,
+		"reorderPoint":       platform.FormatNumeric(views.reorderPoint, 4),
+		"safetyStock":        platform.FormatNumeric(views.safetyStock, 4),
+		"valuationMethod":    views.valuationMethod,
+		"standardCost":       platform.FormatNumeric(views.standardCost, 4),
+		"inventoryAccountId": uuidPtrValue(views.inventoryAccountID),
+		"cogsAccountId":      uuidPtrValue(views.cogsAccountID),
+		"defaultSalesPrice":  platform.FormatNumeric(views.defaultSalesPrice, 4),
+		"salesAccountId":     uuidPtrValue(views.salesAccountID),
+		"rowVersion":         created.RowVersion,
 	})
 }
 
@@ -92,13 +218,23 @@ func (s *Server) listItems(w http.ResponseWriter, r *http.Request) {
 	out := make([]map[string]any, 0, len(rows))
 	for _, item := range rows {
 		out = append(out, map[string]any{
-			"id":             item.ID,
-			"organizationId": item.OrganizationID,
-			"code":           item.Code,
-			"name":           item.Name,
-			"itemType":       item.ItemType,
-			"baseUom":        item.BaseUom,
-			"rowVersion":     item.RowVersion,
+			"id":                 item.ID,
+			"organizationId":     item.OrganizationID,
+			"code":               item.Code,
+			"name":               item.Name,
+			"itemType":           item.ItemType,
+			"baseUom":            item.BaseUom,
+			"defaultVendorId":    uuidPtrValue(item.DefaultVendorID),
+			"leadTimeDays":       item.LeadTimeDays,
+			"reorderPoint":       platform.FormatNumeric(item.ReorderPoint, 4),
+			"safetyStock":        platform.FormatNumeric(item.SafetyStock, 4),
+			"valuationMethod":    item.ValuationMethod,
+			"standardCost":       platform.FormatNumeric(item.StandardCost, 4),
+			"inventoryAccountId": uuidPtrValue(item.InventoryAccountID),
+			"cogsAccountId":      uuidPtrValue(item.CogsAccountID),
+			"defaultSalesPrice":  platform.FormatNumeric(item.DefaultSalesPrice, 4),
+			"salesAccountId":     uuidPtrValue(item.SalesAccountID),
+			"rowVersion":         item.RowVersion,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
@@ -137,14 +273,24 @@ func (s *Server) getItem(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, item.RowVersion, map[string]any{
-		"id":             item.ID,
-		"organizationId": item.OrganizationID,
-		"code":           item.Code,
-		"name":           item.Name,
-		"itemType":       item.ItemType,
-		"baseUom":        item.BaseUom,
-		"rowVersion":     item.RowVersion,
-		"uoms":           uomOut,
+		"id":                 item.ID,
+		"organizationId":     item.OrganizationID,
+		"code":               item.Code,
+		"name":               item.Name,
+		"itemType":           item.ItemType,
+		"baseUom":            item.BaseUom,
+		"defaultVendorId":    uuidPtrValue(item.DefaultVendorID),
+		"leadTimeDays":       item.LeadTimeDays,
+		"reorderPoint":       platform.FormatNumeric(item.ReorderPoint, 4),
+		"safetyStock":        platform.FormatNumeric(item.SafetyStock, 4),
+		"valuationMethod":    item.ValuationMethod,
+		"standardCost":       platform.FormatNumeric(item.StandardCost, 4),
+		"inventoryAccountId": uuidPtrValue(item.InventoryAccountID),
+		"cogsAccountId":      uuidPtrValue(item.CogsAccountID),
+		"defaultSalesPrice":  platform.FormatNumeric(item.DefaultSalesPrice, 4),
+		"salesAccountId":     uuidPtrValue(item.SalesAccountID),
+		"rowVersion":         item.RowVersion,
+		"uoms":               uomOut,
 	})
 }
 
@@ -192,14 +338,29 @@ func (s *Server) updateItem(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.Conflict("VERSION_CONFLICT", "row_version item tidak cocok"))
 		return
 	}
+	views, err := parseItemViews(req, &existing)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	payload, _ := json.Marshal(map[string]any{"id": id.String(), "code": existing.Code, "name": name, "itemType": it, "baseUom": uom})
 	newVer, err := s.repo.UpdateItemAndEmit(r.Context(), scope, masterdatadb.UpdateItemParams{
-		ID:         id,
-		RowVersion: ver,
-		Name:       name,
-		ItemType:   it,
-		BaseUom:    uom,
-		UpdatedBy:  &actor,
+		ID:                 id,
+		RowVersion:         ver,
+		Name:               name,
+		ItemType:           it,
+		BaseUom:            uom,
+		DefaultVendorID:    views.defaultVendorID,
+		LeadTimeDays:       views.leadTimeDays,
+		ReorderPoint:       views.reorderPoint,
+		SafetyStock:        views.safetyStock,
+		ValuationMethod:    views.valuationMethod,
+		StandardCost:       views.standardCost,
+		InventoryAccountID: views.inventoryAccountID,
+		CogsAccountID:      views.cogsAccountID,
+		DefaultSalesPrice:  views.defaultSalesPrice,
+		SalesAccountID:     views.salesAccountID,
+		UpdatedBy:          &actor,
 	}, masterdatadb.InsertOutboxParams{
 		AggregateType:  "Item",
 		AggregateID:    id,
@@ -217,12 +378,22 @@ func (s *Server) updateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, newVer, map[string]any{
-		"id":         id,
-		"code":       existing.Code,
-		"name":       name,
-		"itemType":   it,
-		"baseUom":    uom,
-		"rowVersion": newVer,
+		"id":                 id,
+		"code":               existing.Code,
+		"name":               name,
+		"itemType":           it,
+		"baseUom":            uom,
+		"defaultVendorId":    uuidPtrValue(views.defaultVendorID),
+		"leadTimeDays":       views.leadTimeDays,
+		"reorderPoint":       platform.FormatNumeric(views.reorderPoint, 4),
+		"safetyStock":        platform.FormatNumeric(views.safetyStock, 4),
+		"valuationMethod":    views.valuationMethod,
+		"standardCost":       platform.FormatNumeric(views.standardCost, 4),
+		"inventoryAccountId": uuidPtrValue(views.inventoryAccountID),
+		"cogsAccountId":      uuidPtrValue(views.cogsAccountID),
+		"defaultSalesPrice":  platform.FormatNumeric(views.defaultSalesPrice, 4),
+		"salesAccountId":     uuidPtrValue(views.salesAccountID),
+		"rowVersion":         newVer,
 	})
 }
 

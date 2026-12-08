@@ -107,3 +107,23 @@ CREATE TABLE mnt.processed_event (
     processed_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
 );
+
+CREATE TABLE mnt.notification (
+    id                      UUID        NOT NULL DEFAULT gen_random_uuid(),
+    organization_id         UUID        NOT NULL,
+    notif_no                VARCHAR(50) NOT NULL,
+    asset_ref               UUID        NOT NULL,
+    functional_location_ref UUID,
+    priority                VARCHAR(20) NOT NULL DEFAULT 'Medium',
+    symptom                 TEXT        NOT NULL,
+    reported_by             UUID        NOT NULL,
+    status                  VARCHAR(20) NOT NULL DEFAULT 'Reported',
+    work_order_id           UUID,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by              UUID        NOT NULL,
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by              UUID,
+    deleted_at              TIMESTAMPTZ,
+    row_version             INTEGER     NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

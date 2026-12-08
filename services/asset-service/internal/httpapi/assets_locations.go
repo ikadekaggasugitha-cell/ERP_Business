@@ -54,9 +54,10 @@ func (s *Server) createAsset(w http.ResponseWriter, r *http.Request) {
 		Specification   json.RawMessage `json:"specification"`
 		AcquisitionDate *string         `json:"acquisitionDate"`
 		OrganizationRef *string         `json:"organizationRef"`
-		FixedAssetRef   *string         `json:"fixedAssetRef"`
-		Barcode         *string         `json:"barcode"`
-		Status          string          `json:"status"`
+		FixedAssetRef        *string         `json:"fixedAssetRef"`
+		Barcode              *string         `json:"barcode"`
+		FunctionalLocationID *string         `json:"functionalLocationId"`
+		Status               string          `json:"status"`
 	}
 	idemKey, idemHash, release, handled := httpx.BeginIdempotent(w, r, s.idem, scope, &req)
 	if handled {
@@ -98,10 +99,19 @@ func (s *Server) createAsset(w http.ResponseWriter, r *http.Request) {
 		}
 		faRef = &p
 	}
+	var flID *uuid.UUID
+	if req.FunctionalLocationID != nil && strings.TrimSpace(*req.FunctionalLocationID) != "" {
+		p, err := uuid.Parse(strings.TrimSpace(*req.FunctionalLocationID))
+		if err != nil {
+			httpx.WriteError(w, r, httpx.BadRequest("invalid functionalLocationId"))
+			return
+		}
+		flID = &p
+	}
 	out, err := s.store.CreateAsset(r.Context(), scope, astdb.CreateAssetParams{
 		OrganizationID: scope[0], AssetCode: strings.TrimSpace(req.AssetCode), Name: strings.TrimSpace(req.Name),
 		Category: strings.TrimSpace(req.Category), Specification: req.Specification, AcquisitionDate: acqDate,
-		OrganizationRef: orgRef, FixedAssetRef: faRef, Barcode: req.Barcode, Status: st, CreatedBy: user,
+		OrganizationRef: orgRef, FixedAssetRef: faRef, Barcode: req.Barcode, FunctionalLocationID: flID, Status: st, CreatedBy: user,
 	})
 	if err != nil {
 		httpx.WriteError(w, r, err)
@@ -144,11 +154,12 @@ func (s *Server) updateAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Name          string          `json:"name"`
-		Category      string          `json:"category"`
-		Specification json.RawMessage `json:"specification"`
-		Barcode       *string         `json:"barcode"`
-		Status        string          `json:"status"`
+		Name                 string          `json:"name"`
+		Category             string          `json:"category"`
+		Specification        json.RawMessage `json:"specification"`
+		Barcode              *string         `json:"barcode"`
+		FunctionalLocationID *string         `json:"functionalLocationId"`
+		Status               string          `json:"status"`
 	}
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, err)
@@ -158,9 +169,18 @@ func (s *Server) updateAsset(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("name, category, and valid status are required"))
 		return
 	}
+	var flID *uuid.UUID
+	if req.FunctionalLocationID != nil && strings.TrimSpace(*req.FunctionalLocationID) != "" {
+		p, err := uuid.Parse(strings.TrimSpace(*req.FunctionalLocationID))
+		if err != nil {
+			httpx.WriteError(w, r, httpx.BadRequest("invalid functionalLocationId"))
+			return
+		}
+		flID = &p
+	}
 	next, err := s.store.UpdateAsset(r.Context(), scope, astdb.UpdateAssetParams{
 		ID: id, Name: strings.TrimSpace(req.Name), Category: strings.TrimSpace(req.Category),
-		Specification: req.Specification, Barcode: req.Barcode, Status: req.Status, UpdatedBy: &user, RowVersion: ver,
+		Specification: req.Specification, Barcode: req.Barcode, FunctionalLocationID: flID, Status: req.Status, UpdatedBy: &user, RowVersion: ver,
 	})
 	if err != nil {
 		httpx.WriteError(w, r, err)

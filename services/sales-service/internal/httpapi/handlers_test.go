@@ -20,17 +20,21 @@ import (
 )
 
 type memSalesStore struct {
-	orders     map[uuid.UUID]repository.SalesOrderDetail
-	deliveries map[uuid.UUID]repository.DeliveryDetail
-	quotations map[uuid.UUID]repository.SalesQuotationDTO
-	confirmWH  *uuid.UUID
+	orders          map[uuid.UUID]repository.SalesOrderDetail
+	deliveries      map[uuid.UUID]repository.DeliveryDetail
+	quotations      map[uuid.UUID]repository.SalesQuotationDTO
+	pricingConds    map[uuid.UUID]salesdb.SoPricingCondition
+	creditBlockedBy map[uuid.UUID]bool
+	confirmWH       *uuid.UUID
 }
 
 func newMemSalesStore() *memSalesStore {
 	return &memSalesStore{
-		orders:     make(map[uuid.UUID]repository.SalesOrderDetail),
-		deliveries: make(map[uuid.UUID]repository.DeliveryDetail),
-		quotations: make(map[uuid.UUID]repository.SalesQuotationDTO),
+		orders:          make(map[uuid.UUID]repository.SalesOrderDetail),
+		deliveries:      make(map[uuid.UUID]repository.DeliveryDetail),
+		quotations:      make(map[uuid.UUID]repository.SalesQuotationDTO),
+		pricingConds:    make(map[uuid.UUID]salesdb.SoPricingCondition),
+		creditBlockedBy: make(map[uuid.UUID]bool),
 	}
 }
 
@@ -143,7 +147,11 @@ func (m *memSalesStore) DeleteDraft(_ context.Context, _ []uuid.UUID, id uuid.UU
 	return nil
 }
 
-func (m *memSalesStore) ConfirmAndEmit(_ context.Context, _ []uuid.UUID, id uuid.UUID, version int32, whID *uuid.UUID, _, _ uuid.UUID) (repository.SalesOrderDetail, error) {
+func (m *memSalesStore) ConfirmAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, whID *uuid.UUID, updatedBy, corrID uuid.UUID) (repository.SalesOrderDetail, error) {
+	return m.ConfirmAndEmitWithCredit(ctx, scope, id, version, whID, false, updatedBy, corrID)
+}
+
+func (m *memSalesStore) ConfirmAndEmitWithCredit(_ context.Context, _ []uuid.UUID, id uuid.UUID, version int32, whID *uuid.UUID, overrideCredit bool, _, _ uuid.UUID) (repository.SalesOrderDetail, error) {
 	d, ok := m.orders[id]
 	if !ok {
 		return repository.SalesOrderDetail{}, httpx.NotFound("sales order tidak ditemukan")
@@ -151,11 +159,85 @@ func (m *memSalesStore) ConfirmAndEmit(_ context.Context, _ []uuid.UUID, id uuid
 	if d.Header.Status != "Draft" || d.Header.RowVersion != version {
 		return repository.SalesOrderDetail{}, httpx.Conflict("VERSION_CONFLICT", "conflict")
 	}
+	creditStatus := "Passed"
+	if m.creditBlockedBy[d.Header.CustomerID] {
+		if !overrideCredit {
+			return repository.SalesOrderDetail{}, httpx.Unprocessable("CREDIT_LIMIT_EXCEEDED", "pelanggan sedang dalam status Credit Hold")
+		}
+		creditStatus = "Override"
+	}
 	m.confirmWH = whID
 	d.Header.Status = "Confirmed"
+	d.Header.CreditCheckStatus = creditStatus
 	d.Header.RowVersion++
 	m.orders[id] = d
 	return d, nil
+}
+
+func (m *memSalesStore) CreatePricingCondition(_ context.Context, _ []uuid.UUID, in repository.CreatePricingConditionInput) (repository.PricingConditionDTO, error) {
+	id := uuid.New()
+	row := salesdb.SoPricingCondition{
+		ID:             id,
+		OrganizationID: in.OrganizationID,
+		Code:           in.Code,
+		Name:           in.Name,
+		ConditionType:  in.ConditionType,
+		CustomerID:     in.CustomerID,
+		ItemID:         in.ItemID,
+		MinQty:         in.MinQty,
+		Value:          in.Value,
+		Priority:       in.Priority,
+		ValidFrom:      in.ValidFrom,
+		ValidTo:        in.ValidTo,
+		IsActive:       in.IsActive,
+		RowVersion:     1,
+	}
+	m.pricingConds[id] = row
+	return repository.PricingConditionDTO{
+		ID:            id.String(),
+		Code:          in.Code,
+		Name:          in.Name,
+		ConditionType: in.ConditionType,
+		MinQty:        platform.FormatNumeric(in.MinQty, 4),
+		Value:         platform.FormatNumeric(in.Value, 4),
+		Priority:      in.Priority,
+		IsActive:      in.IsActive,
+		RowVersion:    1,
+	}, nil
+}
+
+func (m *memSalesStore) ListPricingConditions(_ context.Context, _ []uuid.UUID, _, _ int32) ([]repository.PricingConditionDTO, int64, error) {
+	out := make([]repository.PricingConditionDTO, 0, len(m.pricingConds))
+	for _, c := range m.pricingConds {
+		out = append(out, repository.PricingConditionDTO{
+			ID:            c.ID.String(),
+			Code:          c.Code,
+			Name:          c.Name,
+			ConditionType: c.ConditionType,
+			MinQty:        platform.FormatNumeric(c.MinQty, 4),
+			Value:         platform.FormatNumeric(c.Value, 4),
+			Priority:      c.Priority,
+			IsActive:      c.IsActive,
+			RowVersion:    c.RowVersion,
+		})
+	}
+	return out, int64(len(out)), nil
+}
+
+func (m *memSalesStore) DeletePricingCondition(_ context.Context, _ []uuid.UUID, id, _ uuid.UUID) error {
+	if _, ok := m.pricingConds[id]; !ok {
+		return httpx.NotFound("pricing condition tidak ditemukan")
+	}
+	delete(m.pricingConds, id)
+	return nil
+}
+
+func (m *memSalesStore) PreviewSalesOrderPricing(_ context.Context, _ []uuid.UUID, customerID uuid.UUID, _ pgtype.Date, lines []repository.PricePreviewLineInput) (repository.PricePreviewResult, error) {
+	conds := make([]salesdb.SoPricingCondition, 0, len(m.pricingConds))
+	for _, c := range m.pricingConds {
+		conds = append(conds, c)
+	}
+	return repository.BuildPricePreview(customerID, lines, conds), nil
 }
 
 func (m *memSalesStore) CreateDelivery(_ context.Context, _ []uuid.UUID, in repository.CreateDeliveryInput) (repository.DeliveryDetail, error) {

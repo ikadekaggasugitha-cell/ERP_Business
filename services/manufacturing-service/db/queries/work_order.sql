@@ -104,3 +104,51 @@ FOR UPDATE SKIP LOCKED;
 -- name: MarkOutboxPublished :exec
 UPDATE mfg.outbox SET published_at = now()
 WHERE id = $1 AND created_at = $2;
+
+-- name: CreateWorkCenter :one
+INSERT INTO mfg.work_center (
+    organization_id, code, name, capacity_hours_per_day, hourly_rate, is_active, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, code, name, capacity_hours_per_day, hourly_rate, is_active, row_version;
+
+-- name: ListWorkCenters :many
+SELECT id, organization_id, code, name, capacity_hours_per_day, hourly_rate, is_active, row_version
+FROM mfg.work_center
+WHERE deleted_at IS NULL
+ORDER BY code
+LIMIT $1 OFFSET $2;
+
+-- name: CountWorkCenters :one
+SELECT count(*)
+FROM mfg.work_center
+WHERE deleted_at IS NULL;
+
+-- name: SoftDeleteWorkCenter :execrows
+UPDATE mfg.work_center
+SET deleted_at = now(), updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: CreateRoutingStep :one
+INSERT INTO mfg.routing_step (
+    organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version;
+
+-- name: ListRoutingSteps :many
+SELECT id, organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version
+FROM mfg.routing_step
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(bom_id)::uuid IS NULL OR bom_id = sqlc.narg(bom_id))
+ORDER BY bom_id, step_no
+LIMIT $1 OFFSET $2;
+
+-- name: CountRoutingSteps :one
+SELECT count(*)
+FROM mfg.routing_step
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(bom_id)::uuid IS NULL OR bom_id = sqlc.narg(bom_id));
+
+-- name: SoftDeleteRoutingStep :execrows
+UPDATE mfg.routing_step
+SET deleted_at = now(), updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL;

@@ -134,3 +134,40 @@ type PrPurchaseRequisition struct {
 	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
 	RowVersion     int32              `json:"row_version"`
 }
+
+type PrRfq struct {
+	ID                    uuid.UUID          `json:"id"`
+	OrganizationID        uuid.UUID          `json:"organization_id"`
+	RfqNo                 string             `json:"rfq_no"`
+	PurchaseRequisitionID *uuid.UUID         `json:"purchase_requisition_id"`
+	Title                 string             `json:"title"`
+	DeadlineDate          pgtype.Date        `json:"deadline_date"`
+	Status                string             `json:"status"`
+	AwardedVendorID       *uuid.UUID         `json:"awarded_vendor_id"`
+	AwardedPoID           *uuid.UUID         `json:"awarded_po_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	CreatedBy             uuid.UUID          `json:"created_by"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy             *uuid.UUID         `json:"updated_by"`
+	DeletedAt             pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion            int32              `json:"row_version"`
+}
+
+type PrRfqQuote struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	RfqID           uuid.UUID          `json:"rfq_id"`
+	VendorID        uuid.UUID          `json:"vendor_id"`
+	ItemID          uuid.UUID          `json:"item_id"`
+	QuotedQty       pgtype.Numeric     `json:"quoted_qty"`
+	QuotedUnitPrice pgtype.Numeric     `json:"quoted_unit_price"`
+	LeadTimeDays    int32              `json:"lead_time_days"`
+	Notes           *string            `json:"notes"`
+	IsWinner        bool               `json:"is_winner"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
+}

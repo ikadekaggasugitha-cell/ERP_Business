@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { Select } from '@/components/ui/Select';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Decimal, formatCurrency, formatDate } from '@/lib/decimal';
 import { exportToCsv } from '@/lib/export';
 import { formatShortRef, shortenEmbeddedUuids } from '@/lib/format';
@@ -22,6 +23,7 @@ import {
   fetchArPartiesLookup,
   fetchCustomerInvoices,
 } from './api';
+import { ArDunningTab } from './ArDunningTab';
 import { ArInvoiceDetailDrawer } from './ArInvoiceDetailDrawer';
 import { ArInvoiceFormDialog } from './ArInvoiceFormDialog';
 import { arStatusTone } from './helpers';
@@ -271,56 +273,69 @@ export function ArWorkspace() {
         />
       </div>
 
-      <VirtualizedTable
-        data={filteredItems}
-        columns={columns}
-        isLoading={listQuery.isLoading}
-        error={listQuery.error}
-        onRetry={() => void listQuery.refetch()}
-        emptyTitle="No customer invoices found"
-        emptyDescription="Issue a customer invoice to track Accounts Receivable and record incoming collections."
-        onResetFilters={
-          searchTerm || statusFilter !== 'ALL'
-            ? () => {
-                setSearchTerm('');
-                setStatusFilter('ALL');
-                setPage(1);
-              }
-            : undefined
-        }
-        onRowClick={(row) => setSelectedId(row.id)}
-        pagination={{
-          page: pageMeta.number || page,
-          size: pageMeta.size || 25,
-          totalElements: pageMeta.totalElements,
-          totalPages: pageMeta.totalPages || 1,
-          pageBase: 1,
-          onPageChange: setPage,
-        }}
-        toolbar={{
-          searchValue: searchTerm,
-          onSearchChange: setSearchTerm,
-          searchPlaceholder: 'Search invoice number, customer, currency...',
-          onExportCsv: filteredItems.length > 0 ? handleExportCsv : undefined,
-          filters: (
-            <Select
-              aria-label="Filter AR status"
-              className="w-40"
-              value={statusFilter}
-              onValueChange={(value) => {
-                setStatusFilter(value);
-                setPage(1);
-              }}
-              options={[
-                { value: 'ALL', label: 'All Statuses' },
-                { value: 'Issued', label: 'Issued' },
-                { value: 'Paid', label: 'Paid' },
-                { value: 'Draft', label: 'Draft' },
-              ]}
-            />
-          ),
-        }}
-      />
+      <Tabs defaultValue="invoices">
+        <TabsList>
+          <TabsTrigger value="invoices">Customer Invoices</TabsTrigger>
+          <TabsTrigger value="dunning">Dunning Runs</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="invoices">
+          <VirtualizedTable
+            data={filteredItems}
+            columns={columns}
+            isLoading={listQuery.isLoading}
+            error={listQuery.error}
+            onRetry={() => void listQuery.refetch()}
+            emptyTitle="No customer invoices found"
+            emptyDescription="Issue a customer invoice to track Accounts Receivable and record incoming collections."
+            onResetFilters={
+              searchTerm || statusFilter !== 'ALL'
+                ? () => {
+                    setSearchTerm('');
+                    setStatusFilter('ALL');
+                    setPage(1);
+                  }
+                : undefined
+            }
+            onRowClick={(row) => setSelectedId(row.id)}
+            pagination={{
+              page: pageMeta.number || page,
+              size: pageMeta.size || 25,
+              totalElements: pageMeta.totalElements,
+              totalPages: pageMeta.totalPages || 1,
+              pageBase: 1,
+              onPageChange: setPage,
+            }}
+            toolbar={{
+              searchValue: searchTerm,
+              onSearchChange: setSearchTerm,
+              searchPlaceholder: 'Search invoice number, customer, currency...',
+              onExportCsv: filteredItems.length > 0 ? handleExportCsv : undefined,
+              filters: (
+                <Select
+                  aria-label="Filter AR status"
+                  className="w-40"
+                  value={statusFilter}
+                  onValueChange={(value) => {
+                    setStatusFilter(value);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: 'ALL', label: 'All Statuses' },
+                    { value: 'Issued', label: 'Issued' },
+                    { value: 'Paid', label: 'Paid' },
+                    { value: 'Draft', label: 'Draft' },
+                  ]}
+                />
+              ),
+            }}
+          />
+        </TabsContent>
+
+        <TabsContent value="dunning">
+          <ArDunningTab canWrite={canWrite} numberLocale={numberLocale} />
+        </TabsContent>
+      </Tabs>
 
       <ArInvoiceDetailDrawer
         selectedId={selectedId}

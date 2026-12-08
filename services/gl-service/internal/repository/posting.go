@@ -173,27 +173,33 @@ func (r *JournalRepository) ReverseEntryAndEmit(
 		revLines := make([]gldb.ListJournalLinesRow, 0, len(origLines))
 		for _, l := range origLines {
 			err := q.CreateJournalLine(ctx, gldb.CreateJournalLineParams{
-				OrganizationID:   orig.OrganizationID,
-				JournalEntryID:   revRow.ID,
-				PostingDate:      revRow.PostingDate,
-				LineNo:           l.LineNo,
-				AccountID:        l.AccountID,
-				DebitAmount:      l.CreditAmount,
-				CreditAmount:     l.DebitAmount,
-				FunctionalAmount: l.FunctionalAmount,
-				Description:      l.Description,
-				CreatedBy:        actor,
+				OrganizationID:    orig.OrganizationID,
+				JournalEntryID:    revRow.ID,
+				PostingDate:       revRow.PostingDate,
+				LineNo:            l.LineNo,
+				AccountID:         l.AccountID,
+				DebitAmount:       l.CreditAmount,
+				CreditAmount:      l.DebitAmount,
+				FunctionalAmount:  l.FunctionalAmount,
+				CostCenterID:      l.CostCenterID,
+				ProfitCenterID:    l.ProfitCenterID,
+				BusinessPartnerID: l.BusinessPartnerID,
+				Description:       l.Description,
+				CreatedBy:         actor,
 			})
 			if err != nil {
 				return err
 			}
 			revLines = append(revLines, gldb.ListJournalLinesRow{
-				LineNo:           l.LineNo,
-				AccountID:        l.AccountID,
-				DebitAmount:      l.CreditAmount,
-				CreditAmount:     l.DebitAmount,
-				FunctionalAmount: l.FunctionalAmount,
-				Description:      l.Description,
+				LineNo:            l.LineNo,
+				AccountID:         l.AccountID,
+				DebitAmount:       l.CreditAmount,
+				CreditAmount:      l.DebitAmount,
+				FunctionalAmount:  l.FunctionalAmount,
+				CostCenterID:      l.CostCenterID,
+				ProfitCenterID:    l.ProfitCenterID,
+				BusinessPartnerID: l.BusinessPartnerID,
+				Description:       l.Description,
 			})
 		}
 		if _, err := q.PostJournalEntry(ctx, gldb.PostJournalEntryParams{

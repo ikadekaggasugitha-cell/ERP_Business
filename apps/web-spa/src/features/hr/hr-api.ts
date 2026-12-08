@@ -331,3 +331,64 @@ export function useCreateCompensationMutation(employeeId: string) {
     },
   });
 }
+
+export interface HrExpenseClaim {
+  id: string;
+  organizationId: string;
+  claimNo: string;
+  employeeId: string;
+  claimDate: string;
+  category: 'Travel' | 'Meals' | 'Lodging' | 'Transport' | 'Other';
+  description: string;
+  amount: string;
+  currencyCode: string;
+  receiptRef?: string;
+  status: 'Submitted' | 'Approved' | 'Rejected' | 'Reimbursed';
+  approvedBy?: string | null;
+  rowVersion: number;
+}
+
+export function useExpenseClaimsQuery(orgId?: string) {
+  return useQuery<{ items: HrExpenseClaim[]; page: PageMeta }>({
+    queryKey: [...hrKeys.all, 'expense-claims', orgId],
+    queryFn: async () => {
+      const raw = await apiClient<ListEnvelope<HrExpenseClaim> | HrExpenseClaim[]>(
+        '/expense-claims'
+      );
+      return unwrapListResponse<HrExpenseClaim>(raw);
+    },
+    enabled: Boolean(orgId),
+    retry: false,
+  });
+}
+
+export function useCreateExpenseClaimMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      claimNo: string;
+      employeeId: string;
+      claimDate: string;
+      category: string;
+      description: string;
+      amount: string;
+      currencyCode: string;
+      receiptRef?: string;
+    }) =>
+      apiClient<HrExpenseClaim>('/expense-claims', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: hrKeys.all }),
+  });
+}
+
+export function useTransitionExpenseClaimMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' | 'reimburse' }) =>
+      apiClient<HrExpenseClaim>(`/expense-claims/${id}/${action}`, { method: 'POST' }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: hrKeys.all }),
+  });
+}

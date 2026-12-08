@@ -10,23 +10,24 @@ import (
 )
 
 type AstAsset struct {
-	ID              uuid.UUID          `json:"id"`
-	OrganizationID  uuid.UUID          `json:"organization_id"`
-	AssetCode       string             `json:"asset_code"`
-	Name            string             `json:"name"`
-	Category        string             `json:"category"`
-	Specification   []byte             `json:"specification"`
-	AcquisitionDate pgtype.Date        `json:"acquisition_date"`
-	OrganizationRef uuid.UUID          `json:"organization_ref"`
-	FixedAssetRef   *uuid.UUID         `json:"fixed_asset_ref"`
-	Barcode         *string            `json:"barcode"`
-	Status          string             `json:"status"`
-	CreatedAt       pgtype.Timestamptz `json:"created_at"`
-	CreatedBy       uuid.UUID          `json:"created_by"`
-	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy       *uuid.UUID         `json:"updated_by"`
-	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion      int32              `json:"row_version"`
+	ID                   uuid.UUID          `json:"id"`
+	OrganizationID       uuid.UUID          `json:"organization_id"`
+	AssetCode            string             `json:"asset_code"`
+	Name                 string             `json:"name"`
+	Category             string             `json:"category"`
+	Specification        []byte             `json:"specification"`
+	AcquisitionDate      pgtype.Date        `json:"acquisition_date"`
+	OrganizationRef      uuid.UUID          `json:"organization_ref"`
+	FixedAssetRef        *uuid.UUID         `json:"fixed_asset_ref"`
+	Barcode              *string            `json:"barcode"`
+	FunctionalLocationID *uuid.UUID         `json:"functional_location_id"`
+	Status               string             `json:"status"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	CreatedBy            uuid.UUID          `json:"created_by"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy            *uuid.UUID         `json:"updated_by"`
+	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion           int32              `json:"row_version"`
 }
 
 type AstAssetLocationHistory struct {
@@ -70,6 +71,22 @@ type AstAssetVerification struct {
 	SystemStatus     *string            `json:"system_status"`
 	PhysicalStatus   *string            `json:"physical_status"`
 	DiscrepancyNote  *string            `json:"discrepancy_note"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
+}
+
+type AstFunctionalLocation struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	Code             string             `json:"code"`
+	Name             string             `json:"name"`
+	ParentLocationID *uuid.UUID         `json:"parent_location_id"`
+	PlantOrgID       *uuid.UUID         `json:"plant_org_id"`
+	Status           string             `json:"status"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 	CreatedBy        uuid.UUID          `json:"created_by"`
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`

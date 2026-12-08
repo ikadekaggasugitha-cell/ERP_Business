@@ -141,3 +141,90 @@ INSERT INTO ap.masterdata_cache (organization_id, party_id, code, name, party_ty
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (organization_id, party_id) DO UPDATE
 SET code = EXCLUDED.code, name = EXCLUDED.name, party_type = EXCLUDED.party_type, updated_at = now();
+
+-- name: ListPayableInvoicesForRun :many
+SELECT id, invoice_date, invoice_no, vendor_id, due_date, currency_code, outstanding_amount
+FROM ap.ap_invoice
+WHERE deleted_at IS NULL
+  AND outstanding_amount > 0
+  AND status IN ('Recorded', 'PartiallyPaid')
+  AND due_date <= sqlc.arg(due_cutoff)::date
+  AND (sqlc.narg(currency_code)::text IS NULL OR currency_code = sqlc.narg(currency_code)::text)
+ORDER BY due_date ASC, invoice_no ASC;
+
+-- name: CreatePaymentRun :one
+INSERT INTO ap.payment_run (
+    organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code,
+    status, total_amount, invoice_count, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, 'Proposal', $7, $8, $9)
+RETURNING id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version;
+
+-- name: CreatePaymentRunItem :one
+INSERT INTO ap.payment_run_item (
+    organization_id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, row_version;
+
+-- name: ListPaymentRuns :many
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+FROM ap.payment_run
+WHERE deleted_at IS NULL
+ORDER BY run_date DESC, run_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountPaymentRuns :one
+SELECT count(*)
+FROM ap.payment_run
+WHERE deleted_at IS NULL;
+
+-- name: GetPaymentRun :one
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+FROM ap.payment_run
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListPaymentRunItems :many
+SELECT id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, row_version
+FROM ap.payment_run_item
+WHERE payment_run_id = $1 AND deleted_at IS NULL
+ORDER BY due_date ASC, invoice_no ASC;
+
+-- name: TogglePaymentRunItem :one
+UPDATE ap.payment_run_item
+SET selected = $3, updated_by = $4
+WHERE payment_run_id = $1 AND id = $2 AND deleted_at IS NULL
+RETURNING id, selected;
+
+-- name: RecalcPaymentRunTotals :one
+UPDATE ap.payment_run AS r
+SET total_amount = COALESCE((
+        SELECT SUM(i.pay_amount) FROM ap.payment_run_item AS i WHERE i.payment_run_id = r.id AND i.selected = true AND i.deleted_at IS NULL
+    ), 0),
+    invoice_count = (
+        SELECT count(*) FROM ap.payment_run_item AS i WHERE i.payment_run_id = r.id AND i.selected = true AND i.deleted_at IS NULL
+    ),
+    updated_by = $2
+WHERE r.id = $1 AND r.status = 'Proposal' AND r.deleted_at IS NULL
+RETURNING r.total_amount, r.invoice_count, r.row_version;
+
+-- name: ApprovePaymentRun :one
+UPDATE ap.payment_run
+SET status = 'Approved', updated_by = $3
+WHERE id = $1 AND status = 'Proposal' AND row_version = $2 AND deleted_at IS NULL
+RETURNING row_version;
+
+-- name: ExecutePaymentRun :one
+UPDATE ap.payment_run
+SET status = 'Executed', updated_by = $3
+WHERE id = $1 AND status = 'Approved' AND row_version = $2 AND deleted_at IS NULL
+RETURNING row_version;
+
+-- name: SettleAPInvoiceByPaymentRun :one
+UPDATE ap.ap_invoice
+SET outstanding_amount = GREATEST(outstanding_amount - sqlc.arg(pay_amount)::numeric(20,4), 0),
+    status = CASE
+        WHEN outstanding_amount - sqlc.arg(pay_amount)::numeric(20,4) <= 0 THEN 'Paid'
+        ELSE 'PartiallyPaid'
+    END,
+    updated_by = $3
+WHERE id = $1 AND invoice_date = $2 AND deleted_at IS NULL
+RETURNING row_version;

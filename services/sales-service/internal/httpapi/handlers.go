@@ -20,12 +20,17 @@ type Store interface {
 	UpdateDraftWithLines(ctx context.Context, scope []uuid.UUID, in repository.UpdateDraftSOInput) (repository.SalesOrderDetail, error)
 	DeleteDraft(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, updatedBy uuid.UUID) error
 	ConfirmAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, warehouseID *uuid.UUID, updatedBy, corrID uuid.UUID) (repository.SalesOrderDetail, error)
+	ConfirmAndEmitWithCredit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, warehouseID *uuid.UUID, overrideCredit bool, updatedBy, corrID uuid.UUID) (repository.SalesOrderDetail, error)
 	CreateDelivery(ctx context.Context, scope []uuid.UUID, in repository.CreateDeliveryInput) (repository.DeliveryDetail, error)
 	GetDelivery(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.DeliveryDetail, error)
 	ListDeliveriesWithCount(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]salesdb.ListDeliveriesRow, int64, error)
 	CreateQuotation(ctx context.Context, scope []uuid.UUID, in repository.CreateQuotationInput) (repository.SalesQuotationDTO, error)
 	ListQuotationsWithCount(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.SalesQuotationDTO, int64, error)
 	ConvertQuotationToOrder(ctx context.Context, scope []uuid.UUID, quotationID uuid.UUID, soNo string, orderDate pgtype.Date, actor, corrID uuid.UUID) (repository.SalesQuotationDTO, repository.SalesOrderDetail, error)
+	CreatePricingCondition(ctx context.Context, scope []uuid.UUID, in repository.CreatePricingConditionInput) (repository.PricingConditionDTO, error)
+	ListPricingConditions(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]repository.PricingConditionDTO, int64, error)
+	DeletePricingCondition(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID) error
+	PreviewSalesOrderPricing(ctx context.Context, scope []uuid.UUID, customerID uuid.UUID, asOf pgtype.Date, lines []repository.PricePreviewLineInput) (repository.PricePreviewResult, error)
 }
 
 type Handler struct {
@@ -51,6 +56,11 @@ func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessChe
 	mux.HandleFunc("GET /sales-quotations", h.handleListQuotations)
 	mux.HandleFunc("POST /sales-quotations", h.handleCreateQuotation)
 	mux.HandleFunc("POST /sales-quotations/{id}/convert-to-order", h.handleConvertQuotationToOrder)
+
+	mux.HandleFunc("GET /pricing-conditions", h.handleListPricingConditions)
+	mux.HandleFunc("POST /pricing-conditions", h.handleCreatePricingCondition)
+	mux.HandleFunc("DELETE /pricing-conditions/{id}", h.handleDeletePricingCondition)
+	mux.HandleFunc("POST /sales-orders/price-preview", h.handlePreviewSalesOrderPricing)
 
 	mux.HandleFunc("POST /sales-orders", h.handleCreateSO)
 	mux.HandleFunc("GET /sales-orders", h.handleListSO)

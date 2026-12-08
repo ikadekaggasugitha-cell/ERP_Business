@@ -142,3 +142,59 @@ INSERT INTO ar.masterdata_cache (organization_id, party_id, code, name, party_ty
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (organization_id, party_id) DO UPDATE
 SET code = EXCLUDED.code, name = EXCLUDED.name, party_type = EXCLUDED.party_type, updated_at = now();
+
+-- name: ListOverdueInvoicesForDunning :many
+SELECT id, customer_id, invoice_no, due_date, currency_code, outstanding_amount
+FROM ar.ar_invoice
+WHERE deleted_at IS NULL
+  AND outstanding_amount > 0
+  AND due_date < sqlc.arg(as_of)::date
+  AND status NOT IN ('Draft', 'Paid', 'WrittenOff', 'Void')
+ORDER BY due_date ASC, invoice_no ASC;
+
+-- name: CreateDunningRun :one
+INSERT INTO ar.dunning_run (
+    organization_id, run_no, run_date, status, total_notices, total_overdue_amount, created_by
+) VALUES ($1, $2, $3, 'Draft', $4, $5, $6)
+RETURNING id, organization_id, run_no, run_date, status, total_notices, total_overdue_amount, row_version;
+
+-- name: CreateDunningNotice :one
+INSERT INTO ar.dunning_notice (
+    organization_id, dunning_run_id, customer_id, ar_invoice_id, invoice_no,
+    due_date, days_overdue, dunning_level, overdue_amount, currency_code, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Open', $11)
+RETURNING id, dunning_run_id, customer_id, ar_invoice_id, invoice_no, due_date, days_overdue, dunning_level, overdue_amount, currency_code, status, row_version;
+
+-- name: ListDunningRuns :many
+SELECT id, organization_id, run_no, run_date, status, total_notices, total_overdue_amount, row_version
+FROM ar.dunning_run
+WHERE deleted_at IS NULL
+ORDER BY run_date DESC, run_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountDunningRuns :one
+SELECT count(*)
+FROM ar.dunning_run
+WHERE deleted_at IS NULL;
+
+-- name: GetDunningRun :one
+SELECT id, organization_id, run_no, run_date, status, total_notices, total_overdue_amount, row_version
+FROM ar.dunning_run
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListDunningNoticesByRun :many
+SELECT id, dunning_run_id, customer_id, ar_invoice_id, invoice_no, due_date, days_overdue, dunning_level, overdue_amount, currency_code, status, row_version
+FROM ar.dunning_notice
+WHERE dunning_run_id = $1 AND deleted_at IS NULL
+ORDER BY dunning_level DESC, days_overdue DESC, invoice_no ASC;
+
+-- name: MarkDunningRunSent :one
+UPDATE ar.dunning_run
+SET status = 'Sent', updated_by = $2
+WHERE id = $1 AND status = 'Draft' AND deleted_at IS NULL
+RETURNING row_version;
+
+-- name: MarkDunningNoticesSent :exec
+UPDATE ar.dunning_notice
+SET status = 'Sent', updated_by = $2
+WHERE dunning_run_id = $1 AND status = 'Open' AND deleted_at IS NULL;

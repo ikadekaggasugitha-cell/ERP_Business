@@ -11,6 +11,8 @@ import type {
   PurchaseRequisitionDetailRecord,
   PurchaseRequisitionRecord,
   ReceivePurchaseOrderPayload,
+  RfqQuoteRecord,
+  RfqRecord,
   UpsertPurchaseOrderPayload,
   VendorLookupRecord,
   WarehouseLookupRecord,
@@ -207,4 +209,54 @@ export async function listWarehouseLookups(): Promise<WarehouseLookupRecord[]> {
   } catch {
     return [];
   }
+}
+
+export async function listRfqs(page = 1, size = 50): Promise<{ items: RfqRecord[]; page: PageMeta }> {
+  const query = buildSearchParams({ page, size });
+  const raw = await apiClient<ListEnvelope<RfqRecord> | RfqRecord[]>('/rfqs', { query });
+  return unwrapListResponse(raw);
+}
+
+export async function getRfq(id: string): Promise<RfqRecord> {
+  return apiClient<RfqRecord>(`/rfqs/${encodeURIComponent(id)}`);
+}
+
+export async function createRfq(payload: {
+  rfqNo: string;
+  title: string;
+  purchaseRequisitionId?: string;
+  deadlineDate?: string;
+}): Promise<RfqRecord> {
+  return apiClient<RfqRecord>('/rfqs', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function addRfqQuote(
+  rfqId: string,
+  payload: {
+    vendorId: string;
+    itemId: string;
+    quotedQty: string;
+    quotedUnitPrice: string;
+    leadTimeDays: number;
+    notes?: string;
+  }
+): Promise<RfqQuoteRecord> {
+  return apiClient<RfqQuoteRecord>(`/rfqs/${encodeURIComponent(rfqId)}/quotes`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function awardRfq(
+  rfqId: string,
+  payload: { vendorId: string; poNo?: string; currencyCode?: string }
+): Promise<RfqRecord> {
+  return apiClient<RfqRecord>(`/rfqs/${encodeURIComponent(rfqId)}/award`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

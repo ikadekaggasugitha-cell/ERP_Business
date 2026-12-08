@@ -20,19 +20,23 @@ var PartyTopics = []string{eventbus.TopicFor(PartyUpsertedEvent)}
 
 // PartyEvent is the validated payload parsed from a masterdata.party.upserted envelope.
 type PartyEvent struct {
-	OrganizationID uuid.UUID
-	EventID        uuid.UUID
-	PartyID        uuid.UUID
-	EventType      string
-	Code           string
-	Name           string
-	PartyType      string
+	OrganizationID  uuid.UUID
+	EventID         uuid.UUID
+	PartyID         uuid.UUID
+	EventType       string
+	Code            string
+	Name            string
+	PartyType       string
+	CreditLimit     string
+	IsCreditBlocked bool
 }
 
 type partyPayload struct {
-	Code      string `json:"code"`
-	Name      string `json:"name"`
-	PartyType string `json:"partyType"`
+	Code            string `json:"code"`
+	Name            string `json:"name"`
+	PartyType       string `json:"partyType"`
+	CreditLimit     string `json:"creditLimit"`
+	IsCreditBlocked bool   `json:"isCreditBlocked"`
 }
 
 // ParsePartyEnvelope validates a masterdata.party.upserted envelope, returning
@@ -65,13 +69,15 @@ func ParsePartyEnvelope(env eventbus.Envelope) (PartyEvent, bool, error) {
 		evType = PartyUpsertedEvent
 	}
 	return PartyEvent{
-		OrganizationID: org,
-		EventID:        eventID,
-		PartyID:        partyID,
-		EventType:      evType,
-		Code:           p.Code,
-		Name:           p.Name,
-		PartyType:      p.PartyType,
+		OrganizationID:  org,
+		EventID:         eventID,
+		PartyID:         partyID,
+		EventType:       evType,
+		Code:            p.Code,
+		Name:            p.Name,
+		PartyType:       p.PartyType,
+		CreditLimit:     p.CreditLimit,
+		IsCreditBlocked: p.IsCreditBlocked,
 	}, true, nil
 }
 

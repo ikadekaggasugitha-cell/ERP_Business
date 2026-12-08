@@ -18,6 +18,7 @@ import { useAuthStore } from '@/store/auth-store';
 import { useUiStore } from '@/store/ui-store';
 import { EmployeeDetailDrawer } from './EmployeeDetailDrawer';
 import { EmployeeFormDialog } from './EmployeeFormDialog';
+import { HrExpensesTab } from './HrExpensesTab';
 import { HrPositionsTab, TerminateEmployeeDialog } from './HrPositionsTab';
 import { PositionFormDialog } from './PositionFormDialog';
 import {
@@ -254,6 +255,9 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
             <Briefcase className="mr-1.5 h-4 w-4" />
             {txt.tabPositions}
           </TabsTrigger>
+          <TabsTrigger value="expenses">
+            Travel & Expenses
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="employees" className="mt-4">
@@ -339,6 +343,15 @@ function HrWorkspaceInner({ orgId, currencyCode, canWrite }: HrWorkspaceInnerPro
             error={positionsQuery.error}
             onRetry={() => void positionsQuery.refetch()}
             txt={txt}
+          />
+        </TabsContent>
+
+        <TabsContent value="expenses" className="mt-4">
+          <HrExpensesTab
+            orgId={orgId}
+            currencyCode={currencyCode}
+            canWrite={canWrite}
+            employees={employees}
           />
         </TabsContent>
       </Tabs>

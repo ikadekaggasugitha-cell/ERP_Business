@@ -33,6 +33,7 @@ export type SalesOrderFormValues = z.infer<typeof salesOrderFormSchema>;
 
 export const confirmSalesOrderFormSchema = z.object({
   warehouseId: z.string().trim().optional().default(''),
+  overrideCredit: z.boolean().optional().default(false),
 });
 
 export type ConfirmSalesOrderFormValues = z.infer<typeof confirmSalesOrderFormSchema>;

@@ -3,6 +3,7 @@ import { VirtualizedTable, type ColumnDef } from '../../components/data-table/Vi
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { formatCurrency } from '@/lib/decimal';
 import { exportToCsv } from '../../lib/export';
 import type { PageMeta } from '../../types';
 import { PARTY_TYPE_BADGE } from './masterdata-helpers';
@@ -79,7 +80,7 @@ export function PartiesTab({
     {
       header: 'Tax ID (NPWP)',
       accessorKey: 'taxId',
-      width: '18%',
+      width: '15%',
       cell: (row) => (
         <span className="font-mono text-xs text-ink-2">
           {row.taxId || '—'}
@@ -87,9 +88,26 @@ export function PartiesTab({
       ),
     },
     {
+      header: 'Credit & Terms',
+      accessorKey: 'creditLimit',
+      width: '18%',
+      align: 'right',
+      cell: (row) => (
+        <div className="flex flex-col items-end gap-0.5">
+          <span className="font-money text-xs text-ink tabular-nums">
+            {formatCurrency(row.creditLimit ?? '0', row.currencyCode ?? 'IDR', 'id')}
+          </span>
+          <span className="text-xs text-ink-muted">
+            Net {row.paymentTermsDays ?? 30}d
+            {row.isCreditBlocked ? ' · HOLD' : ''}
+          </span>
+        </div>
+      ),
+    },
+    {
       header: 'Scope',
       accessorKey: 'isShared',
-      width: '12%',
+      width: '10%',
       cell: (row) => (
         <span className="inline-flex items-center gap-1 text-xs text-ink-2">
           {row.isShared ? (

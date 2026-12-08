@@ -126,3 +126,29 @@ export interface WarehouseLookupRecord {
   code: string;
   name: string;
 }
+
+export interface RfqQuoteRecord {
+  id: string;
+  vendorId: string;
+  itemId: string;
+  quotedQty: string;
+  quotedUnitPrice: string;
+  leadTimeDays: number;
+  notes?: string;
+  isWinner: boolean;
+  rowVersion: number;
+}
+
+export interface RfqRecord {
+  id: string;
+  rfqNo: string;
+  purchaseRequisitionId?: string;
+  title: string;
+  deadlineDate?: string;
+  status: string;
+  awardedVendorId?: string;
+  awardedPoId?: string;
+  awardedPoNo?: string;
+  rowVersion: number;
+  quotes?: RfqQuoteRecord[];
+}

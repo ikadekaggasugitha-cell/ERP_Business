@@ -41,6 +41,8 @@ CREATE TABLE gl.journal_line (
     credit_amount            numeric(20,4)  NOT NULL DEFAULT 0,
     functional_amount        numeric(20,4)  NOT NULL DEFAULT 0,
     cost_center_id           uuid,
+    profit_center_id         uuid,
+    business_partner_id      uuid,
     project_id               uuid,
     description              text,
     created_at               timestamptz    NOT NULL DEFAULT now(),

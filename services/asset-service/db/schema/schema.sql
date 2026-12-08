@@ -9,9 +9,10 @@ CREATE TABLE ast.asset (
     specification     JSONB,
     acquisition_date  DATE,
     organization_ref  UUID         NOT NULL,
-    fixed_asset_ref   UUID,
-    barcode           VARCHAR(100),
-    status            VARCHAR(20)  NOT NULL DEFAULT 'Active',
+    fixed_asset_ref        UUID,
+    barcode                VARCHAR(100),
+    functional_location_id UUID,
+    status                 VARCHAR(20)  NOT NULL DEFAULT 'Active',
     created_at        TIMESTAMPTZ  NOT NULL DEFAULT now(),
     created_by        UUID         NOT NULL,
     updated_at        TIMESTAMPTZ  NOT NULL DEFAULT now(),
@@ -92,4 +93,21 @@ CREATE TABLE ast.processed_event (
     event_type    VARCHAR(150) NOT NULL,
     processed_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
+);
+
+CREATE TABLE ast.functional_location (
+    id                 UUID         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id    UUID         NOT NULL,
+    code               VARCHAR(50)  NOT NULL,
+    name               VARCHAR(150) NOT NULL,
+    parent_location_id UUID,
+    plant_org_id       UUID,
+    status             VARCHAR(20)  NOT NULL DEFAULT 'Active',
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    created_by         UUID         NOT NULL,
+    updated_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_by         UUID,
+    deleted_at         TIMESTAMPTZ,
+    row_version        INTEGER      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
 );

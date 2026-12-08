@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { Select } from '@/components/ui/Select';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Decimal, formatCurrency, formatDate } from '@/lib/decimal';
 import { exportToCsv } from '@/lib/export';
 import { indexById } from '@/lib/feature-utils';
@@ -23,6 +24,7 @@ import {
 } from './api';
 import { ApInvoiceDetailDrawer } from './ApInvoiceDetailDrawer';
 import { ApInvoiceFormDialog } from './ApInvoiceFormDialog';
+import { ApPaymentRunsTab } from './ApPaymentRunsTab';
 import { apStatusTone } from './helpers';
 import type { VendorInvoiceDto } from './types';
 
@@ -280,56 +282,73 @@ export function ApWorkspace() {
         />
       </div>
 
-      <VirtualizedTable
-        data={filteredItems}
-        columns={columns}
-        isLoading={listQuery.isLoading}
-        error={listQuery.error}
-        onRetry={() => void listQuery.refetch()}
-        emptyTitle="No vendor invoices found"
-        emptyDescription="Create a supplier bill to track accounts payable obligations and post expense lines."
-        onResetFilters={
-          searchTerm || statusFilter !== 'ALL'
-            ? () => {
-                setSearchTerm('');
-                setStatusFilter('ALL');
-                setPage(1);
-              }
-            : undefined
-        }
-        onRowClick={(row) => setSelectedId(row.id)}
-        pagination={{
-          page: pageMeta.number || page,
-          size: pageMeta.size || 25,
-          totalElements: pageMeta.totalElements,
-          totalPages: pageMeta.totalPages || 1,
-          pageBase: 1,
-          onPageChange: setPage,
-        }}
-        toolbar={{
-          searchValue: searchTerm,
-          onSearchChange: setSearchTerm,
-          searchPlaceholder: 'Search invoice, vendor, currency...',
-          onExportCsv: filteredItems.length > 0 ? handleExportCsv : undefined,
-          filters: (
-            <Select
-              aria-label="Filter AP status"
-              className="w-40"
-              value={statusFilter}
-              onValueChange={(value) => {
-                setStatusFilter(value);
-                setPage(1);
-              }}
-              options={[
-                { value: 'ALL', label: 'All Statuses' },
-                { value: 'Draft', label: 'Draft' },
-                { value: 'Recorded', label: 'Recorded' },
-                { value: 'Paid', label: 'Paid' },
-              ]}
-            />
-          ),
-        }}
-      />
+      <Tabs defaultValue="invoices">
+        <TabsList>
+          <TabsTrigger value="invoices">Vendor Invoices</TabsTrigger>
+          <TabsTrigger value="payment-runs">Payment Run (F110)</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="invoices">
+          <VirtualizedTable
+            data={filteredItems}
+            columns={columns}
+            isLoading={listQuery.isLoading}
+            error={listQuery.error}
+            onRetry={() => void listQuery.refetch()}
+            emptyTitle="No vendor invoices found"
+            emptyDescription="Create a supplier bill to track accounts payable obligations and post expense lines."
+            onResetFilters={
+              searchTerm || statusFilter !== 'ALL'
+                ? () => {
+                    setSearchTerm('');
+                    setStatusFilter('ALL');
+                    setPage(1);
+                  }
+                : undefined
+            }
+            onRowClick={(row) => setSelectedId(row.id)}
+            pagination={{
+              page: pageMeta.number || page,
+              size: pageMeta.size || 25,
+              totalElements: pageMeta.totalElements,
+              totalPages: pageMeta.totalPages || 1,
+              pageBase: 1,
+              onPageChange: setPage,
+            }}
+            toolbar={{
+              searchValue: searchTerm,
+              onSearchChange: setSearchTerm,
+              searchPlaceholder: 'Search invoice, vendor, currency...',
+              onExportCsv: filteredItems.length > 0 ? handleExportCsv : undefined,
+              filters: (
+                <Select
+                  aria-label="Filter AP status"
+                  className="w-40"
+                  value={statusFilter}
+                  onValueChange={(value) => {
+                    setStatusFilter(value);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: 'ALL', label: 'All Statuses' },
+                    { value: 'Draft', label: 'Draft' },
+                    { value: 'Recorded', label: 'Recorded' },
+                    { value: 'Paid', label: 'Paid' },
+                  ]}
+                />
+              ),
+            }}
+          />
+        </TabsContent>
+
+        <TabsContent value="payment-runs">
+          <ApPaymentRunsTab
+            canWrite={canWrite}
+            canApprove={canApprove}
+            numberLocale={numberLocale}
+          />
+        </TabsContent>
+      </Tabs>
 
       <ApInvoiceDetailDrawer
         selectedId={selectedId}

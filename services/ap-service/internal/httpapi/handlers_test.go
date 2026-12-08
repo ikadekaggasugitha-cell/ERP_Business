@@ -13,18 +13,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/ap-service/internal/apdb"
+	"github.com/sinergiinvestasiproperti/erp/services/ap-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
 type stubStore struct {
-	inv     apdb.ApApInvoice
-	lines   []apdb.ListInvoiceLinesRow
-	list    []apdb.ListInvoicesRow
-	total   int64
-	outbox  apdb.InsertOutboxParams
-	deleted int64
-	newVer  int32
+	inv         apdb.ApApInvoice
+	lines       []apdb.ListInvoiceLinesRow
+	list        []apdb.ListInvoicesRow
+	total       int64
+	outbox      apdb.InsertOutboxParams
+	deleted     int64
+	newVer      int32
+	paymentRuns []repository.PaymentRunDTO
 }
 
 func (s *stubStore) CreateInvoiceWithLines(_ context.Context, _ []uuid.UUID, invoice apdb.CreateInvoiceParams, _ []apdb.CreateInvoiceLineParams) (apdb.CreateInvoiceRow, error) {
@@ -76,6 +78,97 @@ func (s *stubStore) RecordAndEmit(_ context.Context, _ []uuid.UUID, _ apdb.Recor
 func (s *stubStore) ApplyDebitNoteAndEmit(_ context.Context, _ []uuid.UUID, _ apdb.ApplyPaymentToInvoiceParams, ev apdb.InsertOutboxParams) (int64, error) {
 	s.outbox = ev
 	return 1, nil
+}
+
+func (s *stubStore) CreatePaymentRunProposal(_ context.Context, _ []uuid.UUID, _, _ uuid.UUID, runNo string, runDate, dueCutoff pgtype.Date, _ *uuid.UUID, curr string) (repository.PaymentRunDTO, error) {
+	runID := uuid.NewString()
+	dto := repository.PaymentRunDTO{
+		ID:            runID,
+		RunNo:         runNo,
+		RunDate:       platform.FormatDate(runDate),
+		DueDateCutoff: platform.FormatDate(dueCutoff),
+		CurrencyCode:  curr,
+		Status:        "Proposal",
+		TotalAmount:   "250000.0000",
+		InvoiceCount:  1,
+		RowVersion:    1,
+		Items: []repository.PaymentRunItemDTO{{
+			ID:           uuid.NewString(),
+			PaymentRunID: runID,
+			ApInvoiceID:  uuid.NewString(),
+			InvoiceDate:  "2026-11-15",
+			InvoiceNo:    "BILL-100",
+			VendorID:     uuid.NewString(),
+			DueDate:      "2026-12-01",
+			PayAmount:    "250000.0000",
+			Selected:     true,
+			RowVersion:   1,
+		}},
+	}
+	s.paymentRuns = append(s.paymentRuns, dto)
+	return dto, nil
+}
+
+func (s *stubStore) ListPaymentRuns(_ context.Context, _ []uuid.UUID, _, _ int32) ([]repository.PaymentRunDTO, int64, error) {
+	return s.paymentRuns, int64(len(s.paymentRuns)), nil
+}
+
+func (s *stubStore) GetPaymentRun(_ context.Context, _ []uuid.UUID, id uuid.UUID) (repository.PaymentRunDTO, error) {
+	for _, r := range s.paymentRuns {
+		if r.ID == id.String() {
+			return r, nil
+		}
+	}
+	return repository.PaymentRunDTO{}, httpx.NotFound("payment run tidak ditemukan")
+}
+
+func (s *stubStore) TogglePaymentRunItem(_ context.Context, _ []uuid.UUID, runID, itemID uuid.UUID, selected bool, _ uuid.UUID) (repository.PaymentRunDTO, error) {
+	for i, r := range s.paymentRuns {
+		if r.ID != runID.String() {
+			continue
+		}
+		cnt := int32(0)
+		tot := "0.0000"
+		for j, it := range r.Items {
+			if it.ID == itemID.String() {
+				r.Items[j].Selected = selected
+			}
+			if r.Items[j].Selected {
+				cnt++
+				tot = r.Items[j].PayAmount
+			}
+		}
+		r.InvoiceCount = cnt
+		r.TotalAmount = tot
+		r.RowVersion++
+		s.paymentRuns[i] = r
+		return r, nil
+	}
+	return repository.PaymentRunDTO{}, httpx.NotFound("payment run tidak ditemukan")
+}
+
+func (s *stubStore) ApprovePaymentRun(_ context.Context, _ []uuid.UUID, id uuid.UUID, ver int32, _ uuid.UUID) (repository.PaymentRunDTO, error) {
+	for i, r := range s.paymentRuns {
+		if r.ID == id.String() && r.RowVersion == ver {
+			r.Status = "Approved"
+			r.RowVersion++
+			s.paymentRuns[i] = r
+			return r, nil
+		}
+	}
+	return repository.PaymentRunDTO{}, httpx.Conflict("VERSION_CONFLICT", "conflict")
+}
+
+func (s *stubStore) ExecutePaymentRun(_ context.Context, _ []uuid.UUID, id uuid.UUID, ver int32, _, _ uuid.UUID) (repository.PaymentRunDTO, error) {
+	for i, r := range s.paymentRuns {
+		if r.ID == id.String() && r.RowVersion == ver {
+			r.Status = "Executed"
+			r.RowVersion++
+			s.paymentRuns[i] = r
+			return r, nil
+		}
+	}
+	return repository.PaymentRunDTO{}, httpx.Conflict("VERSION_CONFLICT", "conflict")
 }
 
 func TestAPInvoiceLifecycleValidationAndRBAC(t *testing.T) {

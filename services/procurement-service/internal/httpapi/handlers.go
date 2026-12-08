@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/procurement-service/internal/procurementdb"
 	"github.com/sinergiinvestasiproperti/erp/services/procurement-service/internal/repository"
@@ -28,6 +29,11 @@ type Store interface {
 	GetRequisition(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.PurchaseRequisitionDetail, error)
 	ListRequisitionsWithCount(ctx context.Context, scope []uuid.UUID, arg procurementdb.ListPurchaseRequisitionsParams) ([]procurementdb.ListPurchaseRequisitionsRow, int64, error)
 	TransitionRequisition(ctx context.Context, scope []uuid.UUID, arg procurementdb.TransitionPurchaseRequisitionParams) (procurementdb.TransitionPurchaseRequisitionRow, int64, error)
+	CreateRFQ(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateRFQParams) (procurementdb.CreateRFQRow, error)
+	ListRFQsWithCount(ctx context.Context, scope []uuid.UUID, arg procurementdb.ListRFQsParams) ([]procurementdb.ListRFQsRow, int64, error)
+	GetRFQDetail(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.RFQDetail, error)
+	AddRFQQuote(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateRFQQuoteParams) (procurementdb.CreateRFQQuoteRow, error)
+	AwardRFQAndCreatePO(ctx context.Context, scope []uuid.UUID, rfqID, vendorID, actor uuid.UUID, poNo, currencyCode string, orderDate pgtype.Date, quoteIDs []uuid.UUID) (repository.AwardRFQResult, error)
 }
 
 // Server serves HTTP endpoints for procurement-service.
@@ -61,5 +67,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /purchase-requisitions/{id}", s.getPR)
 	mux.HandleFunc("POST /purchase-requisitions/{id}/submit", s.submitPR)
 	mux.HandleFunc("POST /purchase-requisitions/{id}/approve", s.approvePR)
+
+	mux.HandleFunc("GET /rfqs", s.listRFQs)
+	mux.HandleFunc("POST /rfqs", s.createRFQ)
+	mux.HandleFunc("GET /rfqs/{id}", s.getRFQ)
+	mux.HandleFunc("POST /rfqs/{id}/quotes", s.addRFQQuote)
+	mux.HandleFunc("POST /rfqs/{id}/award", s.awardRFQ)
 }
 

@@ -24,6 +24,8 @@ type AssetStore interface {
 	CompleteMovementAndEmit(ctx context.Context, scope []uuid.UUID, id, org, actor, corr uuid.UUID, version int32) (int32, error)
 	RecordVerificationAndEmit(ctx context.Context, scope []uuid.UUID, arg astdb.CreateAssetVerificationParams, corr uuid.UUID) (astdb.CreateAssetVerificationRow, error)
 	ListVerifications(ctx context.Context, scope []uuid.UUID, assetID *uuid.UUID, limit, offset int32) ([]astdb.AstAssetVerification, int64, error)
+	CreateFunctionalLocation(ctx context.Context, scope []uuid.UUID, arg astdb.CreateFunctionalLocationParams) (astdb.CreateFunctionalLocationRow, error)
+	ListFunctionalLocations(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]astdb.ListFunctionalLocationsRow, int64, error)
 }
 
 type Server struct {
@@ -52,4 +54,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /asset-verifications", s.listVerifications)
 	mux.HandleFunc("POST /asset-verifications", s.createVerification)
+
+	mux.HandleFunc("GET /functional-locations", s.listFunctionalLocations)
+	mux.HandleFunc("POST /functional-locations", s.createFunctionalLocation)
 }

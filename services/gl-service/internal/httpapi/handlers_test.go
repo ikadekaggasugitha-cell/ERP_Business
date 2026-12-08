@@ -290,9 +290,11 @@ func TestBuildLineParamsValidationAndFXFunctionalAmount(t *testing.T) {
 		t.Fatal("expected error for duplicate lineNo")
 	}
 
-	// 4. Compute functionalAmount = amount * exchangeRate when omitted
+	// 4. Compute functionalAmount = amount * exchangeRate when omitted, and preserve dimensions
+	pcID := uuid.NewString()
+	bpID := uuid.NewString()
 	lines, err := buildLineParams(orgID, userID, rate, []lineReq{
-		{LineNo: 1, AccountID: acctID, DebitAmount: "100.0000", CreditAmount: "0"},
+		{LineNo: 1, AccountID: acctID, DebitAmount: "100.0000", CreditAmount: "0", ProfitCenterID: pcID, BusinessPartnerID: bpID},
 		{LineNo: 2, AccountID: acctID, DebitAmount: "0", CreditAmount: "100.0000"},
 	})
 	if err != nil {
@@ -300,5 +302,11 @@ func TestBuildLineParamsValidationAndFXFunctionalAmount(t *testing.T) {
 	}
 	if got := platform.FormatNumeric(lines[0].FunctionalAmount, 4); got != "1585000.0000" {
 		t.Fatalf("functionalAmount = %s, want 1585000.0000", got)
+	}
+	if lines[0].ProfitCenterID == nil || lines[0].ProfitCenterID.String() != pcID {
+		t.Fatalf("profitCenterID = %v, want %s", lines[0].ProfitCenterID, pcID)
+	}
+	if lines[0].BusinessPartnerID == nil || lines[0].BusinessPartnerID.String() != bpID {
+		t.Fatalf("businessPartnerID = %v, want %s", lines[0].BusinessPartnerID, bpID)
 	}
 }

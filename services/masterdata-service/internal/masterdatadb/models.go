@@ -10,18 +10,28 @@ import (
 )
 
 type MdItem struct {
-	ID             uuid.UUID          `json:"id"`
-	OrganizationID uuid.UUID          `json:"organization_id"`
-	Code           string             `json:"code"`
-	Name           string             `json:"name"`
-	ItemType       string             `json:"item_type"`
-	BaseUom        string             `json:"base_uom"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	CreatedBy      uuid.UUID          `json:"created_by"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy      *uuid.UUID         `json:"updated_by"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion     int32              `json:"row_version"`
+	ID                 uuid.UUID          `json:"id"`
+	OrganizationID     uuid.UUID          `json:"organization_id"`
+	Code               string             `json:"code"`
+	Name               string             `json:"name"`
+	ItemType           string             `json:"item_type"`
+	BaseUom            string             `json:"base_uom"`
+	DefaultVendorID    *uuid.UUID         `json:"default_vendor_id"`
+	LeadTimeDays       int32              `json:"lead_time_days"`
+	ReorderPoint       pgtype.Numeric     `json:"reorder_point"`
+	SafetyStock        pgtype.Numeric     `json:"safety_stock"`
+	ValuationMethod    string             `json:"valuation_method"`
+	StandardCost       pgtype.Numeric     `json:"standard_cost"`
+	InventoryAccountID *uuid.UUID         `json:"inventory_account_id"`
+	CogsAccountID      *uuid.UUID         `json:"cogs_account_id"`
+	DefaultSalesPrice  pgtype.Numeric     `json:"default_sales_price"`
+	SalesAccountID     *uuid.UUID         `json:"sales_account_id"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	CreatedBy          uuid.UUID          `json:"created_by"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy          *uuid.UUID         `json:"updated_by"`
+	DeletedAt          pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion         int32              `json:"row_version"`
 }
 
 type MdItemUom struct {
@@ -52,19 +62,23 @@ type MdOutbox struct {
 }
 
 type MdParty struct {
-	ID             uuid.UUID          `json:"id"`
-	OrganizationID uuid.UUID          `json:"organization_id"`
-	Code           string             `json:"code"`
-	Name           string             `json:"name"`
-	PartyType      string             `json:"party_type"`
-	TaxID          *string            `json:"tax_id"`
-	IsShared       bool               `json:"is_shared"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	CreatedBy      uuid.UUID          `json:"created_by"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy      *uuid.UUID         `json:"updated_by"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion     int32              `json:"row_version"`
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	Code             string             `json:"code"`
+	Name             string             `json:"name"`
+	PartyType        string             `json:"party_type"`
+	TaxID            *string            `json:"tax_id"`
+	IsShared         bool               `json:"is_shared"`
+	CreditLimit      pgtype.Numeric     `json:"credit_limit"`
+	PaymentTermsDays int32              `json:"payment_terms_days"`
+	CurrencyCode     string             `json:"currency_code"`
+	IsCreditBlocked  bool               `json:"is_credit_blocked"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
 }
 
 type MdPartyAddress struct {

@@ -81,6 +81,27 @@ type HrEmployment struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type HrExpenseClaim struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	ClaimNo        string             `json:"claim_no"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	ClaimDate      pgtype.Date        `json:"claim_date"`
+	Category       string             `json:"category"`
+	Description    string             `json:"description"`
+	Amount         pgtype.Numeric     `json:"amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	ReceiptRef     *string            `json:"receipt_ref"`
+	Status         string             `json:"status"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type HrLeaveRequest struct {
 	ID             uuid.UUID          `json:"id"`
 	OrganizationID uuid.UUID          `json:"organization_id"`

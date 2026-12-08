@@ -25,6 +25,12 @@ type Store interface {
 	DeletePlanned(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.SoftDeletePlannedWorkOrderParams) (int64, error)
 	ReleaseAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ReleaseWorkOrderParams, ev manufacturingdb.InsertOutboxParams) (int32, int64, error)
 	CompleteAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CompleteWorkOrderParams, ev manufacturingdb.InsertOutboxParams) (int32, int64, error)
+	CreateWorkCenter(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CreateWorkCenterParams) (manufacturingdb.CreateWorkCenterRow, error)
+	ListWorkCentersWithCount(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ListWorkCentersParams) ([]manufacturingdb.ListWorkCentersRow, int64, error)
+	DeleteWorkCenter(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID) (int64, error)
+	CreateRoutingStep(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CreateRoutingStepParams) (manufacturingdb.CreateRoutingStepRow, error)
+	ListRoutingStepsWithCount(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ListRoutingStepsParams) ([]manufacturingdb.ListRoutingStepsRow, int64, error)
+	DeleteRoutingStep(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID) (int64, error)
 }
 
 // Server serves HTTP endpoints for manufacturing-service.
@@ -52,4 +58,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /work-orders/{id}", s.deleteWO)
 	mux.HandleFunc("POST /work-orders/{id}/release", s.releaseWO)
 	mux.HandleFunc("POST /work-orders/{id}/complete", s.completeWO)
+
+	mux.HandleFunc("GET /work-centers", s.listWorkCenters)
+	mux.HandleFunc("POST /work-centers", s.createWorkCenter)
+	mux.HandleFunc("DELETE /work-centers/{id}", s.deleteWorkCenter)
+	mux.HandleFunc("GET /routings", s.listRoutings)
+	mux.HandleFunc("POST /routings", s.createRoutingStep)
+	mux.HandleFunc("DELETE /routings/{id}", s.deleteRoutingStep)
 }

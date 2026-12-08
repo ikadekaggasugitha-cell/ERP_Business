@@ -115,11 +115,20 @@ export function SalesOrdersTab({
       accessorKey: 'status',
       width: '12%',
       cell: (row) => (
-        <StatusBadge
-          status={row.status.toUpperCase()}
-          label={row.status}
-          tone={SO_STATUS_TONE[row.status] ?? 'neutral'}
-        />
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusBadge
+            status={row.status.toUpperCase()}
+            label={row.status}
+            tone={SO_STATUS_TONE[row.status] ?? 'neutral'}
+          />
+          {row.creditCheckStatus && row.creditCheckStatus !== 'Passed' ? (
+            <StatusBadge
+              status={row.creditCheckStatus === 'Blocked' ? 'FAILED' : 'PENDING'}
+              label={`Credit: ${row.creditCheckStatus}`}
+              tone={row.creditCheckStatus === 'Blocked' ? 'danger' : 'warning'}
+            />
+          ) : null}
+        </div>
       ),
     },
     {

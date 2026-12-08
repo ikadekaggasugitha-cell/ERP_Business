@@ -28,6 +28,7 @@ import {
 } from './api';
 import { DeliveriesTab } from './DeliveriesTab';
 import { formatCodeName, indexById, showApiError } from '../../lib/feature-utils';
+import { PricingConditionsTab } from './PricingConditionsTab';
 import { SalesOrderFormDialog } from './SalesOrderFormDialog';
 import { SalesOrdersTab } from './SalesOrdersTab';
 import type { SalesOrderDetailRecord, SalesOrderRecord } from './types';
@@ -40,7 +41,7 @@ function SalesContent() {
   const defaultCurrency = activeOrg?.functionalCurrency ?? 'IDR';
   const canWrite = hasUserPermission(user, 'sales:write');
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'deliveries'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'deliveries' | 'pricing'>('orders');
   const [soPage, setSoPage] = useState(1);
   const [soStatusFilter, setSoStatusFilter] = useState('ALL');
   const [delPage, setDelPage] = useState(1);
@@ -242,7 +243,7 @@ function SalesContent() {
         />
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'orders' | 'deliveries')}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'orders' | 'deliveries' | 'pricing')}>
         <TabsList>
           <TabsTrigger value="orders">
             Sales Orders ({salesOrdersQuery.data?.page.totalElements ?? rawOrders.length})
@@ -250,6 +251,7 @@ function SalesContent() {
           <TabsTrigger value="deliveries">
             Deliveries ({deliveriesQuery.data?.page.totalElements ?? rawDeliveries.length})
           </TabsTrigger>
+          <TabsTrigger value="pricing">Pricing Conditions</TabsTrigger>
         </TabsList>
 
         <TabsContent value="orders">
@@ -291,6 +293,10 @@ function SalesContent() {
             formatWarehouse={formatWarehouse}
             formatItem={formatItem}
           />
+        </TabsContent>
+
+        <TabsContent value="pricing">
+          <PricingConditionsTab canWrite={canWrite} locale={locale} />
         </TabsContent>
       </Tabs>
 

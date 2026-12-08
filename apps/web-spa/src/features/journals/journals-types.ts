@@ -17,7 +17,23 @@ export interface JournalLineDto {
   debitAmount: string;
   creditAmount: string;
   functionalAmount: string;
+  costCenterId?: string | null;
+  profitCenterId?: string | null;
+  businessPartnerId?: string | null;
   description?: string | null;
+}
+
+export interface ProfitCenterLookupDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface BusinessPartnerLookupDto {
+  id: string;
+  code: string;
+  name: string;
+  partyType: string;
 }
 
 export interface JournalEntryDto {
@@ -171,6 +187,8 @@ export const journalLineFormSchema = z
       .string()
       .trim()
       .refine(isNonNegativeDecimal, 'Nominal kredit tidak valid / Invalid credit amount'),
+    profitCenterId: z.string().trim().optional().default(''),
+    businessPartnerId: z.string().trim().optional().default(''),
     description: z.string().trim().optional(),
   })
   .superRefine((line, ctx) => {

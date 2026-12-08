@@ -36,6 +36,7 @@ import { RequisitionFormDialog } from './ProcurementDialogs';
 import { GoodsReceiptDetailDrawer } from './ProcurementDrawers';
 import { PurchaseOrderFormDialog } from './PurchaseOrderFormDialog';
 import { PurchaseOrdersTab } from './PurchaseOrdersTab';
+import { ProcurementRfqTab } from './ProcurementRfqTab';
 import { RequisitionsTab } from './RequisitionsTab';
 import type { GoodsReceiptRecord, PurchaseOrderDetailRecord, PurchaseOrderRecord } from './types';
 
@@ -48,7 +49,7 @@ function ProcurementContent() {
   const canWrite = hasUserPermission(user, 'procurement:write');
   const canApprove = hasUserPermission(user, ['procurement:approve', 'procurement.approve']);
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'requisitions' | 'receipts'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'requisitions' | 'receipts' | 'rfqs'>('orders');
   const [poPage, setPoPage] = useState(1);
   const [poStatusFilter, setPoStatusFilter] = useState('ALL');
   const [prPage, setPrPage] = useState(1);
@@ -305,7 +306,7 @@ function ProcurementContent() {
 
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab(v as 'orders' | 'requisitions' | 'receipts')}
+        onValueChange={(v) => setActiveTab(v as 'orders' | 'requisitions' | 'receipts' | 'rfqs')}
       >
         <TabsList>
           <TabsTrigger value="orders">
@@ -316,6 +317,9 @@ function ProcurementContent() {
           </TabsTrigger>
           <TabsTrigger value="receipts">
             Goods Receipts ({receiptsQuery.data?.page.totalElements ?? rawReceipts.length})
+          </TabsTrigger>
+          <TabsTrigger value="rfqs">
+            RFQ & Quotes
           </TabsTrigger>
         </TabsList>
 
@@ -404,6 +408,21 @@ function ProcurementContent() {
                   }
                 : undefined
             }
+          />
+        </TabsContent>
+
+        <TabsContent value="rfqs">
+          <ProcurementRfqTab
+            activeOrgId={activeOrgId}
+            canWrite={canWrite}
+            defaultCurrency={defaultCurrency}
+            locale={locale}
+            vendorOptions={vendorOptions}
+            itemOptions={itemOptions}
+            approvedPrOptions={approvedPrOptions}
+            formatVendor={formatVendor}
+            formatItem={formatItem}
+            onPoCreated={invalidateProcurement}
           />
         </TabsContent>
       </Tabs>

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/ar-service/internal/ardb"
+	"github.com/sinergiinvestasiproperti/erp/services/ar-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
@@ -27,6 +28,10 @@ type Store interface {
 	DeleteDraft(ctx context.Context, scope []uuid.UUID, arg ardb.DeleteDraftInvoiceParams) (int64, error)
 	ApplyCreditNoteAndEmit(ctx context.Context, scope []uuid.UUID, arg ardb.ApplyReceiptToInvoiceParams, ev ardb.InsertOutboxParams) (ardb.ApplyReceiptToInvoiceRow, error)
 	WriteOffAndEmit(ctx context.Context, scope []uuid.UUID, arg ardb.WriteOffInvoiceParams, ev ardb.InsertOutboxParams) (int64, error)
+	GenerateDunningRun(ctx context.Context, scope []uuid.UUID, orgID, actor uuid.UUID, runNo string, runDate pgtype.Date) (repository.DunningRunDTO, error)
+	ListDunningRuns(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]repository.DunningRunDTO, int64, error)
+	GetDunningRun(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.DunningRunDTO, error)
+	SendDunningRun(ctx context.Context, scope []uuid.UUID, id, actor, corrID uuid.UUID) (repository.DunningRunDTO, error)
 }
 
 // Server serves AR HTTP endpoints.
@@ -51,6 +56,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /customer-invoices/{id}/credit-note", s.creditNote)
 	mux.HandleFunc("POST /customer-invoices/{id}/write-off", s.writeOff)
 	mux.HandleFunc("DELETE /customer-invoices/{id}", s.deleteDraft)
+
+	mux.HandleFunc("GET /dunning-runs", s.listDunningRuns)
+	mux.HandleFunc("POST /dunning-runs", s.createDunningRun)
+	mux.HandleFunc("GET /dunning-runs/{id}", s.getDunningRun)
+	mux.HandleFunc("POST /dunning-runs/{id}/send", s.sendDunningRun)
 }
 
 type lineReq struct {

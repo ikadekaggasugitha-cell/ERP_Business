@@ -32,8 +32,22 @@ export interface JournalFormDialogProps {
 
 function createEmptyLines(): JournalFormValues['lines'] {
   return [
-    { accountId: '', debitAmount: '0.00', creditAmount: '0.00', description: '' },
-    { accountId: '', debitAmount: '0.00', creditAmount: '0.00', description: '' },
+    {
+      accountId: '',
+      debitAmount: '0.00',
+      creditAmount: '0.00',
+      profitCenterId: '',
+      businessPartnerId: '',
+      description: '',
+    },
+    {
+      accountId: '',
+      debitAmount: '0.00',
+      creditAmount: '0.00',
+      profitCenterId: '',
+      businessPartnerId: '',
+      description: '',
+    },
   ];
 }
 
@@ -57,6 +71,8 @@ export function JournalFormDialog({
     periodOptions,
     currencyOptions,
     accountOptions,
+    profitCenterOptions,
+    businessPartnerOptions,
     missingLookups,
     noPostableAccounts,
   } = useJournalFormLookups(open, isId, editingEntry);
@@ -103,6 +119,8 @@ export function JournalFormDialog({
               accountId: l.accountId,
               debitAmount: l.debitAmount || '0.00',
               creditAmount: l.creditAmount || '0.00',
+              profitCenterId: l.profitCenterId ?? '',
+              businessPartnerId: l.businessPartnerId ?? '',
               description: l.description ?? '',
             }))
           : createEmptyLines();
@@ -182,6 +200,8 @@ export function JournalFormDialog({
           line.creditAmount,
           values.exchangeRate
         ),
+        profitCenterId: cleanOptional(line.profitCenterId),
+        businessPartnerId: cleanOptional(line.businessPartnerId),
         description: cleanOptional(line.description),
       }));
 
@@ -399,6 +419,8 @@ export function JournalFormDialog({
           watchedExchangeRate={watchedExchangeRate}
           activeCurrencyPrecision={activeCurrencyPrecision}
           accountOptions={accountOptions}
+          profitCenterOptions={profitCenterOptions}
+          businessPartnerOptions={businessPartnerOptions}
           showNoPostableAccountsWarning={noPostableAccounts}
           linesRootError={linesRootError}
           totals={totals}

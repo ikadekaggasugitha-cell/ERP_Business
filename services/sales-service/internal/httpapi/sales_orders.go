@@ -83,12 +83,41 @@ func parseSOMutationBody(req soMutationReq, requireSoNo bool) (
 		if priceRat == nil || priceRat.Sign() < 0 {
 			return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("unitPrice harus >= 0", httpx.Detail{Field: fmt.Sprintf("lines[%d].unitPrice", idx), Issue: "must be >= 0"})
 		}
-		sumRat.Add(sumRat, new(big.Rat).Mul(qtyRat, priceRat))
+		grossRat := new(big.Rat).Mul(qtyRat, priceRat)
+		discNum, err := platform.ParseOptionalNumeric(httpx.DefaultString(l.DiscountAmount, "0"))
+		if err != nil {
+			return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("discountAmount tidak valid")
+		}
+		taxNum, err := platform.ParseOptionalNumeric(httpx.DefaultString(l.TaxAmount, "0"))
+		if err != nil {
+			return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("taxAmount tidak valid")
+		}
+		discRat := platform.NumericToRat(discNum)
+		taxRat := platform.NumericToRat(taxNum)
+		if discRat == nil || discRat.Sign() < 0 || taxRat == nil || taxRat.Sign() < 0 {
+			return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("discountAmount dan taxAmount harus >= 0")
+		}
+		lineNetRat := new(big.Rat).Add(new(big.Rat).Sub(grossRat, discRat), taxRat)
+		if strings.TrimSpace(l.NetAmount) != "" {
+			netNumParsed, err := platform.ParseNumeric(l.NetAmount)
+			if err != nil {
+				return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("netAmount tidak valid")
+			}
+			lineNetRat = platform.NumericToRat(netNumParsed)
+		}
+		netNum, err := platform.RatToNumeric(lineNetRat, 4)
+		if err != nil {
+			return "", uuid.Nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("gagal menghitung netAmount")
+		}
+		sumRat.Add(sumRat, lineNetRat)
 		lines = append(lines, repository.CreateSOLineInput{
-			LineNo:    l.LineNo,
-			ItemID:    itemID,
-			OrderQty:  qtyNum,
-			UnitPrice: priceNum,
+			LineNo:         l.LineNo,
+			ItemID:         itemID,
+			OrderQty:       qtyNum,
+			UnitPrice:      priceNum,
+			DiscountAmount: discNum,
+			TaxAmount:      taxNum,
+			NetAmount:      netNum,
 		})
 	}
 	if sumRat.Cmp(totRat) != 0 {
@@ -161,8 +190,9 @@ func (h *Handler) handleListSO(w http.ResponseWriter, r *http.Request) {
 			"orderDate":      platform.FormatDate(row.OrderDate),
 			"currencyCode":   row.CurrencyCode,
 			"totalAmount":    platform.FormatNumeric(row.TotalAmount, 4),
-			"status":         row.Status,
-			"rowVersion":     row.RowVersion,
+			"status":            row.Status,
+			"creditCheckStatus": row.CreditCheckStatus,
+			"rowVersion":        row.RowVersion,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
@@ -269,11 +299,15 @@ func (h *Handler) handleConfirmSO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		WarehouseID string `json:"warehouseId"`
+		WarehouseID    string `json:"warehouseId"`
+		OverrideCredit bool   `json:"overrideCredit"`
 	}
 	if err := httpx.DecodeOptionalJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, err)
 		return
+	}
+	if strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("overrideCredit")), "true") {
+		req.OverrideCredit = true
 	}
 	var whID *uuid.UUID
 	if strings.TrimSpace(req.WarehouseID) != "" {
@@ -284,7 +318,7 @@ func (h *Handler) handleConfirmSO(w http.ResponseWriter, r *http.Request) {
 		}
 		whID = &parsed
 	}
-	detail, err := h.store.ConfirmAndEmit(r.Context(), scope, id, ver, whID, user, httpx.CorrelationUUID(r))
+	detail, err := h.store.ConfirmAndEmitWithCredit(r.Context(), scope, id, ver, whID, req.OverrideCredit, user, httpx.CorrelationUUID(r))
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return

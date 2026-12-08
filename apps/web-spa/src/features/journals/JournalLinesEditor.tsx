@@ -33,6 +33,8 @@ export interface JournalLinesEditorProps {
   watchedExchangeRate: string;
   activeCurrencyPrecision: number;
   accountOptions: ComboboxOption[];
+  profitCenterOptions?: ComboboxOption[];
+  businessPartnerOptions?: ComboboxOption[];
   showNoPostableAccountsWarning: boolean;
   linesRootError?: string;
   totals: JournalTotalsSummary;
@@ -52,6 +54,8 @@ export function JournalLinesEditor({
   watchedExchangeRate,
   activeCurrencyPrecision,
   accountOptions,
+  profitCenterOptions = [],
+  businessPartnerOptions = [],
   showNoPostableAccountsWarning,
   linesRootError,
   totals,
@@ -83,7 +87,14 @@ export function JournalLinesEditor({
             size="xs"
             leftIcon={<Plus className="h-3.5 w-3.5" />}
             onClick={() =>
-              append({ accountId: '', debitAmount: '0.00', creditAmount: '0.00', description: '' })
+              append({
+                accountId: '',
+                debitAmount: '0.00',
+                creditAmount: '0.00',
+                profitCenterId: '',
+                businessPartnerId: '',
+                description: '',
+              })
             }
           >
             {isId ? 'Tambah Baris' : 'Add Line'}
@@ -202,6 +213,48 @@ export function JournalLinesEditor({
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
+
+                {(profitCenterOptions.length > 0 || businessPartnerOptions.length > 0) ? (
+                  <div className="grid grid-cols-1 gap-2 border-t border-border-subtle pt-2 sm:col-span-12 sm:grid-cols-2">
+                    <FormField
+                      label={isId ? 'Profit Center (Opsional)' : 'Profit Center (Optional)'}
+                      htmlFor={`journal-line-pc-${index}`}
+                    >
+                      <Controller
+                        control={control}
+                        name={`lines.${index}.profitCenterId`}
+                        render={({ field }) => (
+                          <Combobox
+                            id={`journal-line-pc-${index}`}
+                            value={field.value ?? ''}
+                            onValueChange={field.onChange}
+                            options={profitCenterOptions}
+                            placeholder={isId ? '— Profit Center —' : '— Profit Center —'}
+                          />
+                        )}
+                      />
+                    </FormField>
+
+                    <FormField
+                      label={isId ? 'Business Partner (Opsional)' : 'Business Partner (Optional)'}
+                      htmlFor={`journal-line-bp-${index}`}
+                    >
+                      <Controller
+                        control={control}
+                        name={`lines.${index}.businessPartnerId`}
+                        render={({ field }) => (
+                          <Combobox
+                            id={`journal-line-bp-${index}`}
+                            value={field.value ?? ''}
+                            onValueChange={field.onChange}
+                            options={businessPartnerOptions}
+                            placeholder={isId ? '— Business Partner —' : '— Business Partner —'}
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                ) : null}
               </div>
             );
           })}

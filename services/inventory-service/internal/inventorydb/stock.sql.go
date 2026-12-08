@@ -34,6 +34,20 @@ func (q *Queries) ConsumeReservedStockBalance(ctx context.Context, arg ConsumeRe
 	return row_version, err
 }
 
+const countPhysicalCounts = `-- name: CountPhysicalCounts :one
+SELECT count(*)
+FROM inv.physical_count
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountPhysicalCounts(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countPhysicalCounts, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countReservations = `-- name: CountReservations :one
 SELECT count(*)
 FROM inv.stock_reservation
@@ -98,6 +112,72 @@ func (q *Queries) CountWarehouses(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createPhysicalCount = `-- name: CreatePhysicalCount :one
+INSERT INTO inv.physical_count (
+    organization_id, count_no, warehouse_id, count_date, status, notes, created_by
+) VALUES ($1, $2, $3, $4, 'Draft', $5, $6)
+RETURNING id, status, row_version
+`
+
+type CreatePhysicalCountParams struct {
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	CountNo        string      `json:"count_no"`
+	WarehouseID    uuid.UUID   `json:"warehouse_id"`
+	CountDate      pgtype.Date `json:"count_date"`
+	Notes          *string     `json:"notes"`
+	CreatedBy      uuid.UUID   `json:"created_by"`
+}
+
+type CreatePhysicalCountRow struct {
+	ID         uuid.UUID `json:"id"`
+	Status     string    `json:"status"`
+	RowVersion int32     `json:"row_version"`
+}
+
+func (q *Queries) CreatePhysicalCount(ctx context.Context, arg CreatePhysicalCountParams) (CreatePhysicalCountRow, error) {
+	row := q.db.QueryRow(ctx, createPhysicalCount,
+		arg.OrganizationID,
+		arg.CountNo,
+		arg.WarehouseID,
+		arg.CountDate,
+		arg.Notes,
+		arg.CreatedBy,
+	)
+	var i CreatePhysicalCountRow
+	err := row.Scan(&i.ID, &i.Status, &i.RowVersion)
+	return i, err
+}
+
+const createPhysicalCountLine = `-- name: CreatePhysicalCountLine :exec
+INSERT INTO inv.physical_count_line (
+    organization_id, physical_count_id, item_id, system_qty, counted_qty, variance_qty, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (physical_count_id, item_id) DO NOTHING
+`
+
+type CreatePhysicalCountLineParams struct {
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	PhysicalCountID uuid.UUID      `json:"physical_count_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	SystemQty       pgtype.Numeric `json:"system_qty"`
+	CountedQty      pgtype.Numeric `json:"counted_qty"`
+	VarianceQty     pgtype.Numeric `json:"variance_qty"`
+	CreatedBy       uuid.UUID      `json:"created_by"`
+}
+
+func (q *Queries) CreatePhysicalCountLine(ctx context.Context, arg CreatePhysicalCountLineParams) error {
+	_, err := q.db.Exec(ctx, createPhysicalCountLine,
+		arg.OrganizationID,
+		arg.PhysicalCountID,
+		arg.ItemID,
+		arg.SystemQty,
+		arg.CountedQty,
+		arg.VarianceQty,
+		arg.CreatedBy,
+	)
+	return err
 }
 
 const createReservation = `-- name: CreateReservation :one
@@ -325,6 +405,41 @@ func (q *Queries) GetDefaultWarehouse(ctx context.Context) (GetDefaultWarehouseR
 	return i, err
 }
 
+const getPhysicalCount = `-- name: GetPhysicalCount :one
+SELECT id, organization_id, count_no, warehouse_id, count_date, status, notes, created_by, row_version
+FROM inv.physical_count
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetPhysicalCountRow struct {
+	ID             uuid.UUID   `json:"id"`
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	CountNo        string      `json:"count_no"`
+	WarehouseID    uuid.UUID   `json:"warehouse_id"`
+	CountDate      pgtype.Date `json:"count_date"`
+	Status         string      `json:"status"`
+	Notes          *string     `json:"notes"`
+	CreatedBy      uuid.UUID   `json:"created_by"`
+	RowVersion     int32       `json:"row_version"`
+}
+
+func (q *Queries) GetPhysicalCount(ctx context.Context, id uuid.UUID) (GetPhysicalCountRow, error) {
+	row := q.db.QueryRow(ctx, getPhysicalCount, id)
+	var i GetPhysicalCountRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.CountNo,
+		&i.WarehouseID,
+		&i.CountDate,
+		&i.Status,
+		&i.Notes,
+		&i.CreatedBy,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const getReservation = `-- name: GetReservation :one
 SELECT id, organization_id, item_id, warehouse_id, reserved_qty, sales_order_ref, status, row_version
 FROM inv.stock_reservation
@@ -473,6 +588,145 @@ func (q *Queries) IssueReservation(ctx context.Context, arg IssueReservationPara
 	var row_version int32
 	err := row.Scan(&row_version)
 	return row_version, err
+}
+
+const listBalancesByWarehouseForSnapshot = `-- name: ListBalancesByWarehouseForSnapshot :many
+SELECT item_id, on_hand_qty
+FROM inv.stock_balance
+WHERE organization_id = $1 AND warehouse_id = $2 AND deleted_at IS NULL
+ORDER BY item_id
+`
+
+type ListBalancesByWarehouseForSnapshotParams struct {
+	OrganizationID uuid.UUID `json:"organization_id"`
+	WarehouseID    uuid.UUID `json:"warehouse_id"`
+}
+
+type ListBalancesByWarehouseForSnapshotRow struct {
+	ItemID    uuid.UUID      `json:"item_id"`
+	OnHandQty pgtype.Numeric `json:"on_hand_qty"`
+}
+
+func (q *Queries) ListBalancesByWarehouseForSnapshot(ctx context.Context, arg ListBalancesByWarehouseForSnapshotParams) ([]ListBalancesByWarehouseForSnapshotRow, error) {
+	rows, err := q.db.Query(ctx, listBalancesByWarehouseForSnapshot, arg.OrganizationID, arg.WarehouseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBalancesByWarehouseForSnapshotRow
+	for rows.Next() {
+		var i ListBalancesByWarehouseForSnapshotRow
+		if err := rows.Scan(&i.ItemID, &i.OnHandQty); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPhysicalCountLines = `-- name: ListPhysicalCountLines :many
+SELECT id, organization_id, physical_count_id, item_id, system_qty, counted_qty, variance_qty, row_version
+FROM inv.physical_count_line
+WHERE physical_count_id = $1 AND deleted_at IS NULL
+ORDER BY item_id
+`
+
+type ListPhysicalCountLinesRow struct {
+	ID              uuid.UUID      `json:"id"`
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	PhysicalCountID uuid.UUID      `json:"physical_count_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	SystemQty       pgtype.Numeric `json:"system_qty"`
+	CountedQty      pgtype.Numeric `json:"counted_qty"`
+	VarianceQty     pgtype.Numeric `json:"variance_qty"`
+	RowVersion      int32          `json:"row_version"`
+}
+
+func (q *Queries) ListPhysicalCountLines(ctx context.Context, physicalCountID uuid.UUID) ([]ListPhysicalCountLinesRow, error) {
+	rows, err := q.db.Query(ctx, listPhysicalCountLines, physicalCountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPhysicalCountLinesRow
+	for rows.Next() {
+		var i ListPhysicalCountLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.PhysicalCountID,
+			&i.ItemID,
+			&i.SystemQty,
+			&i.CountedQty,
+			&i.VarianceQty,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPhysicalCounts = `-- name: ListPhysicalCounts :many
+SELECT id, organization_id, count_no, warehouse_id, count_date, status, notes, row_version
+FROM inv.physical_count
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY count_date DESC, created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListPhysicalCountsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListPhysicalCountsRow struct {
+	ID             uuid.UUID   `json:"id"`
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	CountNo        string      `json:"count_no"`
+	WarehouseID    uuid.UUID   `json:"warehouse_id"`
+	CountDate      pgtype.Date `json:"count_date"`
+	Status         string      `json:"status"`
+	Notes          *string     `json:"notes"`
+	RowVersion     int32       `json:"row_version"`
+}
+
+func (q *Queries) ListPhysicalCounts(ctx context.Context, arg ListPhysicalCountsParams) ([]ListPhysicalCountsRow, error) {
+	rows, err := q.db.Query(ctx, listPhysicalCounts, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPhysicalCountsRow
+	for rows.Next() {
+		var i ListPhysicalCountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.CountNo,
+			&i.WarehouseID,
+			&i.CountDate,
+			&i.Status,
+			&i.Notes,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listReservations = `-- name: ListReservations :many
@@ -826,6 +1080,38 @@ func (q *Queries) MarkOutboxPublished(ctx context.Context, arg MarkOutboxPublish
 	return err
 }
 
+const markPhysicalCountStatus = `-- name: MarkPhysicalCountStatus :one
+UPDATE inv.physical_count
+SET status = $3,
+    updated_by = $4
+WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
+RETURNING status, row_version
+`
+
+type MarkPhysicalCountStatusParams struct {
+	ID         uuid.UUID  `json:"id"`
+	RowVersion int32      `json:"row_version"`
+	Status     string     `json:"status"`
+	UpdatedBy  *uuid.UUID `json:"updated_by"`
+}
+
+type MarkPhysicalCountStatusRow struct {
+	Status     string `json:"status"`
+	RowVersion int32  `json:"row_version"`
+}
+
+func (q *Queries) MarkPhysicalCountStatus(ctx context.Context, arg MarkPhysicalCountStatusParams) (MarkPhysicalCountStatusRow, error) {
+	row := q.db.QueryRow(ctx, markPhysicalCountStatus,
+		arg.ID,
+		arg.RowVersion,
+		arg.Status,
+		arg.UpdatedBy,
+	)
+	var i MarkPhysicalCountStatusRow
+	err := row.Scan(&i.Status, &i.RowVersion)
+	return i, err
+}
+
 const releaseReservation = `-- name: ReleaseReservation :one
 UPDATE inv.stock_reservation
 SET status = 'Released', updated_by = $3
@@ -888,6 +1174,36 @@ func (q *Queries) ReserveStockBalance(ctx context.Context, arg ReserveStockBalan
 	var row_version int32
 	err := row.Scan(&row_version)
 	return row_version, err
+}
+
+const updatePhysicalCountLine = `-- name: UpdatePhysicalCountLine :one
+UPDATE inv.physical_count_line
+SET counted_qty = $2,
+    variance_qty = $3,
+    updated_by = $4
+WHERE physical_count_id = $1 AND item_id = $5 AND deleted_at IS NULL
+RETURNING id
+`
+
+type UpdatePhysicalCountLineParams struct {
+	PhysicalCountID uuid.UUID      `json:"physical_count_id"`
+	CountedQty      pgtype.Numeric `json:"counted_qty"`
+	VarianceQty     pgtype.Numeric `json:"variance_qty"`
+	UpdatedBy       *uuid.UUID     `json:"updated_by"`
+	ItemID          uuid.UUID      `json:"item_id"`
+}
+
+func (q *Queries) UpdatePhysicalCountLine(ctx context.Context, arg UpdatePhysicalCountLineParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, updatePhysicalCountLine,
+		arg.PhysicalCountID,
+		arg.CountedQty,
+		arg.VarianceQty,
+		arg.UpdatedBy,
+		arg.ItemID,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const upsertMasterdataCache = `-- name: UpsertMasterdataCache :exec

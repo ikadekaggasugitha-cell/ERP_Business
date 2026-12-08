@@ -4,7 +4,9 @@ import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { formatNumber } from '../../lib/decimal';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import { formatCurrency, formatNumber } from '../../lib/decimal';
+import { formatShortRef } from '../../lib/format';
 import { getItem, getParty } from './api';
 import { ITEM_TYPE_BADGE, PARTY_TYPE_BADGE } from './masterdata-helpers';
 import type { ItemRecord, PartyRecord } from './types';
@@ -102,6 +104,31 @@ export function PartyDetailDrawer({
             <div>
               <span className="text-xs text-ink-muted">Row Version</span>
               <p className="mt-1 font-mono text-xs">v{partyDetailQuery.data.rowVersion}</p>
+            </div>
+            <div>
+              <span className="text-xs text-ink-muted">Credit Limit</span>
+              <p className="mt-1 font-mono text-xs font-semibold text-ink tabular-nums">
+                {formatCurrency(
+                  partyDetailQuery.data.creditLimit ?? '0',
+                  partyDetailQuery.data.currencyCode ?? 'IDR',
+                  'id'
+                )}
+              </p>
+            </div>
+            <div>
+              <span className="text-xs text-ink-muted">Payment Terms</span>
+              <p className="mt-1 text-xs font-medium text-ink">
+                Net {partyDetailQuery.data.paymentTermsDays ?? 30} days ({partyDetailQuery.data.currencyCode ?? 'IDR'})
+              </p>
+            </div>
+            <div className="col-span-2">
+              <span className="text-xs text-ink-muted">Credit Control Status</span>
+              <div className="mt-1">
+                <StatusBadge
+                  status={partyDetailQuery.data.isCreditBlocked ? 'LOCKED' : 'ACTIVE'}
+                  label={partyDetailQuery.data.isCreditBlocked ? 'Credit Hold' : 'Active Credit'}
+                />
+              </div>
             </div>
           </div>
 
@@ -213,59 +240,143 @@ export function ItemDetailDrawer({
       ) : itemDetailQuery.error ? (
         <ErrorState error={itemDetailQuery.error} onRetry={() => void itemDetailQuery.refetch()} />
       ) : itemDetailQuery.data ? (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
-            <div>
-              <span className="text-xs text-ink-muted">Item Type</span>
-              <div className="mt-1">
-                <StatusBadge
-                  status={itemDetailQuery.data.itemType.toUpperCase()}
-                  label={ITEM_TYPE_BADGE[itemDetailQuery.data.itemType]?.label}
-                  tone={ITEM_TYPE_BADGE[itemDetailQuery.data.itemType]?.tone}
-                />
-              </div>
-            </div>
-            <div>
-              <span className="text-xs text-ink-muted">Base UOM</span>
-              <p className="mt-1 font-mono text-sm font-semibold">{itemDetailQuery.data.baseUom}</p>
-            </div>
-            <div>
-              <span className="text-xs text-ink-muted">Concurrency Version</span>
-              <p className="mt-1 font-mono text-xs">v{itemDetailQuery.data.rowVersion}</p>
-            </div>
-          </div>
+        <Tabs defaultValue="basic" className="space-y-4">
+          <TabsList className="w-full justify-start overflow-x-auto">
+            <TabsTrigger value="basic">Basic & UOM</TabsTrigger>
+            <TabsTrigger value="purchasing">Purchasing & MRP</TabsTrigger>
+            <TabsTrigger value="accounting">Accounting</TabsTrigger>
+            <TabsTrigger value="sales">Sales</TabsTrigger>
+          </TabsList>
 
-          <div>
-            <h3 className="mb-2 text-xs font-medium text-ink-muted">
-              UOM Conversions
-            </h3>
-            {itemDetailQuery.data.uoms.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-ink-muted">
-                Uses base unit ({itemDetailQuery.data.baseUom}) only.
-              </p>
-            ) : (
-              <div className="divide-y divide-border rounded-lg border border-border">
-                {itemDetailQuery.data.uoms.map((uom) => (
-                  <div
-                    key={uom.id}
-                    className="flex items-center justify-between px-3 py-2 text-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-semibold">{uom.uomCode}</span>
-                      {uom.isBase ? (
-                        <StatusBadge status="ACTIVE" label="Base" tone="brand" />
-                      ) : null}
-                    </div>
-                    <span className="font-money text-ink-2">
-                      1 {uom.uomCode} = {formatNumber(uom.conversionToBase, 4, locale)}{' '}
-                      {itemDetailQuery.data.baseUom}
-                    </span>
-                  </div>
-                ))}
+          <TabsContent value="basic" className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-sm">
+              <div>
+                <span className="text-xs text-ink-muted">Item Type</span>
+                <div className="mt-1">
+                  <StatusBadge
+                    status={itemDetailQuery.data.itemType.toUpperCase()}
+                    label={ITEM_TYPE_BADGE[itemDetailQuery.data.itemType]?.label}
+                    tone={ITEM_TYPE_BADGE[itemDetailQuery.data.itemType]?.tone}
+                  />
+                </div>
               </div>
-            )}
-          </div>
-        </div>
+              <div>
+                <span className="text-xs text-ink-muted">Base UOM</span>
+                <p className="mt-1 font-mono text-sm font-semibold">{itemDetailQuery.data.baseUom}</p>
+              </div>
+              <div>
+                <span className="text-xs text-ink-muted">Concurrency Version</span>
+                <p className="mt-1 font-mono text-xs">v{itemDetailQuery.data.rowVersion}</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="mb-2 text-xs font-medium text-ink-muted">
+                UOM Conversions
+              </h3>
+              {itemDetailQuery.data.uoms.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-4 text-xs text-ink-muted">
+                  Uses base unit ({itemDetailQuery.data.baseUom}) only.
+                </p>
+              ) : (
+                <div className="divide-y divide-border rounded-lg border border-border">
+                  {itemDetailQuery.data.uoms.map((uom) => (
+                    <div
+                      key={uom.id}
+                      className="flex items-center justify-between px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold">{uom.uomCode}</span>
+                        {uom.isBase ? (
+                          <StatusBadge status="ACTIVE" label="Base" tone="brand" />
+                        ) : null}
+                      </div>
+                      <span className="font-money text-ink-2">
+                        1 {uom.uomCode} = {formatNumber(uom.conversionToBase, 4, locale)}{' '}
+                        {itemDetailQuery.data.baseUom}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="purchasing">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-xs">
+              <div>
+                <span className="text-ink-muted">Default Vendor</span>
+                <p className="mt-1 font-mono font-medium text-ink">
+                  {formatShortRef(itemDetailQuery.data.defaultVendorId)}
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">Lead Time</span>
+                <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
+                  {itemDetailQuery.data.leadTimeDays ?? 0} days
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">Reorder Point</span>
+                <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
+                  {formatNumber(itemDetailQuery.data.reorderPoint ?? '0', 2, locale)}
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">Safety Stock</span>
+                <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
+                  {formatNumber(itemDetailQuery.data.safetyStock ?? '0', 2, locale)}
+                </p>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="accounting">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-xs">
+              <div>
+                <span className="text-ink-muted">Valuation Method</span>
+                <p className="mt-1 font-mono font-semibold text-ink">
+                  {itemDetailQuery.data.valuationMethod ?? 'MOVING_AVG'}
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">Standard Cost</span>
+                <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
+                  {formatCurrency(itemDetailQuery.data.standardCost ?? '0', 'IDR', locale)}
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">Inventory Account</span>
+                <p className="mt-1 font-mono text-ink">
+                  {formatShortRef(itemDetailQuery.data.inventoryAccountId)}
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">COGS Account</span>
+                <p className="mt-1 font-mono text-ink">
+                  {formatShortRef(itemDetailQuery.data.cogsAccountId)}
+                </p>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="sales">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-alt p-4 text-xs">
+              <div>
+                <span className="text-ink-muted">Default Sales Price</span>
+                <p className="mt-1 font-mono font-semibold text-ink tabular-nums">
+                  {formatCurrency(itemDetailQuery.data.defaultSalesPrice ?? '0', 'IDR', locale)}
+                </p>
+              </div>
+              <div>
+                <span className="text-ink-muted">Sales Account</span>
+                <p className="mt-1 font-mono text-ink">
+                  {formatShortRef(itemDetailQuery.data.salesAccountId)}
+                </p>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
       ) : null}
     </SideDrawer>
   );

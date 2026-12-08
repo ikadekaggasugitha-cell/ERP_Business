@@ -13,16 +13,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/ar-service/internal/ardb"
+	"github.com/sinergiinvestasiproperti/erp/services/ar-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
 type stubStore struct {
-	inv    ardb.ArArInvoice
-	lines  []ardb.ListInvoiceLinesRow
-	list   []ardb.ListInvoicesRow
-	total  int64
-	outbox ardb.InsertOutboxParams
+	inv         ardb.ArArInvoice
+	lines       []ardb.ListInvoiceLinesRow
+	list        []ardb.ListInvoicesRow
+	total       int64
+	outbox      ardb.InsertOutboxParams
+	dunningRuns []repository.DunningRunDTO
 }
 
 func (s *stubStore) CreateInvoiceWithLinesAndEmit(_ context.Context, _ []uuid.UUID, inv ardb.CreateInvoiceParams, _ []ardb.CreateInvoiceLineParams, ev ardb.InsertOutboxParams) (ardb.CreateInvoiceRow, error) {
@@ -53,6 +55,46 @@ func (s *stubStore) DeleteDraft(_ context.Context, _ []uuid.UUID, _ ardb.DeleteD
 }
 func (s *stubStore) UpdateDraftWithLines(_ context.Context, _ []uuid.UUID, _ ardb.UpdateDraftInvoiceParams, _ []ardb.CreateInvoiceLineParams) (int32, error) {
 	return 2, nil
+}
+func (s *stubStore) GenerateDunningRun(_ context.Context, _ []uuid.UUID, _, _ uuid.UUID, runNo string, runDate pgtype.Date) (repository.DunningRunDTO, error) {
+	dto := repository.DunningRunDTO{
+		ID:                 uuid.NewString(),
+		RunNo:              runNo,
+		RunDate:            platform.FormatDate(runDate),
+		Status:             "Draft",
+		TotalNotices:       1,
+		TotalOverdueAmount: "500000.0000",
+		RowVersion:         1,
+		Notices: []repository.DunningNoticeDTO{{
+			ID: uuid.NewString(), CustomerID: uuid.NewString(), ArInvoiceID: s.inv.ID.String(),
+			InvoiceNo: "INV-OD-01", DueDate: "2026-10-01", DaysOverdue: 68, DunningLevel: 3,
+			OverdueAmount: "500000.0000", CurrencyCode: "IDR", Status: "Open", RowVersion: 1,
+		}},
+	}
+	s.dunningRuns = append(s.dunningRuns, dto)
+	return dto, nil
+}
+func (s *stubStore) ListDunningRuns(_ context.Context, _ []uuid.UUID, _, _ int32) ([]repository.DunningRunDTO, int64, error) {
+	return s.dunningRuns, int64(len(s.dunningRuns)), nil
+}
+func (s *stubStore) GetDunningRun(_ context.Context, _ []uuid.UUID, id uuid.UUID) (repository.DunningRunDTO, error) {
+	for _, r := range s.dunningRuns {
+		if r.ID == id.String() {
+			return r, nil
+		}
+	}
+	return repository.DunningRunDTO{}, httpx.NotFound("not found")
+}
+func (s *stubStore) SendDunningRun(_ context.Context, _ []uuid.UUID, id, _, _ uuid.UUID) (repository.DunningRunDTO, error) {
+	for i, r := range s.dunningRuns {
+		if r.ID == id.String() {
+			r.Status = "Sent"
+			r.RowVersion++
+			s.dunningRuns[i] = r
+			return r, nil
+		}
+	}
+	return repository.DunningRunDTO{}, httpx.NotFound("not found")
 }
 func (s *stubStore) ApplyCreditNoteAndEmit(_ context.Context, _ []uuid.UUID, arg ardb.ApplyReceiptToInvoiceParams, ev ardb.InsertOutboxParams) (ardb.ApplyReceiptToInvoiceRow, error) {
 	s.outbox = ev

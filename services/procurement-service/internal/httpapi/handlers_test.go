@@ -11,30 +11,36 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/procurement-service/internal/procurementdb"
 	"github.com/sinergiinvestasiproperti/erp/services/procurement-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
 type fakePOStore struct {
-	pos     map[uuid.UUID]procurementdb.GetPurchaseOrderRow
-	poLines map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow
-	grs     map[uuid.UUID]procurementdb.GetGoodsReceiptRow
-	grLines map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow
-	prs     map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow
-	prLines map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow
-	outbox  []procurementdb.InsertOutboxParams
+	pos       map[uuid.UUID]procurementdb.GetPurchaseOrderRow
+	poLines   map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow
+	grs       map[uuid.UUID]procurementdb.GetGoodsReceiptRow
+	grLines   map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow
+	prs       map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow
+	prLines   map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow
+	rfqs      map[uuid.UUID]procurementdb.GetRFQRow
+	rfqQuotes map[uuid.UUID][]procurementdb.ListRFQQuotesRow
+	outbox    []procurementdb.InsertOutboxParams
 }
 
 func newFakePOStore() *fakePOStore {
 	return &fakePOStore{
-		pos:     make(map[uuid.UUID]procurementdb.GetPurchaseOrderRow),
-		poLines: make(map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow),
-		grs:     make(map[uuid.UUID]procurementdb.GetGoodsReceiptRow),
-		grLines: make(map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow),
-		prs:     make(map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow),
-		prLines: make(map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow),
+		pos:       make(map[uuid.UUID]procurementdb.GetPurchaseOrderRow),
+		poLines:   make(map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow),
+		grs:       make(map[uuid.UUID]procurementdb.GetGoodsReceiptRow),
+		grLines:   make(map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow),
+		prs:       make(map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow),
+		prLines:   make(map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow),
+		rfqs:      make(map[uuid.UUID]procurementdb.GetRFQRow),
+		rfqQuotes: make(map[uuid.UUID][]procurementdb.ListRFQQuotesRow),
 	}
 }
 
@@ -298,6 +304,133 @@ func (f *fakePOStore) TransitionRequisition(_ context.Context, _ []uuid.UUID, ar
 	h.RowVersion++
 	f.prs[arg.ID] = h
 	return procurementdb.TransitionPurchaseRequisitionRow{Status: h.Status, RowVersion: h.RowVersion}, 1, nil
+}
+
+func (f *fakePOStore) CreateRFQ(_ context.Context, _ []uuid.UUID, arg procurementdb.CreateRFQParams) (procurementdb.CreateRFQRow, error) {
+	id := uuid.New()
+	f.rfqs[id] = procurementdb.GetRFQRow{
+		ID:                    id,
+		OrganizationID:        arg.OrganizationID,
+		RfqNo:                 arg.RfqNo,
+		PurchaseRequisitionID: arg.PurchaseRequisitionID,
+		Title:                 arg.Title,
+		DeadlineDate:          arg.DeadlineDate,
+		Status:                "Open",
+		CreatedBy:             arg.CreatedBy,
+		RowVersion:            1,
+	}
+	return procurementdb.CreateRFQRow{ID: id, Status: "Open", RowVersion: 1}, nil
+}
+
+func (f *fakePOStore) ListRFQsWithCount(_ context.Context, _ []uuid.UUID, arg procurementdb.ListRFQsParams) ([]procurementdb.ListRFQsRow, int64, error) {
+	out := make([]procurementdb.ListRFQsRow, 0, len(f.rfqs))
+	for _, r := range f.rfqs {
+		if arg.Status != nil && r.Status != *arg.Status {
+			continue
+		}
+		out = append(out, procurementdb.ListRFQsRow{
+			ID:                    r.ID,
+			OrganizationID:        r.OrganizationID,
+			RfqNo:                 r.RfqNo,
+			PurchaseRequisitionID: r.PurchaseRequisitionID,
+			Title:                 r.Title,
+			DeadlineDate:          r.DeadlineDate,
+			Status:                r.Status,
+			AwardedVendorID:       r.AwardedVendorID,
+			AwardedPoID:           r.AwardedPoID,
+			RowVersion:            r.RowVersion,
+		})
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakePOStore) GetRFQDetail(_ context.Context, _ []uuid.UUID, id uuid.UUID) (repository.RFQDetail, error) {
+	h, ok := f.rfqs[id]
+	if !ok {
+		return repository.RFQDetail{}, pgx.ErrNoRows
+	}
+	return repository.RFQDetail{Header: h, Quotes: f.rfqQuotes[id]}, nil
+}
+
+func (f *fakePOStore) AddRFQQuote(_ context.Context, _ []uuid.UUID, arg procurementdb.CreateRFQQuoteParams) (procurementdb.CreateRFQQuoteRow, error) {
+	h, ok := f.rfqs[arg.RfqID]
+	if !ok {
+		return procurementdb.CreateRFQQuoteRow{}, pgx.ErrNoRows
+	}
+	if h.Status != "Open" {
+		return procurementdb.CreateRFQQuoteRow{}, repository.ErrRFQNotOpen
+	}
+	id := uuid.New()
+	f.rfqQuotes[arg.RfqID] = append(f.rfqQuotes[arg.RfqID], procurementdb.ListRFQQuotesRow{
+		ID:              id,
+		OrganizationID:  arg.OrganizationID,
+		RfqID:           arg.RfqID,
+		VendorID:        arg.VendorID,
+		ItemID:          arg.ItemID,
+		QuotedQty:       arg.QuotedQty,
+		QuotedUnitPrice: arg.QuotedUnitPrice,
+		LeadTimeDays:    arg.LeadTimeDays,
+		Notes:           arg.Notes,
+		IsWinner:        false,
+		RowVersion:      1,
+	})
+	return procurementdb.CreateRFQQuoteRow{ID: id, IsWinner: false, RowVersion: 1}, nil
+}
+
+func (f *fakePOStore) AwardRFQAndCreatePO(_ context.Context, scope []uuid.UUID, rfqID, vendorID, actor uuid.UUID, poNo, currencyCode string, orderDate pgtype.Date, _ []uuid.UUID) (repository.AwardRFQResult, error) {
+	h, ok := f.rfqs[rfqID]
+	if !ok {
+		return repository.AwardRFQResult{}, pgx.ErrNoRows
+	}
+	if h.Status != "Open" {
+		return repository.AwardRFQResult{}, repository.ErrRFQNotOpen
+	}
+	quotes := f.rfqQuotes[rfqID]
+	var lines []procurementdb.CreatePurchaseOrderLineParams
+	for i := range quotes {
+		if quotes[i].VendorID == vendorID {
+			quotes[i].IsWinner = true
+			lines = append(lines, procurementdb.CreatePurchaseOrderLineParams{
+				OrganizationID: scope[0],
+				LineNo:         int32(len(lines) + 1),
+				ItemID:         quotes[i].ItemID,
+				OrderQty:       quotes[i].QuotedQty,
+				UnitPrice:      quotes[i].QuotedUnitPrice,
+				CreatedBy:      actor,
+			})
+		}
+	}
+	if len(lines) == 0 {
+		return repository.AwardRFQResult{}, repository.ErrNoQuotesForVendor
+	}
+	f.rfqQuotes[rfqID] = quotes
+	if poNo == "" {
+		poNo = "PO-" + h.RfqNo
+	}
+	total, _ := platform.ParseNumeric("0")
+	poRow, _ := f.CreateWithLines(context.Background(), scope, procurementdb.CreatePurchaseOrderParams{
+		OrganizationID:        h.OrganizationID,
+		PoNo:                  poNo,
+		VendorID:              vendorID,
+		PurchaseRequisitionID: h.PurchaseRequisitionID,
+		OrderDate:             orderDate,
+		CurrencyCode:          currencyCode,
+		TotalAmount:           total,
+		CreatedBy:             actor,
+	}, lines)
+	h.Status = "Awarded"
+	h.AwardedVendorID = &vendorID
+	h.AwardedPoID = &poRow.ID
+	h.RowVersion++
+	f.rfqs[rfqID] = h
+	return repository.AwardRFQResult{
+		RFQID:      rfqID,
+		Status:     h.Status,
+		RowVersion: h.RowVersion,
+		POID:       poRow.ID,
+		PoNo:       poNo,
+		Total:      total,
+	}, nil
 }
 
 func doPOReq(t *testing.T, handler http.Handler, method, path, orgID, userID, perms string, headers map[string]string, body any) *httptest.ResponseRecorder {

@@ -144,3 +144,69 @@ export async function listInventoryItemLookups(): Promise<ItemLookupRecord[]> {
     return [];
   }
 }
+
+export interface PhysicalCountLineRecord {
+  id: string;
+  itemId: string;
+  systemQty: string;
+  countedQty: string;
+  varianceQty: string;
+  rowVersion: number;
+}
+
+export interface PhysicalCountRecord {
+  id: string;
+  countNo: string;
+  warehouseId: string;
+  countDate: string;
+  status: string;
+  notes?: string;
+  rowVersion: number;
+  lines?: PhysicalCountLineRecord[];
+}
+
+export async function listPhysicalCounts(page = 1, size = 50): Promise<{
+  items: PhysicalCountRecord[];
+  page: PageMeta;
+}> {
+  const query = buildSearchParams({ page, size });
+  const raw = await apiClient<ListEnvelope<PhysicalCountRecord> | PhysicalCountRecord[]>(
+    '/physical-counts',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function getPhysicalCount(id: string): Promise<PhysicalCountRecord> {
+  return apiClient<PhysicalCountRecord>(`/physical-counts/${encodeURIComponent(id)}`);
+}
+
+export async function createPhysicalCount(payload: {
+  countNo: string;
+  warehouseId: string;
+  countDate: string;
+  notes?: string;
+  itemIds?: string[];
+}): Promise<PhysicalCountRecord> {
+  return apiClient<PhysicalCountRecord>('/physical-counts', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updatePhysicalCountLines(
+  id: string,
+  lines: Array<{ itemId: string; countedQty: string }>
+): Promise<PhysicalCountRecord> {
+  return apiClient<PhysicalCountRecord>(`/physical-counts/${encodeURIComponent(id)}/lines`, {
+    method: 'PUT',
+    body: JSON.stringify({ lines }),
+  });
+}
+
+export async function postPhysicalCount(id: string): Promise<PhysicalCountRecord> {
+  return apiClient<PhysicalCountRecord>(`/physical-counts/${encodeURIComponent(id)}/post`, {
+    method: 'POST',
+  });
+}

@@ -9,22 +9,23 @@ RETURNING id, status, row_version;
 
 -- name: CreateSalesOrderLine :exec
 INSERT INTO so.so_line (
-    organization_id, sales_order_id, line_no, item_id, order_qty, unit_price, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7);
+    organization_id, sales_order_id, line_no, item_id, order_qty, unit_price,
+    discount_amount, tax_amount, net_amount, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
 
 -- name: GetSalesOrder :one
-SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, quotation_id, correlation_id, row_version
+SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, credit_check_status, quotation_id, correlation_id, row_version
 FROM so.sales_order
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: ListSalesOrderLines :many
-SELECT id, organization_id, sales_order_id, line_no, item_id, order_qty, unit_price, delivered_qty, row_version
+SELECT id, organization_id, sales_order_id, line_no, item_id, order_qty, unit_price, discount_amount, tax_amount, net_amount, delivered_qty, row_version
 FROM so.so_line
 WHERE sales_order_id = $1 AND deleted_at IS NULL
 ORDER BY line_no;
 
 -- name: ListSalesOrders :many
-SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, quotation_id, row_version
+SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, credit_check_status, quotation_id, row_version
 FROM so.sales_order
 WHERE deleted_at IS NULL
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
@@ -58,7 +59,7 @@ WHERE id = $1 AND row_version = $2 AND status = 'Draft' AND deleted_at IS NULL;
 
 -- name: ConfirmSalesOrder :one
 UPDATE so.sales_order
-SET status = 'Confirmed', updated_by = $3
+SET status = 'Confirmed', credit_check_status = $4, updated_by = $3
 WHERE id = $1 AND status = 'Draft' AND row_version = $2 AND deleted_at IS NULL
 RETURNING row_version;
 
@@ -183,7 +184,60 @@ VALUES ($1, $2)
 ON CONFLICT (event_id) DO NOTHING;
 
 -- name: UpsertMasterdataCache :exec
-INSERT INTO so.masterdata_cache (organization_id, party_id, code, name, party_type)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO so.masterdata_cache (organization_id, party_id, code, name, party_type, credit_limit, is_credit_blocked)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (organization_id, party_id) DO UPDATE
-SET code = EXCLUDED.code, name = EXCLUDED.name, party_type = EXCLUDED.party_type, updated_at = now();
+SET code = EXCLUDED.code,
+    name = EXCLUDED.name,
+    party_type = EXCLUDED.party_type,
+    credit_limit = EXCLUDED.credit_limit,
+    is_credit_blocked = EXCLUDED.is_credit_blocked,
+    updated_at = now();
+
+-- name: GetCustomerCreditInfo :one
+SELECT credit_limit, is_credit_blocked
+FROM so.masterdata_cache
+WHERE organization_id = $1 AND party_id = $2;
+
+-- name: SumCustomerOpenSalesOrders :one
+SELECT COALESCE(SUM(total_amount), 0)::numeric(20,4) AS exposure
+FROM so.sales_order
+WHERE customer_id = $1
+  AND status = 'Confirmed'
+  AND deleted_at IS NULL
+  AND id <> $2;
+
+-- name: CreatePricingCondition :one
+INSERT INTO so.pricing_condition (
+    organization_id, code, name, condition_type, customer_id, item_id,
+    min_qty, value, priority, valid_from, valid_to, is_active, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+)
+RETURNING id, organization_id, code, name, condition_type, customer_id, item_id, min_qty, value, priority, valid_from, valid_to, is_active, row_version;
+
+-- name: ListPricingConditions :many
+SELECT id, organization_id, code, name, condition_type, customer_id, item_id, min_qty, value, priority, valid_from, valid_to, is_active, row_version
+FROM so.pricing_condition
+WHERE deleted_at IS NULL
+ORDER BY priority ASC, code ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountPricingConditions :one
+SELECT count(*)
+FROM so.pricing_condition
+WHERE deleted_at IS NULL;
+
+-- name: ListActivePricingConditionsForDate :many
+SELECT id, organization_id, code, name, condition_type, customer_id, item_id, min_qty, value, priority, valid_from, valid_to, is_active, row_version
+FROM so.pricing_condition
+WHERE deleted_at IS NULL
+  AND is_active = true
+  AND (valid_from IS NULL OR valid_from <= sqlc.arg(as_of)::date)
+  AND (valid_to IS NULL OR valid_to >= sqlc.arg(as_of)::date)
+ORDER BY priority ASC, code ASC;
+
+-- name: DeletePricingCondition :execrows
+UPDATE so.pricing_condition
+SET deleted_at = now(), updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL;

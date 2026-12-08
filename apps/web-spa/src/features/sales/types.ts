@@ -6,6 +6,9 @@ export interface SalesOrderLineRecord {
   itemId: string;
   orderQty: string;
   unitPrice: string;
+  discountAmount?: string;
+  taxAmount?: string;
+  netAmount?: string;
   deliveredQty: string;
   rowVersion: number;
 }
@@ -19,6 +22,7 @@ export interface SalesOrderRecord {
   currencyCode: string;
   totalAmount: string;
   status: SalesOrderStatus | string;
+  creditCheckStatus?: string;
   rowVersion: number;
 }
 
@@ -32,6 +36,9 @@ export interface SalesOrderLineInput {
   itemId: string;
   orderQty: string;
   unitPrice: string;
+  discountAmount?: string;
+  taxAmount?: string;
+  netAmount?: string;
 }
 
 export interface UpsertSalesOrderPayload {
@@ -45,6 +52,7 @@ export interface UpsertSalesOrderPayload {
 
 export interface ConfirmSalesOrderPayload {
   warehouseId?: string;
+  overrideCredit?: boolean;
 }
 
 export interface CreateDeliveryPayload {

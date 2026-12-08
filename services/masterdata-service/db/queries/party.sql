@@ -1,19 +1,22 @@
 -- name: CreateParty :one
 INSERT INTO md.party (
-    organization_id, code, name, party_type, tax_id, is_shared, created_by
+    organization_id, code, name, party_type, tax_id, is_shared,
+    credit_limit, payment_terms_days, currency_code, is_credit_blocked, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
 RETURNING id, row_version;
 
 -- name: GetParty :one
 SELECT id, organization_id, code, name, party_type, tax_id, is_shared,
+       credit_limit, payment_terms_days, currency_code, is_credit_blocked,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM md.party
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: ListParties :many
-SELECT id, organization_id, code, name, party_type, tax_id, is_shared, row_version
+SELECT id, organization_id, code, name, party_type, tax_id, is_shared,
+       credit_limit, payment_terms_days, currency_code, is_credit_blocked, row_version
 FROM md.party
 WHERE deleted_at IS NULL
   AND (sqlc.narg(party_type)::text IS NULL OR party_type = sqlc.narg(party_type)::text)
@@ -28,7 +31,9 @@ WHERE deleted_at IS NULL
 
 -- name: UpdateParty :one
 UPDATE md.party
-SET name = $3, party_type = $4, tax_id = $5, is_shared = $6, updated_by = $7
+SET name = $3, party_type = $4, tax_id = $5, is_shared = $6,
+    credit_limit = $7, payment_terms_days = $8, currency_code = $9, is_credit_blocked = $10,
+    updated_by = $11
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
 RETURNING row_version;
@@ -56,20 +61,32 @@ ORDER BY is_primary DESC, created_at;
 
 -- name: CreateItem :one
 INSERT INTO md.item (
-    organization_id, code, name, item_type, base_uom, created_by
+    organization_id, code, name, item_type, base_uom,
+    default_vendor_id, lead_time_days, reorder_point, safety_stock,
+    valuation_method, standard_cost, inventory_account_id, cogs_account_id,
+    default_sales_price, sales_account_id, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6
+    $1, $2, $3, $4, $5,
+    $6, $7, $8, $9,
+    $10, $11, $12, $13,
+    $14, $15, $16
 )
 RETURNING id, row_version;
 
 -- name: GetItem :one
 SELECT id, organization_id, code, name, item_type, base_uom,
+       default_vendor_id, lead_time_days, reorder_point, safety_stock,
+       valuation_method, standard_cost, inventory_account_id, cogs_account_id,
+       default_sales_price, sales_account_id,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM md.item
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: ListItems :many
-SELECT id, organization_id, code, name, item_type, base_uom, row_version
+SELECT id, organization_id, code, name, item_type, base_uom,
+       default_vendor_id, lead_time_days, reorder_point, safety_stock,
+       valuation_method, standard_cost, inventory_account_id, cogs_account_id,
+       default_sales_price, sales_account_id, row_version
 FROM md.item
 WHERE deleted_at IS NULL
   AND (sqlc.narg(item_type)::text IS NULL OR item_type = sqlc.narg(item_type)::text)
@@ -84,7 +101,10 @@ WHERE deleted_at IS NULL
 
 -- name: UpdateItem :one
 UPDATE md.item
-SET name = $3, item_type = $4, base_uom = $5, updated_by = $6
+SET name = $3, item_type = $4, base_uom = $5,
+    default_vendor_id = $6, lead_time_days = $7, reorder_point = $8, safety_stock = $9,
+    valuation_method = $10, standard_cost = $11, inventory_account_id = $12, cogs_account_id = $13,
+    default_sales_price = $14, sales_account_id = $15, updated_by = $16
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
 RETURNING row_version;

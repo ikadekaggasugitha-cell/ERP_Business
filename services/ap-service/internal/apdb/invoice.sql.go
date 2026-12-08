@@ -43,6 +43,26 @@ func (q *Queries) ApplyPaymentToInvoice(ctx context.Context, arg ApplyPaymentToI
 	return result.RowsAffected(), nil
 }
 
+const approvePaymentRun = `-- name: ApprovePaymentRun :one
+UPDATE ap.payment_run
+SET status = 'Approved', updated_by = $3
+WHERE id = $1 AND status = 'Proposal' AND row_version = $2 AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type ApprovePaymentRunParams struct {
+	ID         uuid.UUID  `json:"id"`
+	RowVersion int32      `json:"row_version"`
+	UpdatedBy  *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) ApprovePaymentRun(ctx context.Context, arg ApprovePaymentRunParams) (int32, error) {
+	row := q.db.QueryRow(ctx, approvePaymentRun, arg.ID, arg.RowVersion, arg.UpdatedBy)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
+}
+
 const countInvoices = `-- name: CountInvoices :one
 SELECT COUNT(*)
 FROM ap.ap_invoice
@@ -52,6 +72,19 @@ WHERE deleted_at IS NULL
 
 func (q *Queries) CountInvoices(ctx context.Context, status string) (int64, error) {
 	row := q.db.QueryRow(ctx, countInvoices, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countPaymentRuns = `-- name: CountPaymentRuns :one
+SELECT count(*)
+FROM ap.payment_run
+WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountPaymentRuns(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countPaymentRuns)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -182,6 +215,131 @@ func (q *Queries) CreatePaymentAllocation(ctx context.Context, arg CreatePayment
 	return err
 }
 
+const createPaymentRun = `-- name: CreatePaymentRun :one
+INSERT INTO ap.payment_run (
+    organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code,
+    status, total_amount, invoice_count, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, 'Proposal', $7, $8, $9)
+RETURNING id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+`
+
+type CreatePaymentRunParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RunNo          string         `json:"run_no"`
+	RunDate        pgtype.Date    `json:"run_date"`
+	DueDateCutoff  pgtype.Date    `json:"due_date_cutoff"`
+	BankAccountID  *uuid.UUID     `json:"bank_account_id"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	InvoiceCount   int32          `json:"invoice_count"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreatePaymentRunRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RunNo          string         `json:"run_no"`
+	RunDate        pgtype.Date    `json:"run_date"`
+	DueDateCutoff  pgtype.Date    `json:"due_date_cutoff"`
+	BankAccountID  *uuid.UUID     `json:"bank_account_id"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	InvoiceCount   int32          `json:"invoice_count"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) CreatePaymentRun(ctx context.Context, arg CreatePaymentRunParams) (CreatePaymentRunRow, error) {
+	row := q.db.QueryRow(ctx, createPaymentRun,
+		arg.OrganizationID,
+		arg.RunNo,
+		arg.RunDate,
+		arg.DueDateCutoff,
+		arg.BankAccountID,
+		arg.CurrencyCode,
+		arg.TotalAmount,
+		arg.InvoiceCount,
+		arg.CreatedBy,
+	)
+	var i CreatePaymentRunRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RunNo,
+		&i.RunDate,
+		&i.DueDateCutoff,
+		&i.BankAccountID,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.TotalAmount,
+		&i.InvoiceCount,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createPaymentRunItem = `-- name: CreatePaymentRunItem :one
+INSERT INTO ap.payment_run_item (
+    organization_id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, row_version
+`
+
+type CreatePaymentRunItemParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	PaymentRunID   uuid.UUID      `json:"payment_run_id"`
+	ApInvoiceID    uuid.UUID      `json:"ap_invoice_id"`
+	InvoiceDate    pgtype.Date    `json:"invoice_date"`
+	InvoiceNo      string         `json:"invoice_no"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	DueDate        pgtype.Date    `json:"due_date"`
+	PayAmount      pgtype.Numeric `json:"pay_amount"`
+	Selected       bool           `json:"selected"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreatePaymentRunItemRow struct {
+	ID           uuid.UUID      `json:"id"`
+	PaymentRunID uuid.UUID      `json:"payment_run_id"`
+	ApInvoiceID  uuid.UUID      `json:"ap_invoice_id"`
+	InvoiceDate  pgtype.Date    `json:"invoice_date"`
+	InvoiceNo    string         `json:"invoice_no"`
+	VendorID     uuid.UUID      `json:"vendor_id"`
+	DueDate      pgtype.Date    `json:"due_date"`
+	PayAmount    pgtype.Numeric `json:"pay_amount"`
+	Selected     bool           `json:"selected"`
+	RowVersion   int32          `json:"row_version"`
+}
+
+func (q *Queries) CreatePaymentRunItem(ctx context.Context, arg CreatePaymentRunItemParams) (CreatePaymentRunItemRow, error) {
+	row := q.db.QueryRow(ctx, createPaymentRunItem,
+		arg.OrganizationID,
+		arg.PaymentRunID,
+		arg.ApInvoiceID,
+		arg.InvoiceDate,
+		arg.InvoiceNo,
+		arg.VendorID,
+		arg.DueDate,
+		arg.PayAmount,
+		arg.Selected,
+		arg.CreatedBy,
+	)
+	var i CreatePaymentRunItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.PaymentRunID,
+		&i.ApInvoiceID,
+		&i.InvoiceDate,
+		&i.InvoiceNo,
+		&i.VendorID,
+		&i.DueDate,
+		&i.PayAmount,
+		&i.Selected,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const deleteDraftInvoice = `-- name: DeleteDraftInvoice :execrows
 UPDATE ap.ap_invoice
 SET deleted_at = now(), updated_by = $4
@@ -270,6 +428,26 @@ func (q *Queries) DrainOutbox(ctx context.Context, limit int32) ([]DrainOutboxRo
 		return nil, err
 	}
 	return items, nil
+}
+
+const executePaymentRun = `-- name: ExecutePaymentRun :one
+UPDATE ap.payment_run
+SET status = 'Executed', updated_by = $3
+WHERE id = $1 AND status = 'Approved' AND row_version = $2 AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type ExecutePaymentRunParams struct {
+	ID         uuid.UUID  `json:"id"`
+	RowVersion int32      `json:"row_version"`
+	UpdatedBy  *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) ExecutePaymentRun(ctx context.Context, arg ExecutePaymentRunParams) (int32, error) {
+	row := q.db.QueryRow(ctx, executePaymentRun, arg.ID, arg.RowVersion, arg.UpdatedBy)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
 }
 
 const getInvoice = `-- name: GetInvoice :one
@@ -377,6 +555,45 @@ func (q *Queries) GetInvoiceByRef(ctx context.Context, arg GetInvoiceByRefParams
 		&i.UpdatedAt,
 		&i.UpdatedBy,
 		&i.DeletedAt,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getPaymentRun = `-- name: GetPaymentRun :one
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+FROM ap.payment_run
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetPaymentRunRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RunNo          string         `json:"run_no"`
+	RunDate        pgtype.Date    `json:"run_date"`
+	DueDateCutoff  pgtype.Date    `json:"due_date_cutoff"`
+	BankAccountID  *uuid.UUID     `json:"bank_account_id"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	InvoiceCount   int32          `json:"invoice_count"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) GetPaymentRun(ctx context.Context, id uuid.UUID) (GetPaymentRunRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentRun, id)
+	var i GetPaymentRunRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RunNo,
+		&i.RunDate,
+		&i.DueDateCutoff,
+		&i.BankAccountID,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.TotalAmount,
+		&i.InvoiceCount,
 		&i.RowVersion,
 	)
 	return i, err
@@ -628,6 +845,170 @@ func (q *Queries) ListInvoicesByStatus(ctx context.Context, arg ListInvoicesBySt
 	return items, nil
 }
 
+const listPayableInvoicesForRun = `-- name: ListPayableInvoicesForRun :many
+SELECT id, invoice_date, invoice_no, vendor_id, due_date, currency_code, outstanding_amount
+FROM ap.ap_invoice
+WHERE deleted_at IS NULL
+  AND outstanding_amount > 0
+  AND status IN ('Recorded', 'PartiallyPaid')
+  AND due_date <= $1::date
+  AND ($2::text IS NULL OR currency_code = $2::text)
+ORDER BY due_date ASC, invoice_no ASC
+`
+
+type ListPayableInvoicesForRunParams struct {
+	DueCutoff    pgtype.Date `json:"due_cutoff"`
+	CurrencyCode *string     `json:"currency_code"`
+}
+
+type ListPayableInvoicesForRunRow struct {
+	ID                uuid.UUID      `json:"id"`
+	InvoiceDate       pgtype.Date    `json:"invoice_date"`
+	InvoiceNo         string         `json:"invoice_no"`
+	VendorID          uuid.UUID      `json:"vendor_id"`
+	DueDate           pgtype.Date    `json:"due_date"`
+	CurrencyCode      string         `json:"currency_code"`
+	OutstandingAmount pgtype.Numeric `json:"outstanding_amount"`
+}
+
+func (q *Queries) ListPayableInvoicesForRun(ctx context.Context, arg ListPayableInvoicesForRunParams) ([]ListPayableInvoicesForRunRow, error) {
+	rows, err := q.db.Query(ctx, listPayableInvoicesForRun, arg.DueCutoff, arg.CurrencyCode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPayableInvoicesForRunRow
+	for rows.Next() {
+		var i ListPayableInvoicesForRunRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.InvoiceDate,
+			&i.InvoiceNo,
+			&i.VendorID,
+			&i.DueDate,
+			&i.CurrencyCode,
+			&i.OutstandingAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPaymentRunItems = `-- name: ListPaymentRunItems :many
+SELECT id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, row_version
+FROM ap.payment_run_item
+WHERE payment_run_id = $1 AND deleted_at IS NULL
+ORDER BY due_date ASC, invoice_no ASC
+`
+
+type ListPaymentRunItemsRow struct {
+	ID           uuid.UUID      `json:"id"`
+	PaymentRunID uuid.UUID      `json:"payment_run_id"`
+	ApInvoiceID  uuid.UUID      `json:"ap_invoice_id"`
+	InvoiceDate  pgtype.Date    `json:"invoice_date"`
+	InvoiceNo    string         `json:"invoice_no"`
+	VendorID     uuid.UUID      `json:"vendor_id"`
+	DueDate      pgtype.Date    `json:"due_date"`
+	PayAmount    pgtype.Numeric `json:"pay_amount"`
+	Selected     bool           `json:"selected"`
+	RowVersion   int32          `json:"row_version"`
+}
+
+func (q *Queries) ListPaymentRunItems(ctx context.Context, paymentRunID uuid.UUID) ([]ListPaymentRunItemsRow, error) {
+	rows, err := q.db.Query(ctx, listPaymentRunItems, paymentRunID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPaymentRunItemsRow
+	for rows.Next() {
+		var i ListPaymentRunItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PaymentRunID,
+			&i.ApInvoiceID,
+			&i.InvoiceDate,
+			&i.InvoiceNo,
+			&i.VendorID,
+			&i.DueDate,
+			&i.PayAmount,
+			&i.Selected,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPaymentRuns = `-- name: ListPaymentRuns :many
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+FROM ap.payment_run
+WHERE deleted_at IS NULL
+ORDER BY run_date DESC, run_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListPaymentRunsParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListPaymentRunsRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RunNo          string         `json:"run_no"`
+	RunDate        pgtype.Date    `json:"run_date"`
+	DueDateCutoff  pgtype.Date    `json:"due_date_cutoff"`
+	BankAccountID  *uuid.UUID     `json:"bank_account_id"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	InvoiceCount   int32          `json:"invoice_count"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListPaymentRuns(ctx context.Context, arg ListPaymentRunsParams) ([]ListPaymentRunsRow, error) {
+	rows, err := q.db.Query(ctx, listPaymentRuns, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPaymentRunsRow
+	for rows.Next() {
+		var i ListPaymentRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.RunNo,
+			&i.RunDate,
+			&i.DueDateCutoff,
+			&i.BankAccountID,
+			&i.CurrencyCode,
+			&i.Status,
+			&i.TotalAmount,
+			&i.InvoiceCount,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEventProcessed = `-- name: MarkEventProcessed :execrows
 INSERT INTO ap.processed_event (event_id, event_type)
 VALUES ($1, $2)
@@ -662,6 +1043,37 @@ func (q *Queries) MarkOutboxPublished(ctx context.Context, arg MarkOutboxPublish
 	return err
 }
 
+const recalcPaymentRunTotals = `-- name: RecalcPaymentRunTotals :one
+UPDATE ap.payment_run AS r
+SET total_amount = COALESCE((
+        SELECT SUM(i.pay_amount) FROM ap.payment_run_item AS i WHERE i.payment_run_id = r.id AND i.selected = true AND i.deleted_at IS NULL
+    ), 0),
+    invoice_count = (
+        SELECT count(*) FROM ap.payment_run_item AS i WHERE i.payment_run_id = r.id AND i.selected = true AND i.deleted_at IS NULL
+    ),
+    updated_by = $2
+WHERE r.id = $1 AND r.status = 'Proposal' AND r.deleted_at IS NULL
+RETURNING r.total_amount, r.invoice_count, r.row_version
+`
+
+type RecalcPaymentRunTotalsParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+type RecalcPaymentRunTotalsRow struct {
+	TotalAmount  pgtype.Numeric `json:"total_amount"`
+	InvoiceCount int32          `json:"invoice_count"`
+	RowVersion   int32          `json:"row_version"`
+}
+
+func (q *Queries) RecalcPaymentRunTotals(ctx context.Context, arg RecalcPaymentRunTotalsParams) (RecalcPaymentRunTotalsRow, error) {
+	row := q.db.QueryRow(ctx, recalcPaymentRunTotals, arg.ID, arg.UpdatedBy)
+	var i RecalcPaymentRunTotalsRow
+	err := row.Scan(&i.TotalAmount, &i.InvoiceCount, &i.RowVersion)
+	return i, err
+}
+
 const recordInvoice = `-- name: RecordInvoice :execrows
 UPDATE ap.ap_invoice
 SET status = 'Recorded', updated_by = $4
@@ -686,6 +1098,68 @@ func (q *Queries) RecordInvoice(ctx context.Context, arg RecordInvoiceParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const settleAPInvoiceByPaymentRun = `-- name: SettleAPInvoiceByPaymentRun :one
+UPDATE ap.ap_invoice
+SET outstanding_amount = GREATEST(outstanding_amount - $4::numeric(20,4), 0),
+    status = CASE
+        WHEN outstanding_amount - $4::numeric(20,4) <= 0 THEN 'Paid'
+        ELSE 'PartiallyPaid'
+    END,
+    updated_by = $3
+WHERE id = $1 AND invoice_date = $2 AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type SettleAPInvoiceByPaymentRunParams struct {
+	ID          uuid.UUID      `json:"id"`
+	InvoiceDate pgtype.Date    `json:"invoice_date"`
+	UpdatedBy   *uuid.UUID     `json:"updated_by"`
+	PayAmount   pgtype.Numeric `json:"pay_amount"`
+}
+
+func (q *Queries) SettleAPInvoiceByPaymentRun(ctx context.Context, arg SettleAPInvoiceByPaymentRunParams) (int32, error) {
+	row := q.db.QueryRow(ctx, settleAPInvoiceByPaymentRun,
+		arg.ID,
+		arg.InvoiceDate,
+		arg.UpdatedBy,
+		arg.PayAmount,
+	)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
+}
+
+const togglePaymentRunItem = `-- name: TogglePaymentRunItem :one
+UPDATE ap.payment_run_item
+SET selected = $3, updated_by = $4
+WHERE payment_run_id = $1 AND id = $2 AND deleted_at IS NULL
+RETURNING id, selected
+`
+
+type TogglePaymentRunItemParams struct {
+	PaymentRunID uuid.UUID  `json:"payment_run_id"`
+	ID           uuid.UUID  `json:"id"`
+	Selected     bool       `json:"selected"`
+	UpdatedBy    *uuid.UUID `json:"updated_by"`
+}
+
+type TogglePaymentRunItemRow struct {
+	ID       uuid.UUID `json:"id"`
+	Selected bool      `json:"selected"`
+}
+
+func (q *Queries) TogglePaymentRunItem(ctx context.Context, arg TogglePaymentRunItemParams) (TogglePaymentRunItemRow, error) {
+	row := q.db.QueryRow(ctx, togglePaymentRunItem,
+		arg.PaymentRunID,
+		arg.ID,
+		arg.Selected,
+		arg.UpdatedBy,
+	)
+	var i TogglePaymentRunItemRow
+	err := row.Scan(&i.ID, &i.Selected)
+	return i, err
 }
 
 const updateDraftInvoice = `-- name: UpdateDraftInvoice :one

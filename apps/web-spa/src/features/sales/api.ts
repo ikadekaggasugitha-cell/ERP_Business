@@ -74,7 +74,14 @@ export async function confirmSalesOrder(
   rowVersion: number,
   payload: ConfirmSalesOrderPayload
 ): Promise<SalesOrderDetailRecord> {
-  const body = payload.warehouseId ? JSON.stringify({ warehouseId: payload.warehouseId }) : undefined;
+  const bodyObj: Record<string, unknown> = {};
+  if (payload.warehouseId) {
+    bodyObj.warehouseId = payload.warehouseId;
+  }
+  if (payload.overrideCredit) {
+    bodyObj.overrideCredit = true;
+  }
+  const body = Object.keys(bodyObj).length > 0 ? JSON.stringify(bodyObj) : undefined;
   return apiClient<SalesOrderDetailRecord>(`/sales-orders/${encodeURIComponent(id)}/confirm`, {
     method: 'POST',
     ifMatch: String(rowVersion),

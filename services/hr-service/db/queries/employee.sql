@@ -185,3 +185,37 @@ FOR UPDATE SKIP LOCKED;
 -- name: MarkOutboxPublished :exec
 UPDATE hr.outbox SET published_at = now()
 WHERE id = $1 AND created_at = $2;
+
+-- name: CreateExpenseClaim :one
+INSERT INTO hr.expense_claim (
+    organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Submitted', $10)
+RETURNING id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version;
+
+-- name: GetExpenseClaim :one
+SELECT id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version
+FROM hr.expense_claim
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListExpenseClaims :many
+SELECT id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version
+FROM hr.expense_claim
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+  AND (sqlc.narg(employee_id)::uuid IS NULL OR employee_id = sqlc.narg(employee_id))
+ORDER BY claim_date DESC, created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountExpenseClaims :one
+SELECT count(*) FROM hr.expense_claim
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+  AND (sqlc.narg(employee_id)::uuid IS NULL OR employee_id = sqlc.narg(employee_id));
+
+-- name: UpdateExpenseClaimStatus :one
+UPDATE hr.expense_claim
+SET status = $3,
+    approved_by = COALESCE($4, approved_by),
+    updated_by = $5
+WHERE id = $1 AND status = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, claim_no, employee_id, claim_date, category, description, amount, currency_code, receipt_ref, status, approved_by, created_by, created_at, row_version;

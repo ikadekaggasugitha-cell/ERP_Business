@@ -40,6 +40,25 @@ type MntMaintenanceSchedule struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type MntNotification struct {
+	ID                    uuid.UUID          `json:"id"`
+	OrganizationID        uuid.UUID          `json:"organization_id"`
+	NotifNo               string             `json:"notif_no"`
+	AssetRef              uuid.UUID          `json:"asset_ref"`
+	FunctionalLocationRef *uuid.UUID         `json:"functional_location_ref"`
+	Priority              string             `json:"priority"`
+	Symptom               string             `json:"symptom"`
+	ReportedBy            uuid.UUID          `json:"reported_by"`
+	Status                string             `json:"status"`
+	WorkOrderID           *uuid.UUID         `json:"work_order_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	CreatedBy             uuid.UUID          `json:"created_by"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy             *uuid.UUID         `json:"updated_by"`
+	DeletedAt             pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion            int32              `json:"row_version"`
+}
+
 type MntOutbox struct {
 	ID             uuid.UUID          `json:"id"`
 	AggregateType  string             `json:"aggregate_type"`

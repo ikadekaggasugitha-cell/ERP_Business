@@ -9,8 +9,11 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/maintenance-service/internal/mntdb"
+	"github.com/sinergiinvestasiproperti/erp/services/maintenance-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
@@ -21,6 +24,8 @@ type fakeMaintenanceStore struct {
 	createCalls   int
 	schedules     []mntdb.MntMaintenanceSchedule
 	parts         []mntdb.MntWorkOrderPart
+	notifs        []mntdb.ListNotificationsRow
+	convertedWOs  int
 }
 
 func (f *fakeMaintenanceStore) CreateSchedule(context.Context, []uuid.UUID, mntdb.CreateMaintenanceScheduleParams) (mntdb.CreateMaintenanceScheduleRow, error) {
@@ -79,6 +84,46 @@ func (f *fakeMaintenanceStore) AddCost(context.Context, []uuid.UUID, mntdb.Creat
 }
 func (f *fakeMaintenanceStore) ListCosts(context.Context, []uuid.UUID, uuid.UUID) ([]mntdb.MntMaintenanceCost, error) {
 	return nil, nil
+}
+func (f *fakeMaintenanceStore) CreateNotification(_ context.Context, _ []uuid.UUID, arg mntdb.CreateNotificationParams) (mntdb.CreateNotificationRow, error) {
+	id := uuid.New()
+	f.notifs = append(f.notifs, mntdb.ListNotificationsRow{
+		ID: id, OrganizationID: arg.OrganizationID, NotifNo: arg.NotifNo, AssetRef: arg.AssetRef,
+		FunctionalLocationRef: arg.FunctionalLocationRef, Priority: arg.Priority, Symptom: arg.Symptom,
+		ReportedBy: arg.ReportedBy, Status: "Reported", RowVersion: 1,
+	})
+	return mntdb.CreateNotificationRow{ID: id, NotifNo: arg.NotifNo, Priority: arg.Priority, Status: "Reported", RowVersion: 1}, nil
+}
+func (f *fakeMaintenanceStore) ListNotifications(_ context.Context, _ []uuid.UUID, status *string, _, _ int32) ([]mntdb.ListNotificationsRow, int64, error) {
+	out := make([]mntdb.ListNotificationsRow, 0, len(f.notifs))
+	for _, n := range f.notifs {
+		if status != nil && n.Status != *status {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out, int64(len(out)), nil
+}
+func (f *fakeMaintenanceStore) ConvertNotificationToWO(_ context.Context, _ []uuid.UUID, notifID, _, _ uuid.UUID, woNo string, _ pgtype.Date) (repository.ConvertNotificationResult, error) {
+	for i := range f.notifs {
+		if f.notifs[i].ID == notifID {
+			if f.notifs[i].Status != "Reported" {
+				return repository.ConvertNotificationResult{}, repository.ErrNotificationAlreadyConverted
+			}
+			woID := uuid.New()
+			if woNo == "" {
+				woNo = "MWO-" + f.notifs[i].NotifNo
+			}
+			f.notifs[i].Status = "Converted"
+			f.notifs[i].WorkOrderID = &woID
+			f.notifs[i].RowVersion++
+			f.convertedWOs++
+			return repository.ConvertNotificationResult{
+				NotificationID: notifID, Status: "Converted", WorkOrderID: woID, WoNo: woNo, RowVersion: f.notifs[i].RowVersion,
+			}, nil
+		}
+	}
+	return repository.ConvertNotificationResult{}, pgx.ErrNoRows
 }
 
 func newTestMux(store MaintenanceStore) http.Handler {

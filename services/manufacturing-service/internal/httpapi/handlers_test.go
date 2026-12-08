@@ -17,17 +17,21 @@ import (
 )
 
 type fakeMfgStore struct {
-	boms     map[uuid.UUID]manufacturingdb.GetBillOfMaterialRow
-	bomLines map[uuid.UUID][]manufacturingdb.ListBomLinesRow
-	wos      map[uuid.UUID]manufacturingdb.GetWorkOrderRow
-	outbox   []manufacturingdb.InsertOutboxParams
+	boms        map[uuid.UUID]manufacturingdb.GetBillOfMaterialRow
+	bomLines    map[uuid.UUID][]manufacturingdb.ListBomLinesRow
+	wos         map[uuid.UUID]manufacturingdb.GetWorkOrderRow
+	workCenters map[uuid.UUID]manufacturingdb.ListWorkCentersRow
+	routings    map[uuid.UUID]manufacturingdb.ListRoutingStepsRow
+	outbox      []manufacturingdb.InsertOutboxParams
 }
 
 func newFakeMfgStore() *fakeMfgStore {
 	return &fakeMfgStore{
-		boms:     make(map[uuid.UUID]manufacturingdb.GetBillOfMaterialRow),
-		bomLines: make(map[uuid.UUID][]manufacturingdb.ListBomLinesRow),
-		wos:      make(map[uuid.UUID]manufacturingdb.GetWorkOrderRow),
+		boms:        make(map[uuid.UUID]manufacturingdb.GetBillOfMaterialRow),
+		bomLines:    make(map[uuid.UUID][]manufacturingdb.ListBomLinesRow),
+		wos:         make(map[uuid.UUID]manufacturingdb.GetWorkOrderRow),
+		workCenters: make(map[uuid.UUID]manufacturingdb.ListWorkCentersRow),
+		routings:    make(map[uuid.UUID]manufacturingdb.ListRoutingStepsRow),
 	}
 }
 
@@ -148,6 +152,66 @@ func (f *fakeMfgStore) CompleteAndEmit(_ context.Context, _ []uuid.UUID, arg man
 	f.wos[arg.ID] = w
 	f.outbox = append(f.outbox, ev)
 	return w.RowVersion, 1, nil
+}
+
+func (f *fakeMfgStore) CreateWorkCenter(_ context.Context, _ []uuid.UUID, arg manufacturingdb.CreateWorkCenterParams) (manufacturingdb.CreateWorkCenterRow, error) {
+	id := uuid.New()
+	f.workCenters[id] = manufacturingdb.ListWorkCentersRow{
+		ID: id, OrganizationID: arg.OrganizationID, Code: arg.Code, Name: arg.Name,
+		CapacityHoursPerDay: arg.CapacityHoursPerDay, HourlyRate: arg.HourlyRate, IsActive: arg.IsActive, RowVersion: 1,
+	}
+	return manufacturingdb.CreateWorkCenterRow{
+		ID: id, Code: arg.Code, Name: arg.Name,
+		CapacityHoursPerDay: arg.CapacityHoursPerDay, HourlyRate: arg.HourlyRate, IsActive: arg.IsActive, RowVersion: 1,
+	}, nil
+}
+
+func (f *fakeMfgStore) ListWorkCentersWithCount(_ context.Context, _ []uuid.UUID, _ manufacturingdb.ListWorkCentersParams) ([]manufacturingdb.ListWorkCentersRow, int64, error) {
+	out := make([]manufacturingdb.ListWorkCentersRow, 0, len(f.workCenters))
+	for _, wc := range f.workCenters {
+		out = append(out, wc)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakeMfgStore) DeleteWorkCenter(_ context.Context, _ []uuid.UUID, id, _ uuid.UUID) (int64, error) {
+	if _, ok := f.workCenters[id]; !ok {
+		return 0, nil
+	}
+	delete(f.workCenters, id)
+	return 1, nil
+}
+
+func (f *fakeMfgStore) CreateRoutingStep(_ context.Context, _ []uuid.UUID, arg manufacturingdb.CreateRoutingStepParams) (manufacturingdb.CreateRoutingStepRow, error) {
+	id := uuid.New()
+	f.routings[id] = manufacturingdb.ListRoutingStepsRow{
+		ID: id, OrganizationID: arg.OrganizationID, BomID: arg.BomID, StepNo: arg.StepNo,
+		WorkCenterID: arg.WorkCenterID, OperationName: arg.OperationName,
+		SetupMinutes: arg.SetupMinutes, RunMinutesPerUnit: arg.RunMinutesPerUnit, RowVersion: 1,
+	}
+	return manufacturingdb.CreateRoutingStepRow{
+		ID: id, BomID: arg.BomID, StepNo: arg.StepNo, WorkCenterID: arg.WorkCenterID,
+		OperationName: arg.OperationName, SetupMinutes: arg.SetupMinutes, RunMinutesPerUnit: arg.RunMinutesPerUnit, RowVersion: 1,
+	}, nil
+}
+
+func (f *fakeMfgStore) ListRoutingStepsWithCount(_ context.Context, _ []uuid.UUID, arg manufacturingdb.ListRoutingStepsParams) ([]manufacturingdb.ListRoutingStepsRow, int64, error) {
+	out := make([]manufacturingdb.ListRoutingStepsRow, 0, len(f.routings))
+	for _, r := range f.routings {
+		if arg.BomID != nil && r.BomID != *arg.BomID {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakeMfgStore) DeleteRoutingStep(_ context.Context, _ []uuid.UUID, id, _ uuid.UUID) (int64, error) {
+	if _, ok := f.routings[id]; !ok {
+		return 0, nil
+	}
+	delete(f.routings, id)
+	return 1, nil
 }
 
 func doMfgReq(t *testing.T, handler http.Handler, method, path, orgID, userID, perms string, headers map[string]string, body any) *httptest.ResponseRecorder {

@@ -21,11 +21,13 @@ import (
 )
 
 type memHRStore struct {
-	employees   map[uuid.UUID]repository.EmployeeDTO
-	byHash      map[string]uuid.UUID
-	leaves      []repository.LeaveRequestDTO
-	attendances []repository.AttendanceLogDTO
-	key         []byte
+	employees     map[uuid.UUID]repository.EmployeeDTO
+	byHash        map[string]uuid.UUID
+	leaves        []repository.LeaveRequestDTO
+	attendances   []repository.AttendanceLogDTO
+	expenseClaims []repository.ExpenseClaimDTO
+	reimbursedEvs int
+	key           []byte
 }
 
 func newMemHRStore() *memHRStore {
@@ -253,6 +255,85 @@ func (m *memHRStore) ListAttendanceLogs(_ context.Context, scope []uuid.UUID, em
 		out = append(out, a)
 	}
 	return out, nil
+}
+
+func (m *memHRStore) CreateExpenseClaim(_ context.Context, _ []uuid.UUID, in hrdb.CreateExpenseClaimParams) (repository.ExpenseClaimDTO, error) {
+	if _, ok := m.employees[in.EmployeeID]; !ok {
+		return repository.ExpenseClaimDTO{}, httpx.NotFound("employee tidak ditemukan")
+	}
+	ref := ""
+	if in.ReceiptRef != nil {
+		ref = *in.ReceiptRef
+	}
+	rec := repository.ExpenseClaimDTO{
+		ID: uuid.New(), OrganizationID: in.OrganizationID, ClaimNo: in.ClaimNo, EmployeeID: in.EmployeeID,
+		ClaimDate: platform.FormatDate(in.ClaimDate), Category: in.Category, Description: in.Description,
+		Amount: platform.FormatNumeric(in.Amount, 4), CurrencyCode: in.CurrencyCode, ReceiptRef: ref,
+		Status: "Submitted", CreatedBy: in.CreatedBy, CreatedAt: time.Now().UTC().Format(time.RFC3339), RowVersion: 1,
+	}
+	m.expenseClaims = append(m.expenseClaims, rec)
+	return rec, nil
+}
+
+func (m *memHRStore) ListExpenseClaims(_ context.Context, scope []uuid.UUID, arg hrdb.ListExpenseClaimsParams) ([]repository.ExpenseClaimDTO, int64, error) {
+	out := make([]repository.ExpenseClaimDTO, 0)
+	for _, c := range m.expenseClaims {
+		if !slices.Contains(scope, c.OrganizationID) {
+			continue
+		}
+		if arg.Status != nil && c.Status != *arg.Status {
+			continue
+		}
+		if arg.EmployeeID != nil && c.EmployeeID != *arg.EmployeeID {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (m *memHRStore) ApproveExpenseClaim(_ context.Context, _ []uuid.UUID, id, approver uuid.UUID) (repository.ExpenseClaimDTO, error) {
+	for i := range m.expenseClaims {
+		if m.expenseClaims[i].ID == id {
+			if m.expenseClaims[i].Status != "Submitted" {
+				return repository.ExpenseClaimDTO{}, httpx.Conflict("INVALID_STATE", "must be Submitted")
+			}
+			m.expenseClaims[i].Status = "Approved"
+			m.expenseClaims[i].ApprovedBy = &approver
+			m.expenseClaims[i].RowVersion++
+			return m.expenseClaims[i], nil
+		}
+	}
+	return repository.ExpenseClaimDTO{}, httpx.NotFound("expense claim tidak ditemukan")
+}
+
+func (m *memHRStore) RejectExpenseClaim(_ context.Context, _ []uuid.UUID, id, _ uuid.UUID) (repository.ExpenseClaimDTO, error) {
+	for i := range m.expenseClaims {
+		if m.expenseClaims[i].ID == id {
+			if m.expenseClaims[i].Status != "Submitted" {
+				return repository.ExpenseClaimDTO{}, httpx.Conflict("INVALID_STATE", "must be Submitted")
+			}
+			m.expenseClaims[i].Status = "Rejected"
+			m.expenseClaims[i].RowVersion++
+			return m.expenseClaims[i], nil
+		}
+	}
+	return repository.ExpenseClaimDTO{}, httpx.NotFound("expense claim tidak ditemukan")
+}
+
+func (m *memHRStore) ReimburseExpenseClaim(_ context.Context, _ []uuid.UUID, id, _, _ uuid.UUID) (repository.ExpenseClaimDTO, error) {
+	for i := range m.expenseClaims {
+		if m.expenseClaims[i].ID == id {
+			if m.expenseClaims[i].Status != "Approved" {
+				return repository.ExpenseClaimDTO{}, httpx.Conflict("INVALID_STATE", "must be Approved")
+			}
+			m.expenseClaims[i].Status = "Reimbursed"
+			m.expenseClaims[i].RowVersion++
+			m.reimbursedEvs++
+			return m.expenseClaims[i], nil
+		}
+	}
+	return repository.ExpenseClaimDTO{}, httpx.NotFound("expense claim tidak ditemukan")
 }
 
 func doHRReq(t *testing.T, h http.Handler, method, path, body, perm, ifMatch string) *httptest.ResponseRecorder {

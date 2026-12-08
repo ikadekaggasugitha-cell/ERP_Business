@@ -30,6 +30,38 @@ type InvOutbox struct {
 	PublishedAt    pgtype.Timestamptz `json:"published_at"`
 }
 
+type InvPhysicalCount struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	CountNo        string             `json:"count_no"`
+	WarehouseID    uuid.UUID          `json:"warehouse_id"`
+	CountDate      pgtype.Date        `json:"count_date"`
+	Status         string             `json:"status"`
+	Notes          *string            `json:"notes"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type InvPhysicalCountLine struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	PhysicalCountID uuid.UUID          `json:"physical_count_id"`
+	ItemID          uuid.UUID          `json:"item_id"`
+	SystemQty       pgtype.Numeric     `json:"system_qty"`
+	CountedQty      pgtype.Numeric     `json:"counted_qty"`
+	VarianceQty     pgtype.Numeric     `json:"variance_qty"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
+}
+
 type InvProcessedEvent struct {
 	EventID     uuid.UUID          `json:"event_id"`
 	EventType   string             `json:"event_type"`

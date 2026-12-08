@@ -196,3 +196,61 @@ INSERT INTO inv.masterdata_cache (organization_id, party_id, code, name, party_t
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (organization_id, party_id) DO UPDATE
 SET code = EXCLUDED.code, name = EXCLUDED.name, party_type = EXCLUDED.party_type, updated_at = now();
+
+-- name: CreatePhysicalCount :one
+INSERT INTO inv.physical_count (
+    organization_id, count_no, warehouse_id, count_date, status, notes, created_by
+) VALUES ($1, $2, $3, $4, 'Draft', $5, $6)
+RETURNING id, status, row_version;
+
+-- name: GetPhysicalCount :one
+SELECT id, organization_id, count_no, warehouse_id, count_date, status, notes, created_by, row_version
+FROM inv.physical_count
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListPhysicalCounts :many
+SELECT id, organization_id, count_no, warehouse_id, count_date, status, notes, row_version
+FROM inv.physical_count
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+ORDER BY count_date DESC, created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountPhysicalCounts :one
+SELECT count(*)
+FROM inv.physical_count
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status));
+
+-- name: ListBalancesByWarehouseForSnapshot :many
+SELECT item_id, on_hand_qty
+FROM inv.stock_balance
+WHERE organization_id = $1 AND warehouse_id = $2 AND deleted_at IS NULL
+ORDER BY item_id;
+
+-- name: CreatePhysicalCountLine :exec
+INSERT INTO inv.physical_count_line (
+    organization_id, physical_count_id, item_id, system_qty, counted_qty, variance_qty, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (physical_count_id, item_id) DO NOTHING;
+
+-- name: ListPhysicalCountLines :many
+SELECT id, organization_id, physical_count_id, item_id, system_qty, counted_qty, variance_qty, row_version
+FROM inv.physical_count_line
+WHERE physical_count_id = $1 AND deleted_at IS NULL
+ORDER BY item_id;
+
+-- name: UpdatePhysicalCountLine :one
+UPDATE inv.physical_count_line
+SET counted_qty = $2,
+    variance_qty = $3,
+    updated_by = $4
+WHERE physical_count_id = $1 AND item_id = $5 AND deleted_at IS NULL
+RETURNING id;
+
+-- name: MarkPhysicalCountStatus :one
+UPDATE inv.physical_count
+SET status = $3,
+    updated_by = $4
+WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
+RETURNING status, row_version;

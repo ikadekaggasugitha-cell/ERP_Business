@@ -179,3 +179,54 @@ INSERT INTO pr.masterdata_cache (organization_id, party_id, code, name, party_ty
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (organization_id, party_id) DO UPDATE
 SET code = EXCLUDED.code, name = EXCLUDED.name, party_type = EXCLUDED.party_type, updated_at = now();
+
+-- name: CreateRFQ :one
+INSERT INTO pr.rfq (
+    organization_id, rfq_no, purchase_requisition_id, title, deadline_date, status, created_by
+) VALUES ($1, $2, $3, $4, $5, 'Open', $6)
+RETURNING id, status, row_version;
+
+-- name: GetRFQ :one
+SELECT id, organization_id, rfq_no, purchase_requisition_id, title, deadline_date, status, awarded_vendor_id, awarded_po_id, created_by, row_version
+FROM pr.rfq
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListRFQs :many
+SELECT id, organization_id, rfq_no, purchase_requisition_id, title, deadline_date, status, awarded_vendor_id, awarded_po_id, row_version
+FROM pr.rfq
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+ORDER BY created_at DESC, rfq_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountRFQs :one
+SELECT count(*)
+FROM pr.rfq
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status));
+
+-- name: CreateRFQQuote :one
+INSERT INTO pr.rfq_quote (
+    organization_id, rfq_id, vendor_id, item_id, quoted_qty, quoted_unit_price, lead_time_days, notes, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, is_winner, row_version;
+
+-- name: ListRFQQuotes :many
+SELECT id, organization_id, rfq_id, vendor_id, item_id, quoted_qty, quoted_unit_price, lead_time_days, notes, is_winner, row_version
+FROM pr.rfq_quote
+WHERE rfq_id = $1 AND deleted_at IS NULL
+ORDER BY quoted_unit_price ASC, lead_time_days ASC;
+
+-- name: MarkRFQQuoteWinner :exec
+UPDATE pr.rfq_quote
+SET is_winner = true, updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: AwardRFQ :one
+UPDATE pr.rfq
+SET status = 'Awarded',
+    awarded_vendor_id = $3,
+    awarded_po_id = $4,
+    updated_by = $5
+WHERE id = $1 AND row_version = $2 AND status = 'Open' AND deleted_at IS NULL
+RETURNING status, row_version;

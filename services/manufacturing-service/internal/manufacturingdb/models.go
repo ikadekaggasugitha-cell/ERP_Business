@@ -58,6 +58,39 @@ type MfgProcessedEvent struct {
 	ProcessedAt pgtype.Timestamptz `json:"processed_at"`
 }
 
+type MfgRoutingStep struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	BomID             uuid.UUID          `json:"bom_id"`
+	StepNo            int32              `json:"step_no"`
+	WorkCenterID      uuid.UUID          `json:"work_center_id"`
+	OperationName     string             `json:"operation_name"`
+	SetupMinutes      pgtype.Numeric     `json:"setup_minutes"`
+	RunMinutesPerUnit pgtype.Numeric     `json:"run_minutes_per_unit"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
+type MfgWorkCenter struct {
+	ID                  uuid.UUID          `json:"id"`
+	OrganizationID      uuid.UUID          `json:"organization_id"`
+	Code                string             `json:"code"`
+	Name                string             `json:"name"`
+	CapacityHoursPerDay pgtype.Numeric     `json:"capacity_hours_per_day"`
+	HourlyRate          pgtype.Numeric     `json:"hourly_rate"`
+	IsActive            bool               `json:"is_active"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	CreatedBy           uuid.UUID          `json:"created_by"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy           *uuid.UUID         `json:"updated_by"`
+	DeletedAt           pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion          int32              `json:"row_version"`
+}
+
 type MfgWorkOrder struct {
 	ID             uuid.UUID          `json:"id"`
 	OrganizationID uuid.UUID          `json:"organization_id"`

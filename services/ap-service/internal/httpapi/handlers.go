@@ -7,8 +7,10 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/ap-service/internal/apdb"
+	"github.com/sinergiinvestasiproperti/erp/services/ap-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
@@ -22,6 +24,12 @@ type Store interface {
 	DeleteDraft(ctx context.Context, scope []uuid.UUID, arg apdb.DeleteDraftInvoiceParams) (int64, error)
 	RecordAndEmit(ctx context.Context, scope []uuid.UUID, rec apdb.RecordInvoiceParams, ev apdb.InsertOutboxParams) (int64, error)
 	ApplyDebitNoteAndEmit(ctx context.Context, scope []uuid.UUID, arg apdb.ApplyPaymentToInvoiceParams, ev apdb.InsertOutboxParams) (int64, error)
+	CreatePaymentRunProposal(ctx context.Context, scope []uuid.UUID, orgID, actor uuid.UUID, runNo string, runDate, dueCutoff pgtype.Date, bankAccountID *uuid.UUID, currencyCode string) (repository.PaymentRunDTO, error)
+	ListPaymentRuns(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]repository.PaymentRunDTO, int64, error)
+	GetPaymentRun(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.PaymentRunDTO, error)
+	TogglePaymentRunItem(ctx context.Context, scope []uuid.UUID, runID, itemID uuid.UUID, selected bool, actor uuid.UUID) (repository.PaymentRunDTO, error)
+	ApprovePaymentRun(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, actor uuid.UUID) (repository.PaymentRunDTO, error)
+	ExecutePaymentRun(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, actor, corrID uuid.UUID) (repository.PaymentRunDTO, error)
 }
 
 // Server serves AP HTTP endpoints.
@@ -45,6 +53,13 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /vendor-invoices/{id}", s.deleteDraft)
 	mux.HandleFunc("POST /vendor-invoices/{id}/record", s.record)
 	mux.HandleFunc("POST /vendor-invoices/{id}/debit-note", s.debitNote)
+
+	mux.HandleFunc("GET /payment-runs", s.listPaymentRuns)
+	mux.HandleFunc("POST /payment-runs", s.createPaymentRun)
+	mux.HandleFunc("GET /payment-runs/{id}", s.getPaymentRun)
+	mux.HandleFunc("PATCH /payment-runs/{id}/items/{itemId}", s.togglePaymentRunItem)
+	mux.HandleFunc("POST /payment-runs/{id}/approve", s.approvePaymentRun)
+	mux.HandleFunc("POST /payment-runs/{id}/execute", s.executePaymentRun)
 }
 
 func requireAPApprove(r *http.Request) error {

@@ -13,12 +13,15 @@ import (
 )
 
 type lineReq struct {
-	LineNo           int32  `json:"lineNo"`
-	AccountID        string `json:"accountId"`
-	DebitAmount      string `json:"debitAmount"`
-	CreditAmount     string `json:"creditAmount"`
-	FunctionalAmount string `json:"functionalAmount"`
-	Description      string `json:"description"`
+	LineNo            int32  `json:"lineNo"`
+	AccountID         string `json:"accountId"`
+	DebitAmount       string `json:"debitAmount"`
+	CreditAmount      string `json:"creditAmount"`
+	FunctionalAmount  string `json:"functionalAmount"`
+	CostCenterID      string `json:"costCenterId"`
+	ProfitCenterID    string `json:"profitCenterId"`
+	BusinessPartnerID string `json:"businessPartnerId"`
+	Description       string `json:"description"`
 }
 
 type createReq struct {
@@ -42,13 +45,16 @@ type updateReq struct {
 }
 
 type lineDTO struct {
-	ID               string `json:"id,omitempty"`
-	LineNo           int32  `json:"lineNo"`
-	AccountID        string `json:"accountId"`
-	DebitAmount      string `json:"debitAmount"`
-	CreditAmount     string `json:"creditAmount"`
-	FunctionalAmount string `json:"functionalAmount"`
-	Description      string `json:"description,omitempty"`
+	ID                string `json:"id,omitempty"`
+	LineNo            int32  `json:"lineNo"`
+	AccountID         string `json:"accountId"`
+	DebitAmount       string `json:"debitAmount"`
+	CreditAmount      string `json:"creditAmount"`
+	FunctionalAmount  string `json:"functionalAmount"`
+	CostCenterID      string `json:"costCenterId,omitempty"`
+	ProfitCenterID    string `json:"profitCenterId,omitempty"`
+	BusinessPartnerID string `json:"businessPartnerId,omitempty"`
+	Description       string `json:"description,omitempty"`
 }
 
 type entryDTO struct {
@@ -80,6 +86,25 @@ type balanceDTO struct {
 	PeriodCredit   string `json:"periodCredit"`
 	ClosingBalance string `json:"closingBalance"`
 	RowVersion     int32  `json:"rowVersion"`
+}
+
+func parseOptionalDimUUID(field, raw string) (*uuid.UUID, error) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return nil, nil
+	}
+	id, err := uuid.Parse(v)
+	if err != nil {
+		return nil, httpx.BadRequest(field + " harus UUID valid")
+	}
+	return &id, nil
+}
+
+func optUUIDStr(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
 }
 
 // ---- handlers --------------------------------------------------------------
@@ -144,19 +169,34 @@ func buildLineParams(orgID, user uuid.UUID, exRate pgtype.Numeric, reqLines []li
 				return nil, httpx.BadRequest("gagal menghitung functionalAmount: " + err.Error())
 			}
 		}
+		costCenterID, err := parseOptionalDimUUID("lines[].costCenterId", l.CostCenterID)
+		if err != nil {
+			return nil, err
+		}
+		profitCenterID, err := parseOptionalDimUUID("lines[].profitCenterId", l.ProfitCenterID)
+		if err != nil {
+			return nil, err
+		}
+		businessPartnerID, err := parseOptionalDimUUID("lines[].businessPartnerId", l.BusinessPartnerID)
+		if err != nil {
+			return nil, err
+		}
 		var desc *string
 		if d := strings.TrimSpace(l.Description); d != "" {
 			desc = &d
 		}
 		lines = append(lines, gldb.CreateJournalLineParams{
-			OrganizationID:   orgID,
-			LineNo:           l.LineNo,
-			AccountID:        acct,
-			DebitAmount:      dr,
-			CreditAmount:     cr,
-			FunctionalAmount: fnAmt,
-			Description:      desc,
-			CreatedBy:        user,
+			OrganizationID:    orgID,
+			LineNo:            l.LineNo,
+			AccountID:         acct,
+			DebitAmount:       dr,
+			CreditAmount:      cr,
+			FunctionalAmount:  fnAmt,
+			CostCenterID:      costCenterID,
+			ProfitCenterID:    profitCenterID,
+			BusinessPartnerID: businessPartnerID,
+			Description:       desc,
+			CreatedBy:         user,
 		})
 	}
 	return lines, nil

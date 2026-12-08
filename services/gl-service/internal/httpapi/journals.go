@@ -121,13 +121,16 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 			desc = *l.Description
 		}
 		lineDTOs = append(lineDTOs, lineDTO{
-			ID:               l.ID.String(),
-			LineNo:           l.LineNo,
-			AccountID:        l.AccountID.String(),
-			DebitAmount:      platform.FormatNumeric(l.DebitAmount, 4),
-			CreditAmount:     platform.FormatNumeric(l.CreditAmount, 4),
-			FunctionalAmount: platform.FormatNumeric(l.FunctionalAmount, 4),
-			Description:      desc,
+			ID:                l.ID.String(),
+			LineNo:            l.LineNo,
+			AccountID:         l.AccountID.String(),
+			DebitAmount:       platform.FormatNumeric(l.DebitAmount, 4),
+			CreditAmount:      platform.FormatNumeric(l.CreditAmount, 4),
+			FunctionalAmount:  platform.FormatNumeric(l.FunctionalAmount, 4),
+			CostCenterID:      optUUIDStr(l.CostCenterID),
+			ProfitCenterID:    optUUIDStr(l.ProfitCenterID),
+			BusinessPartnerID: optUUIDStr(l.BusinessPartnerID),
+			Description:       desc,
 		})
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, e.RowVersion, toEntryDTO(e, lineDTOs))

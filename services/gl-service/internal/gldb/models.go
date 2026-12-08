@@ -86,6 +86,8 @@ type GlJournalLine struct {
 	CreditAmount         pgtype.Numeric     `json:"credit_amount"`
 	FunctionalAmount     pgtype.Numeric     `json:"functional_amount"`
 	CostCenterID         *uuid.UUID         `json:"cost_center_id"`
+	ProfitCenterID       *uuid.UUID         `json:"profit_center_id"`
+	BusinessPartnerID    *uuid.UUID         `json:"business_partner_id"`
 	ProjectID            *uuid.UUID         `json:"project_id"`
 	Description          *string            `json:"description"`
 	CreatedAt            pgtype.Timestamptz `json:"created_at"`

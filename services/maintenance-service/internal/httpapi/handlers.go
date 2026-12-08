@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/maintenance-service/internal/mntdb"
+	"github.com/sinergiinvestasiproperti/erp/services/maintenance-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
@@ -32,6 +33,9 @@ type MaintenanceStore interface {
 	UpdateChecklist(ctx context.Context, scope []uuid.UUID, arg mntdb.UpdateWorkOrderChecklistParams) (int32, error)
 	AddCost(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateMaintenanceCostParams) (mntdb.CreateMaintenanceCostRow, error)
 	ListCosts(ctx context.Context, scope []uuid.UUID, woID uuid.UUID) ([]mntdb.MntMaintenanceCost, error)
+	CreateNotification(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateNotificationParams) (mntdb.CreateNotificationRow, error)
+	ListNotifications(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]mntdb.ListNotificationsRow, int64, error)
+	ConvertNotificationToWO(ctx context.Context, scope []uuid.UUID, notifID, actor, corr uuid.UUID, woNo string, scheduledDate pgtype.Date) (repository.ConvertNotificationResult, error)
 }
 
 type Server struct {
@@ -66,6 +70,10 @@ func (s *Server) Register(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /maintenance-work-orders/{woId}/costs", s.listCosts)
 	mux.HandleFunc("POST /maintenance-work-orders/{woId}/costs", s.addCost)
+
+	mux.HandleFunc("GET /maintenance-notifications", s.listNotifications)
+	mux.HandleFunc("POST /maintenance-notifications", s.createNotification)
+	mux.HandleFunc("POST /maintenance-notifications/{id}/convert-wo", s.convertNotificationToWO)
 }
 
 func parseOptDate(raw *string) (pgtype.Date, error) {

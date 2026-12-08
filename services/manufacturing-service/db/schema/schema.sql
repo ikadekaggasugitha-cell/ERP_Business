@@ -78,3 +78,38 @@ CREATE TABLE mfg.processed_event (
     processed_at timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
 );
+
+CREATE TABLE mfg.work_center (
+    id                     uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id        uuid          NOT NULL,
+    code                   varchar(50)   NOT NULL,
+    name                   varchar(150)  NOT NULL,
+    capacity_hours_per_day numeric(10,2) NOT NULL DEFAULT 8,
+    hourly_rate            numeric(20,4) NOT NULL DEFAULT 0,
+    is_active              boolean       NOT NULL DEFAULT true,
+    created_at             timestamptz   NOT NULL DEFAULT now(),
+    created_by             uuid          NOT NULL,
+    updated_at             timestamptz   NOT NULL DEFAULT now(),
+    updated_by             uuid,
+    deleted_at             timestamptz,
+    row_version            integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE mfg.routing_step (
+    id                   uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id      uuid          NOT NULL,
+    bom_id               uuid          NOT NULL,
+    step_no              integer       NOT NULL,
+    work_center_id       uuid          NOT NULL,
+    operation_name       varchar(150)  NOT NULL,
+    setup_minutes        numeric(10,2) NOT NULL DEFAULT 0,
+    run_minutes_per_unit numeric(10,2) NOT NULL DEFAULT 0,
+    created_at           timestamptz   NOT NULL DEFAULT now(),
+    created_by           uuid          NOT NULL,
+    updated_at           timestamptz   NOT NULL DEFAULT now(),
+    updated_by           uuid,
+    deleted_at           timestamptz,
+    row_version          integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

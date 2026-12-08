@@ -24,6 +24,7 @@ import {
   type MaintenanceScheduleDto,
   type MaintenanceWorkOrderDto,
 } from './maintenance-api';
+import { MaintenanceNotificationsTab } from './MaintenanceNotificationsTab';
 
 const ZERO_UUID = '00000000-0000-0000-0000-000000000001';
 
@@ -169,6 +170,7 @@ export function MaintenanceWorkspace() {
         <TabsList>
           <TabsTrigger value="work-orders">Work Orders ({workOrders.length})</TabsTrigger>
           <TabsTrigger value="schedules">Preventive Schedules ({schedules.length})</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
         </TabsList>
 
         <TabsContent value="work-orders" className="pt-4">
@@ -199,6 +201,9 @@ export function MaintenanceWorkspace() {
         </TabsContent>
         <TabsContent value="schedules" className="pt-4">
           <VirtualizedTable data={schedules} columns={scheduleCols} isLoading={schedulesQ.isLoading} error={schedulesQ.error} onRetry={() => void schedulesQ.refetch()} emptyTitle="No schedules" />
+        </TabsContent>
+        <TabsContent value="notifications" className="pt-4">
+          <MaintenanceNotificationsTab orgId={orgId} canWrite={canWrite} />
         </TabsContent>
       </Tabs>
 

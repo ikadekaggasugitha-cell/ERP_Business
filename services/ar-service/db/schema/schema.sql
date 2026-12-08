@@ -112,3 +112,42 @@ CREATE TABLE ar.document_number_registry (
     PRIMARY KEY (id),
     CONSTRAINT uq_document_number_registry UNIQUE (organization_id, document_type, fiscal_year, document_number)
 );
+
+CREATE TABLE ar.dunning_run (
+    id                   uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id      uuid          NOT NULL,
+    run_no               varchar(50)   NOT NULL,
+    run_date             date          NOT NULL,
+    status               varchar(20)   NOT NULL DEFAULT 'Draft',
+    total_notices        integer       NOT NULL DEFAULT 0,
+    total_overdue_amount numeric(20,4) NOT NULL DEFAULT 0,
+    created_at           timestamptz   NOT NULL DEFAULT now(),
+    created_by           uuid          NOT NULL,
+    updated_at           timestamptz   NOT NULL DEFAULT now(),
+    updated_by           uuid,
+    deleted_at           timestamptz,
+    row_version          integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE ar.dunning_notice (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    dunning_run_id  uuid          NOT NULL REFERENCES ar.dunning_run (id) ON DELETE CASCADE,
+    customer_id     uuid          NOT NULL,
+    ar_invoice_id   uuid          NOT NULL,
+    invoice_no      varchar(50)   NOT NULL,
+    due_date        date          NOT NULL,
+    days_overdue    integer       NOT NULL,
+    dunning_level   integer       NOT NULL,
+    overdue_amount  numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code   varchar(3)    NOT NULL DEFAULT 'IDR',
+    status          varchar(20)   NOT NULL DEFAULT 'Open',
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

@@ -82,6 +82,43 @@ type ArDocumentNumberRegistry struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type ArDunningNotice struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	DunningRunID   uuid.UUID          `json:"dunning_run_id"`
+	CustomerID     uuid.UUID          `json:"customer_id"`
+	ArInvoiceID    uuid.UUID          `json:"ar_invoice_id"`
+	InvoiceNo      string             `json:"invoice_no"`
+	DueDate        pgtype.Date        `json:"due_date"`
+	DaysOverdue    int32              `json:"days_overdue"`
+	DunningLevel   int32              `json:"dunning_level"`
+	OverdueAmount  pgtype.Numeric     `json:"overdue_amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	Status         string             `json:"status"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type ArDunningRun struct {
+	ID                 uuid.UUID          `json:"id"`
+	OrganizationID     uuid.UUID          `json:"organization_id"`
+	RunNo              string             `json:"run_no"`
+	RunDate            pgtype.Date        `json:"run_date"`
+	Status             string             `json:"status"`
+	TotalNotices       int32              `json:"total_notices"`
+	TotalOverdueAmount pgtype.Numeric     `json:"total_overdue_amount"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	CreatedBy          uuid.UUID          `json:"created_by"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy          *uuid.UUID         `json:"updated_by"`
+	DeletedAt          pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion         int32              `json:"row_version"`
+}
+
 type ArMasterdataCache struct {
 	OrganizationID uuid.UUID          `json:"organization_id"`
 	PartyID        uuid.UUID          `json:"party_id"`

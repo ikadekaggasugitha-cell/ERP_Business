@@ -141,3 +141,42 @@ CREATE TABLE pr.masterdata_cache (
     updated_at      timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (organization_id, party_id)
 );
+
+CREATE TABLE pr.rfq (
+    id                      uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id         uuid         NOT NULL,
+    rfq_no                  varchar(50)  NOT NULL,
+    purchase_requisition_id uuid,
+    title                   varchar(200) NOT NULL,
+    deadline_date           date,
+    status                  varchar(20)  NOT NULL DEFAULT 'Open',
+    awarded_vendor_id       uuid,
+    awarded_po_id           uuid,
+    created_at              timestamptz  NOT NULL DEFAULT now(),
+    created_by              uuid         NOT NULL,
+    updated_at              timestamptz  NOT NULL DEFAULT now(),
+    updated_by              uuid,
+    deleted_at              timestamptz,
+    row_version             integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE pr.rfq_quote (
+    id                uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id   uuid          NOT NULL,
+    rfq_id            uuid          NOT NULL,
+    vendor_id         uuid          NOT NULL,
+    item_id           uuid          NOT NULL,
+    quoted_qty        numeric(20,4) NOT NULL DEFAULT 0,
+    quoted_unit_price numeric(20,4) NOT NULL DEFAULT 0,
+    lead_time_days    integer       NOT NULL DEFAULT 0,
+    notes             text,
+    is_winner         boolean       NOT NULL DEFAULT false,
+    created_at        timestamptz   NOT NULL DEFAULT now(),
+    created_by        uuid          NOT NULL,
+    updated_at        timestamptz   NOT NULL DEFAULT now(),
+    updated_by        uuid,
+    deleted_at        timestamptz,
+    row_version       integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

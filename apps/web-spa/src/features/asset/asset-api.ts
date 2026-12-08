@@ -13,6 +13,7 @@ export interface OperationalAssetDto {
   acquisitionDate?: string | null;
   organizationRef: string;
   barcode?: string | null;
+  functionalLocationId?: string | null;
   status: string;
   isSystem?: boolean;
   rowVersion: number;
@@ -84,6 +85,7 @@ export function useCreateOperationalAssetMutation() {
       name: string;
       category: string;
       barcode?: string;
+      functionalLocationId?: string;
       status: string;
     }) =>
       apiClient<OperationalAssetDto>('/assets', {
@@ -109,5 +111,48 @@ export function useTransitionMovementMutation() {
       void qc.invalidateQueries({ queryKey: ['asset-movements'] });
       void qc.invalidateQueries({ queryKey: ['operational-assets'] });
     },
+  });
+}
+
+export interface FunctionalLocationDto {
+  id: string;
+  organizationId: string;
+  code: string;
+  name: string;
+  parentLocationId?: string | null;
+  plantOrgId?: string | null;
+  status: string;
+  rowVersion: number;
+}
+
+export function useFunctionalLocationsQuery(orgId?: string, enabled = true) {
+  return useQuery<{ items: FunctionalLocationDto[]; page: PageMeta }>({
+    queryKey: ['functional-locations', orgId],
+    queryFn: async () => {
+      const raw = await apiClient<ListEnvelope<FunctionalLocationDto> | FunctionalLocationDto[]>(
+        '/functional-locations'
+      );
+      return unwrapListResponse<FunctionalLocationDto>(raw);
+    },
+    enabled: Boolean(orgId) && enabled,
+    retry: false,
+  });
+}
+
+export function useCreateFunctionalLocationMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      code: string;
+      name: string;
+      parentLocationId?: string;
+      status?: string;
+    }) =>
+      apiClient<FunctionalLocationDto>('/functional-locations', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['functional-locations'] }),
   });
 }

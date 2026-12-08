@@ -226,6 +226,8 @@ func (r *SalesOrderRepository) ConvertQuotationToOrder(
 			return httpx.MapDBError(err, "soNo sudah digunakan")
 		}
 		for _, ql := range qLines {
+			netAmt := computeDefaultNetAmount(CreateSOLineInput{OrderQty: ql.OrderQty, UnitPrice: ql.UnitPrice})
+			zeroAmt := defaultZeroNumeric(pgtype.Numeric{})
 			if err := qt.CreateSalesOrderLine(ctx, salesdb.CreateSalesOrderLineParams{
 				OrganizationID: q.OrganizationID,
 				SalesOrderID:   soRow.ID,
@@ -233,6 +235,9 @@ func (r *SalesOrderRepository) ConvertQuotationToOrder(
 				ItemID:         ql.ItemID,
 				OrderQty:       ql.OrderQty,
 				UnitPrice:      ql.UnitPrice,
+				DiscountAmount: zeroAmt,
+				TaxAmount:      zeroAmt,
+				NetAmount:      netAmt,
 				CreatedBy:      actor,
 			}); err != nil {
 				return httpx.MapDBError(err, "duplikat lineNo pada sales order")

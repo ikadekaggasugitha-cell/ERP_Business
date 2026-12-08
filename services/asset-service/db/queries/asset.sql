@@ -1,9 +1,9 @@
 -- name: CreateAsset :one
 INSERT INTO ast.asset (
     organization_id, asset_code, name, category, specification,
-    acquisition_date, organization_ref, fixed_asset_ref, barcode, status, created_by
+    acquisition_date, organization_ref, fixed_asset_ref, barcode, functional_location_id, status, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 ) RETURNING id, row_version;
 
 -- name: GetAsset :one
@@ -23,8 +23,8 @@ WHERE deleted_at IS NULL
 
 -- name: UpdateAsset :one
 UPDATE ast.asset
-SET name = $2, category = $3, specification = $4, barcode = $5, status = $6, updated_by = $7
-WHERE id = $1 AND row_version = $8 AND deleted_at IS NULL
+SET name = $2, category = $3, specification = $4, barcode = $5, functional_location_id = $6, status = $7, updated_by = $8
+WHERE id = $1 AND row_version = $9 AND deleted_at IS NULL
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
 RETURNING row_version;
 
@@ -116,3 +116,20 @@ FOR UPDATE SKIP LOCKED;
 
 -- name: MarkOutboxPublished :exec
 UPDATE ast.outbox SET published_at = now() WHERE id = $1 AND created_at = $2;
+
+-- name: CreateFunctionalLocation :one
+INSERT INTO ast.functional_location (
+    organization_id, code, name, parent_location_id, plant_org_id, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, code, name, parent_location_id, plant_org_id, status, row_version;
+
+-- name: ListFunctionalLocations :many
+SELECT id, organization_id, code, name, parent_location_id, plant_org_id, status, row_version
+FROM ast.functional_location
+WHERE deleted_at IS NULL
+ORDER BY code ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountFunctionalLocations :one
+SELECT count(*) FROM ast.functional_location
+WHERE deleted_at IS NULL;

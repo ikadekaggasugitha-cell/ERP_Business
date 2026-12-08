@@ -20,12 +20,14 @@ import {
   useAssetMovementsQuery,
   useAssetVerificationsQuery,
   useCreateOperationalAssetMutation,
+  useFunctionalLocationsQuery,
   useOperationalAssetsQuery,
   useTransitionMovementMutation,
   type AssetMovementDto,
   type AssetVerificationDto,
   type OperationalAssetDto,
 } from './asset-api';
+import { FunctionalLocationsTab } from './FunctionalLocationsTab';
 
 export function AssetsWorkspace() {
   const { user, activeOrg } = useAuthStore();
@@ -41,11 +43,13 @@ export function AssetsWorkspace() {
   const [name, setName] = React.useState('');
   const [category, setCategory] = React.useState('HVAC');
   const [barcode, setBarcode] = React.useState('');
+  const [functionalLocationId, setFunctionalLocationId] = React.useState('');
   const [status, setStatus] = React.useState('Active');
 
   const assetsQ = useOperationalAssetsQuery(orgId, statusFilter);
   const movementsQ = useAssetMovementsQuery(orgId);
   const verificationsQ = useAssetVerificationsQuery(orgId);
+  const locationsQ = useFunctionalLocationsQuery(orgId, createOpen);
   const createAsset = useCreateOperationalAssetMutation();
   const transitionMovement = useTransitionMovementMutation();
 
@@ -123,6 +127,7 @@ export function AssetsWorkspace() {
         name: name.trim(),
         category: category.trim(),
         barcode: cleanOptional(barcode),
+        functionalLocationId: cleanOptional(functionalLocationId),
         status,
       });
       toast.success('Operational asset registered');
@@ -130,6 +135,7 @@ export function AssetsWorkspace() {
       setAssetCode('');
       setName('');
       setBarcode('');
+      setFunctionalLocationId('');
     } catch (err) {
       showApiError(err, 'Registration failed');
     }
@@ -161,6 +167,7 @@ export function AssetsWorkspace() {
           <TabsTrigger value="assets">Assets ({assets.length})</TabsTrigger>
           <TabsTrigger value="movements">Movements ({movements.length})</TabsTrigger>
           <TabsTrigger value="verifications">Verifications ({verifications.length})</TabsTrigger>
+          <TabsTrigger value="locations">Functional Locations</TabsTrigger>
         </TabsList>
 
         <TabsContent value="assets" className="pt-4">
@@ -195,6 +202,9 @@ export function AssetsWorkspace() {
         <TabsContent value="verifications" className="pt-4">
           <VirtualizedTable data={verifications} columns={verCols} isLoading={verificationsQ.isLoading} error={verificationsQ.error} onRetry={() => void verificationsQ.refetch()} emptyTitle="No verifications" />
         </TabsContent>
+        <TabsContent value="locations" className="pt-4">
+          <FunctionalLocationsTab orgId={orgId} canWrite={canWrite} />
+        </TabsContent>
       </Tabs>
 
       <AppDialog open={createOpen} onOpenChange={setCreateOpen} title="Register Operational Asset" size="md">
@@ -227,6 +237,19 @@ export function AssetsWorkspace() {
               />
             </FormField>
           </div>
+          {(locationsQ.data?.items ?? []).length > 0 ? (
+            <FormField label="Functional Location (Optional)" htmlFor="opAstFloc">
+              <Select
+                id="opAstFloc"
+                value={functionalLocationId}
+                onValueChange={setFunctionalLocationId}
+                options={[
+                  { value: '', label: 'None' },
+                  ...(locationsQ.data?.items ?? []).map((l) => ({ value: l.id, label: `${l.code} — ${l.name}` })),
+                ]}
+              />
+            </FormField>
+          ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button type="submit" variant="primary" isLoading={createAsset.isPending}>Register</Button>

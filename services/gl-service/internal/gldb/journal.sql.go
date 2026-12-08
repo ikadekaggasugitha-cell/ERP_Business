@@ -123,23 +123,28 @@ func (q *Queries) CreateJournalEntry(ctx context.Context, arg CreateJournalEntry
 const createJournalLine = `-- name: CreateJournalLine :exec
 INSERT INTO gl.journal_line (
     organization_id, journal_entry_id, posting_date, line_no, account_id,
-    debit_amount, credit_amount, functional_amount, description, created_by
+    debit_amount, credit_amount, functional_amount,
+    cost_center_id, profit_center_id, business_partner_id,
+    description, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 )
 `
 
 type CreateJournalLineParams struct {
-	OrganizationID   uuid.UUID      `json:"organization_id"`
-	JournalEntryID   uuid.UUID      `json:"journal_entry_id"`
-	PostingDate      pgtype.Date    `json:"posting_date"`
-	LineNo           int32          `json:"line_no"`
-	AccountID        uuid.UUID      `json:"account_id"`
-	DebitAmount      pgtype.Numeric `json:"debit_amount"`
-	CreditAmount     pgtype.Numeric `json:"credit_amount"`
-	FunctionalAmount pgtype.Numeric `json:"functional_amount"`
-	Description      *string        `json:"description"`
-	CreatedBy        uuid.UUID      `json:"created_by"`
+	OrganizationID    uuid.UUID      `json:"organization_id"`
+	JournalEntryID    uuid.UUID      `json:"journal_entry_id"`
+	PostingDate       pgtype.Date    `json:"posting_date"`
+	LineNo            int32          `json:"line_no"`
+	AccountID         uuid.UUID      `json:"account_id"`
+	DebitAmount       pgtype.Numeric `json:"debit_amount"`
+	CreditAmount      pgtype.Numeric `json:"credit_amount"`
+	FunctionalAmount  pgtype.Numeric `json:"functional_amount"`
+	CostCenterID      *uuid.UUID     `json:"cost_center_id"`
+	ProfitCenterID    *uuid.UUID     `json:"profit_center_id"`
+	BusinessPartnerID *uuid.UUID     `json:"business_partner_id"`
+	Description       *string        `json:"description"`
+	CreatedBy         uuid.UUID      `json:"created_by"`
 }
 
 func (q *Queries) CreateJournalLine(ctx context.Context, arg CreateJournalLineParams) error {
@@ -152,6 +157,9 @@ func (q *Queries) CreateJournalLine(ctx context.Context, arg CreateJournalLinePa
 		arg.DebitAmount,
 		arg.CreditAmount,
 		arg.FunctionalAmount,
+		arg.CostCenterID,
+		arg.ProfitCenterID,
+		arg.BusinessPartnerID,
 		arg.Description,
 		arg.CreatedBy,
 	)
@@ -717,7 +725,8 @@ func (q *Queries) ListJournalEntriesByPeriod(ctx context.Context, arg ListJourna
 }
 
 const listJournalLines = `-- name: ListJournalLines :many
-SELECT id, line_no, account_id, debit_amount, credit_amount, functional_amount, description
+SELECT id, line_no, account_id, debit_amount, credit_amount, functional_amount,
+       cost_center_id, profit_center_id, business_partner_id, description
 FROM gl.journal_line
 WHERE journal_entry_id = $1 AND posting_date = $2 AND deleted_at IS NULL
 ORDER BY line_no
@@ -729,13 +738,16 @@ type ListJournalLinesParams struct {
 }
 
 type ListJournalLinesRow struct {
-	ID               uuid.UUID      `json:"id"`
-	LineNo           int32          `json:"line_no"`
-	AccountID        uuid.UUID      `json:"account_id"`
-	DebitAmount      pgtype.Numeric `json:"debit_amount"`
-	CreditAmount     pgtype.Numeric `json:"credit_amount"`
-	FunctionalAmount pgtype.Numeric `json:"functional_amount"`
-	Description      *string        `json:"description"`
+	ID                uuid.UUID      `json:"id"`
+	LineNo            int32          `json:"line_no"`
+	AccountID         uuid.UUID      `json:"account_id"`
+	DebitAmount       pgtype.Numeric `json:"debit_amount"`
+	CreditAmount      pgtype.Numeric `json:"credit_amount"`
+	FunctionalAmount  pgtype.Numeric `json:"functional_amount"`
+	CostCenterID      *uuid.UUID     `json:"cost_center_id"`
+	ProfitCenterID    *uuid.UUID     `json:"profit_center_id"`
+	BusinessPartnerID *uuid.UUID     `json:"business_partner_id"`
+	Description       *string        `json:"description"`
 }
 
 func (q *Queries) ListJournalLines(ctx context.Context, arg ListJournalLinesParams) ([]ListJournalLinesRow, error) {
@@ -754,6 +766,9 @@ func (q *Queries) ListJournalLines(ctx context.Context, arg ListJournalLinesPara
 			&i.DebitAmount,
 			&i.CreditAmount,
 			&i.FunctionalAmount,
+			&i.CostCenterID,
+			&i.ProfitCenterID,
+			&i.BusinessPartnerID,
 			&i.Description,
 		); err != nil {
 			return nil, err

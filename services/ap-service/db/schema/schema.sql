@@ -111,3 +111,43 @@ CREATE TABLE ap.document_number_registry (
     PRIMARY KEY (id),
     CONSTRAINT uq_document_number_registry UNIQUE (organization_id, document_type, fiscal_year, document_number)
 );
+
+CREATE TABLE ap.payment_run (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    run_no          varchar(50)   NOT NULL,
+    run_date        date          NOT NULL,
+    due_date_cutoff date          NOT NULL,
+    bank_account_id uuid,
+    currency_code   varchar(3)    NOT NULL DEFAULT 'IDR',
+    status          varchar(20)   NOT NULL DEFAULT 'Proposal',
+    total_amount    numeric(20,4) NOT NULL DEFAULT 0,
+    invoice_count   integer       NOT NULL DEFAULT 0,
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE ap.payment_run_item (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    payment_run_id  uuid          NOT NULL REFERENCES ap.payment_run (id) ON DELETE CASCADE,
+    ap_invoice_id   uuid          NOT NULL,
+    invoice_date    date          NOT NULL,
+    invoice_no      varchar(50)   NOT NULL,
+    vendor_id       uuid          NOT NULL,
+    due_date        date          NOT NULL,
+    pay_amount      numeric(20,4) NOT NULL DEFAULT 0,
+    selected        boolean       NOT NULL DEFAULT true,
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

@@ -53,6 +53,33 @@ func (q *Queries) CountBillsOfMaterial(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const countRoutingSteps = `-- name: CountRoutingSteps :one
+SELECT count(*)
+FROM mfg.routing_step
+WHERE deleted_at IS NULL
+  AND ($1::uuid IS NULL OR bom_id = $1)
+`
+
+func (q *Queries) CountRoutingSteps(ctx context.Context, bomID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countRoutingSteps, bomID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countWorkCenters = `-- name: CountWorkCenters :one
+SELECT count(*)
+FROM mfg.work_center
+WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountWorkCenters(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countWorkCenters)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countWorkOrders = `-- name: CountWorkOrders :one
 SELECT count(*)
 FROM mfg.work_order
@@ -140,6 +167,110 @@ func (q *Queries) CreateBomLine(ctx context.Context, arg CreateBomLineParams) er
 		arg.CreatedBy,
 	)
 	return err
+}
+
+const createRoutingStep = `-- name: CreateRoutingStep :one
+INSERT INTO mfg.routing_step (
+    organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version
+`
+
+type CreateRoutingStepParams struct {
+	OrganizationID    uuid.UUID      `json:"organization_id"`
+	BomID             uuid.UUID      `json:"bom_id"`
+	StepNo            int32          `json:"step_no"`
+	WorkCenterID      uuid.UUID      `json:"work_center_id"`
+	OperationName     string         `json:"operation_name"`
+	SetupMinutes      pgtype.Numeric `json:"setup_minutes"`
+	RunMinutesPerUnit pgtype.Numeric `json:"run_minutes_per_unit"`
+	CreatedBy         uuid.UUID      `json:"created_by"`
+}
+
+type CreateRoutingStepRow struct {
+	ID                uuid.UUID      `json:"id"`
+	BomID             uuid.UUID      `json:"bom_id"`
+	StepNo            int32          `json:"step_no"`
+	WorkCenterID      uuid.UUID      `json:"work_center_id"`
+	OperationName     string         `json:"operation_name"`
+	SetupMinutes      pgtype.Numeric `json:"setup_minutes"`
+	RunMinutesPerUnit pgtype.Numeric `json:"run_minutes_per_unit"`
+	RowVersion        int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateRoutingStep(ctx context.Context, arg CreateRoutingStepParams) (CreateRoutingStepRow, error) {
+	row := q.db.QueryRow(ctx, createRoutingStep,
+		arg.OrganizationID,
+		arg.BomID,
+		arg.StepNo,
+		arg.WorkCenterID,
+		arg.OperationName,
+		arg.SetupMinutes,
+		arg.RunMinutesPerUnit,
+		arg.CreatedBy,
+	)
+	var i CreateRoutingStepRow
+	err := row.Scan(
+		&i.ID,
+		&i.BomID,
+		&i.StepNo,
+		&i.WorkCenterID,
+		&i.OperationName,
+		&i.SetupMinutes,
+		&i.RunMinutesPerUnit,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createWorkCenter = `-- name: CreateWorkCenter :one
+INSERT INTO mfg.work_center (
+    organization_id, code, name, capacity_hours_per_day, hourly_rate, is_active, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, code, name, capacity_hours_per_day, hourly_rate, is_active, row_version
+`
+
+type CreateWorkCenterParams struct {
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	Code                string         `json:"code"`
+	Name                string         `json:"name"`
+	CapacityHoursPerDay pgtype.Numeric `json:"capacity_hours_per_day"`
+	HourlyRate          pgtype.Numeric `json:"hourly_rate"`
+	IsActive            bool           `json:"is_active"`
+	CreatedBy           uuid.UUID      `json:"created_by"`
+}
+
+type CreateWorkCenterRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	Code                string         `json:"code"`
+	Name                string         `json:"name"`
+	CapacityHoursPerDay pgtype.Numeric `json:"capacity_hours_per_day"`
+	HourlyRate          pgtype.Numeric `json:"hourly_rate"`
+	IsActive            bool           `json:"is_active"`
+	RowVersion          int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateWorkCenter(ctx context.Context, arg CreateWorkCenterParams) (CreateWorkCenterRow, error) {
+	row := q.db.QueryRow(ctx, createWorkCenter,
+		arg.OrganizationID,
+		arg.Code,
+		arg.Name,
+		arg.CapacityHoursPerDay,
+		arg.HourlyRate,
+		arg.IsActive,
+		arg.CreatedBy,
+	)
+	var i CreateWorkCenterRow
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.CapacityHoursPerDay,
+		&i.HourlyRate,
+		&i.IsActive,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const createWorkOrder = `-- name: CreateWorkOrder :one
@@ -426,6 +557,116 @@ func (q *Queries) ListBomLines(ctx context.Context, bomID uuid.UUID) ([]ListBomL
 	return items, nil
 }
 
+const listRoutingSteps = `-- name: ListRoutingSteps :many
+SELECT id, organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version
+FROM mfg.routing_step
+WHERE deleted_at IS NULL
+  AND ($3::uuid IS NULL OR bom_id = $3)
+ORDER BY bom_id, step_no
+LIMIT $1 OFFSET $2
+`
+
+type ListRoutingStepsParams struct {
+	Limit  int32      `json:"limit"`
+	Offset int32      `json:"offset"`
+	BomID  *uuid.UUID `json:"bom_id"`
+}
+
+type ListRoutingStepsRow struct {
+	ID                uuid.UUID      `json:"id"`
+	OrganizationID    uuid.UUID      `json:"organization_id"`
+	BomID             uuid.UUID      `json:"bom_id"`
+	StepNo            int32          `json:"step_no"`
+	WorkCenterID      uuid.UUID      `json:"work_center_id"`
+	OperationName     string         `json:"operation_name"`
+	SetupMinutes      pgtype.Numeric `json:"setup_minutes"`
+	RunMinutesPerUnit pgtype.Numeric `json:"run_minutes_per_unit"`
+	RowVersion        int32          `json:"row_version"`
+}
+
+func (q *Queries) ListRoutingSteps(ctx context.Context, arg ListRoutingStepsParams) ([]ListRoutingStepsRow, error) {
+	rows, err := q.db.Query(ctx, listRoutingSteps, arg.Limit, arg.Offset, arg.BomID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoutingStepsRow
+	for rows.Next() {
+		var i ListRoutingStepsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.BomID,
+			&i.StepNo,
+			&i.WorkCenterID,
+			&i.OperationName,
+			&i.SetupMinutes,
+			&i.RunMinutesPerUnit,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorkCenters = `-- name: ListWorkCenters :many
+SELECT id, organization_id, code, name, capacity_hours_per_day, hourly_rate, is_active, row_version
+FROM mfg.work_center
+WHERE deleted_at IS NULL
+ORDER BY code
+LIMIT $1 OFFSET $2
+`
+
+type ListWorkCentersParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListWorkCentersRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	Code                string         `json:"code"`
+	Name                string         `json:"name"`
+	CapacityHoursPerDay pgtype.Numeric `json:"capacity_hours_per_day"`
+	HourlyRate          pgtype.Numeric `json:"hourly_rate"`
+	IsActive            bool           `json:"is_active"`
+	RowVersion          int32          `json:"row_version"`
+}
+
+func (q *Queries) ListWorkCenters(ctx context.Context, arg ListWorkCentersParams) ([]ListWorkCentersRow, error) {
+	rows, err := q.db.Query(ctx, listWorkCenters, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWorkCentersRow
+	for rows.Next() {
+		var i ListWorkCentersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Code,
+			&i.Name,
+			&i.CapacityHoursPerDay,
+			&i.HourlyRate,
+			&i.IsActive,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWorkOrders = `-- name: ListWorkOrders :many
 SELECT id, organization_id, wo_no, product_item_id, bom_id, planned_qty, produced_qty, status, sales_order_ref, row_version
 FROM mfg.work_order
@@ -534,6 +775,44 @@ type SoftDeletePlannedWorkOrderParams struct {
 
 func (q *Queries) SoftDeletePlannedWorkOrder(ctx context.Context, arg SoftDeletePlannedWorkOrderParams) (int64, error) {
 	result, err := q.db.Exec(ctx, softDeletePlannedWorkOrder, arg.ID, arg.RowVersion, arg.UpdatedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteRoutingStep = `-- name: SoftDeleteRoutingStep :execrows
+UPDATE mfg.routing_step
+SET deleted_at = now(), updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type SoftDeleteRoutingStepParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) SoftDeleteRoutingStep(ctx context.Context, arg SoftDeleteRoutingStepParams) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteRoutingStep, arg.ID, arg.UpdatedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const softDeleteWorkCenter = `-- name: SoftDeleteWorkCenter :execrows
+UPDATE mfg.work_center
+SET deleted_at = now(), updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type SoftDeleteWorkCenterParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) SoftDeleteWorkCenter(ctx context.Context, arg SoftDeleteWorkCenterParams) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteWorkCenter, arg.ID, arg.UpdatedBy)
 	if err != nil {
 		return 0, err
 	}

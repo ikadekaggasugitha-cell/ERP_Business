@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/inventory-service/internal/inventorydb"
+	"github.com/sinergiinvestasiproperti/erp/services/inventory-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
@@ -25,6 +26,11 @@ type Store interface {
 	ReleaseReservation(ctx context.Context, scope []uuid.UUID, arg inventorydb.ReleaseReservationParams) (int32, int64, error)
 	GetByID(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (inventorydb.GetReservationRow, error)
 	ListWithCount(ctx context.Context, scope []uuid.UUID, arg inventorydb.ListReservationsParams) ([]inventorydb.ListReservationsRow, int64, error)
+	CreatePhysicalCountSnapshot(ctx context.Context, scope []uuid.UUID, arg inventorydb.CreatePhysicalCountParams, explicitItemIDs []uuid.UUID) (repository.PhysicalCountDetail, error)
+	ListPhysicalCountsWithCount(ctx context.Context, scope []uuid.UUID, arg inventorydb.ListPhysicalCountsParams) ([]inventorydb.ListPhysicalCountsRow, int64, error)
+	GetPhysicalCountDetail(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.PhysicalCountDetail, error)
+	UpdatePhysicalCountLines(ctx context.Context, scope []uuid.UUID, countID, actor uuid.UUID, updates []repository.PhysicalCountLineUpdate) (repository.PhysicalCountDetail, error)
+	PostPhysicalCount(ctx context.Context, scope []uuid.UUID, countID, actor, corrID uuid.UUID) (repository.PhysicalCountDetail, error)
 }
 
 // Server serves HTTP endpoints for inventory-service.
@@ -50,4 +56,10 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /reservations/{id}", s.getReservation)
 	mux.HandleFunc("POST /reservations/{id}/issue", s.issueReservation)
 	mux.HandleFunc("POST /reservations/{id}/release", s.releaseReservation)
+
+	mux.HandleFunc("GET /physical-counts", s.listPhysicalCounts)
+	mux.HandleFunc("POST /physical-counts", s.createPhysicalCount)
+	mux.HandleFunc("GET /physical-counts/{id}", s.getPhysicalCount)
+	mux.HandleFunc("PUT /physical-counts/{id}/lines", s.updatePhysicalCountLines)
+	mux.HandleFunc("POST /physical-counts/{id}/post", s.postPhysicalCount)
 }

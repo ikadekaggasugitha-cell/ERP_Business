@@ -115,3 +115,86 @@ export async function listManufacturingItemLookups(): Promise<ManufacturingItemL
     return [];
   }
 }
+
+export interface WorkCenterRecord {
+  id: string;
+  code: string;
+  name: string;
+  capacityHoursPerDay: string;
+  hourlyRate: string;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+export interface RoutingStepRecord {
+  id: string;
+  bomId: string;
+  stepNo: number;
+  workCenterId: string;
+  operationName: string;
+  setupMinutes: string;
+  runMinutesPerUnit: string;
+  rowVersion: number;
+}
+
+export async function listWorkCenters(page = 1, size = 100): Promise<{
+  items: WorkCenterRecord[];
+  page: PageMeta;
+}> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  const raw = await apiClient<ListEnvelope<WorkCenterRecord> | WorkCenterRecord[]>(
+    '/work-centers',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createWorkCenter(payload: {
+  code: string;
+  name: string;
+  capacityHoursPerDay: string;
+  hourlyRate: string;
+}): Promise<WorkCenterRecord> {
+  return apiClient<WorkCenterRecord>('/work-centers', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteWorkCenter(id: string): Promise<void> {
+  await apiClient<unknown>(`/work-centers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function listRoutings(bomId?: string): Promise<{
+  items: RoutingStepRecord[];
+  page: PageMeta;
+}> {
+  const query = new URLSearchParams({ page: '1', size: '100' });
+  if (bomId && bomId !== 'ALL') {
+    query.set('bomId', bomId);
+  }
+  const raw = await apiClient<ListEnvelope<RoutingStepRecord> | RoutingStepRecord[]>('/routings', {
+    query,
+  });
+  return unwrapListResponse(raw);
+}
+
+export async function createRoutingStep(payload: {
+  bomId: string;
+  stepNo: number;
+  workCenterId: string;
+  operationName: string;
+  setupMinutes: string;
+  runMinutesPerUnit: string;
+}): Promise<RoutingStepRecord> {
+  return apiClient<RoutingStepRecord>('/routings', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteRoutingStep(id: string): Promise<void> {
+  await apiClient<unknown>(`/routings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}

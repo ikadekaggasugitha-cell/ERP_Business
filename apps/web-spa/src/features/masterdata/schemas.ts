@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import { isNonNegativeDecimal } from '@/lib/decimal';
+
+const optionalNonNegDecimal = z
+  .string()
+  .trim()
+  .optional()
+  .default('0')
+  .refine((v) => v === '' || isNonNegativeDecimal(v), 'Must be a non-negative decimal');
 
 export const partyFormSchema = z
   .object({
@@ -7,6 +15,16 @@ export const partyFormSchema = z
     partyType: z.enum(['customer', 'vendor', 'both']),
     taxId: z.string().trim().max(64, 'Max 64 characters').optional().default(''),
     isShared: z.boolean().default(false),
+    creditLimit: optionalNonNegDecimal,
+    paymentTermsDays: z.coerce.number().int().min(0, 'Min 0 days').max(3650).default(30),
+    currencyCode: z
+      .string()
+      .trim()
+      .min(3)
+      .max(3)
+      .default('IDR')
+      .transform((v) => v.toUpperCase()),
+    isCreditBlocked: z.boolean().default(false),
     includePrimaryAddress: z.boolean().default(false),
     addressType: z.enum(['billing', 'shipping', 'headquarters']).default('billing'),
     line1: z.string().trim().max(255).optional().default(''),
@@ -36,6 +54,16 @@ export const itemFormSchema = z.object({
     .min(1, 'Base UOM is required')
     .max(16, 'Max 16 characters')
     .transform((v) => v.toUpperCase()),
+  defaultVendorId: z.string().trim().optional().default(''),
+  leadTimeDays: z.coerce.number().int().min(0).max(3650).default(0),
+  reorderPoint: optionalNonNegDecimal,
+  safetyStock: optionalNonNegDecimal,
+  valuationMethod: z.enum(['MOVING_AVG', 'STANDARD', 'FIFO']).default('MOVING_AVG'),
+  standardCost: optionalNonNegDecimal,
+  inventoryAccountId: z.string().trim().optional().default(''),
+  cogsAccountId: z.string().trim().optional().default(''),
+  defaultSalesPrice: optionalNonNegDecimal,
+  salesAccountId: z.string().trim().optional().default(''),
 });
 
 export type ItemFormValues = z.infer<typeof itemFormSchema>;

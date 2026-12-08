@@ -31,6 +31,11 @@ type Store interface {
 	ApproveLeaveRequest(ctx context.Context, scope []uuid.UUID, id, approver uuid.UUID, isSystemAdmin bool) (repository.LeaveRequestDTO, error)
 	CreateAttendanceLog(ctx context.Context, scope []uuid.UUID, in hrdb.CreateAttendanceLogParams) (repository.AttendanceLogDTO, error)
 	ListAttendanceLogs(ctx context.Context, scope []uuid.UUID, empID *uuid.UUID, logDate pgtype.Date) ([]repository.AttendanceLogDTO, error)
+	CreateExpenseClaim(ctx context.Context, scope []uuid.UUID, in hrdb.CreateExpenseClaimParams) (repository.ExpenseClaimDTO, error)
+	ListExpenseClaims(ctx context.Context, scope []uuid.UUID, arg hrdb.ListExpenseClaimsParams) ([]repository.ExpenseClaimDTO, int64, error)
+	ApproveExpenseClaim(ctx context.Context, scope []uuid.UUID, id, approver uuid.UUID) (repository.ExpenseClaimDTO, error)
+	RejectExpenseClaim(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID) (repository.ExpenseClaimDTO, error)
+	ReimburseExpenseClaim(ctx context.Context, scope []uuid.UUID, id, actor, corrID uuid.UUID) (repository.ExpenseClaimDTO, error)
 }
 
 type Handler struct {
@@ -70,6 +75,12 @@ func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessChe
 	mux.HandleFunc("POST /leave-requests/{id}/approve", h.handleApproveLeaveRequest)
 	mux.HandleFunc("GET /attendance-logs", h.handleListAttendanceLogs)
 	mux.HandleFunc("POST /attendance-logs", h.handleCreateAttendanceLog)
+
+	mux.HandleFunc("GET /expense-claims", h.handleListExpenseClaims)
+	mux.HandleFunc("POST /expense-claims", h.handleCreateExpenseClaim)
+	mux.HandleFunc("POST /expense-claims/{id}/approve", h.handleApproveExpenseClaim)
+	mux.HandleFunc("POST /expense-claims/{id}/reject", h.handleRejectExpenseClaim)
+	mux.HandleFunc("POST /expense-claims/{id}/reimburse", h.handleReimburseExpenseClaim)
 
 	return metrics.Wrap(httpx.Middleware(mux))
 }

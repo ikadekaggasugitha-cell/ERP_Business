@@ -20,7 +20,7 @@ type fakePartyStore struct {
 	partType string
 }
 
-func (f *fakePartyStore) ConsumeAndCacheParty(_ context.Context, orgID, _, partyID uuid.UUID, _, code, name, partyType string) error {
+func (f *fakePartyStore) ConsumeAndCacheParty(_ context.Context, orgID, _, partyID uuid.UUID, _, code, name, partyType, _ string, _ bool) error {
 	f.called = true
 	f.orgID, f.partyID, f.code, f.name, f.partType = orgID, partyID, code, name, partyType
 	return nil

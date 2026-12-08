@@ -62,6 +62,9 @@ func (r *SalesOrderRepository) ConsumeAndCreateDraftSO(ctx context.Context, orgI
 				ItemID:         l.ItemID,
 				OrderQty:       l.OrderQty,
 				UnitPrice:      l.UnitPrice,
+				DiscountAmount: defaultZeroNumeric(l.DiscountAmount),
+				TaxAmount:      defaultZeroNumeric(l.TaxAmount),
+				NetAmount:      computeDefaultNetAmount(l),
 				CreatedBy:      in.CreatedBy,
 			}); err != nil {
 				return err
@@ -71,7 +74,7 @@ func (r *SalesOrderRepository) ConsumeAndCreateDraftSO(ctx context.Context, orgI
 	})
 }
 
-func (r *SalesOrderRepository) ConsumeAndCacheParty(ctx context.Context, orgID, eventID, partyID uuid.UUID, eventType, code, name, partyType string) error {
+func (r *SalesOrderRepository) ConsumeAndCacheParty(ctx context.Context, orgID, eventID, partyID uuid.UUID, eventType, code, name, partyType, creditLimit string, isCreditBlocked bool) error {
 	return r.db.WithOrgScope(ctx, []uuid.UUID{orgID}, func(tx pgx.Tx) error {
 		qt := r.q.WithTx(tx)
 		n, err := qt.MarkEventProcessed(ctx, salesdb.MarkEventProcessedParams{
@@ -85,11 +88,13 @@ func (r *SalesOrderRepository) ConsumeAndCacheParty(ctx context.Context, orgID, 
 			return nil
 		}
 		return qt.UpsertMasterdataCache(ctx, salesdb.UpsertMasterdataCacheParams{
-			OrganizationID: orgID,
-			PartyID:        partyID,
-			Code:           code,
-			Name:           name,
-			PartyType:      partyType,
+			OrganizationID:  orgID,
+			PartyID:         partyID,
+			Code:            code,
+			Name:            name,
+			PartyType:       partyType,
+			CreditLimit:     ParseCreditLimitNum(creditLimit),
+			IsCreditBlocked: isCreditBlocked,
 		})
 	})
 }

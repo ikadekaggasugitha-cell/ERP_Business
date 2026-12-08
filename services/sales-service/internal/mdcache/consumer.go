@@ -11,14 +11,14 @@ import (
 
 // PartyCacheStore persists masterdata party replication events into local cache.
 type PartyCacheStore interface {
-	ConsumeAndCacheParty(ctx context.Context, orgID, eventID, partyID uuid.UUID, eventType, code, name, partyType string) error
+	ConsumeAndCacheParty(ctx context.Context, orgID, eventID, partyID uuid.UUID, eventType, code, name, partyType, creditLimit string, isCreditBlocked bool) error
 }
 
 type Consumer struct{ *sharedmd.PartyConsumer }
 
 func New(store PartyCacheStore) *Consumer {
 	return &Consumer{sharedmd.NewPartyConsumer(nil, "sales-service-mdcache", func(ctx context.Context, ev sharedmd.PartyEvent) error {
-		return store.ConsumeAndCacheParty(ctx, ev.OrganizationID, ev.EventID, ev.PartyID, ev.EventType, ev.Code, ev.Name, ev.PartyType)
+		return store.ConsumeAndCacheParty(ctx, ev.OrganizationID, ev.EventID, ev.PartyID, ev.EventType, ev.Code, ev.Name, ev.PartyType, ev.CreditLimit, ev.IsCreditBlocked)
 	})}
 }
 

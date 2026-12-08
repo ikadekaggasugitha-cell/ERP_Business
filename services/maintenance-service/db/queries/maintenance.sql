@@ -143,3 +143,35 @@ FOR UPDATE SKIP LOCKED;
 
 -- name: MarkOutboxPublished :exec
 UPDATE mnt.outbox SET published_at = now() WHERE id = $1 AND created_at = $2;
+
+-- name: CreateNotification :one
+INSERT INTO mnt.notification (
+    organization_id, notif_no, asset_ref, functional_location_ref, priority, symptom, reported_by, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, 'Reported', $8)
+RETURNING id, notif_no, priority, status, row_version;
+
+-- name: GetNotification :one
+SELECT id, organization_id, notif_no, asset_ref, functional_location_ref, priority, symptom, reported_by, status, work_order_id, created_at, row_version
+FROM mnt.notification
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListNotifications :many
+SELECT id, organization_id, notif_no, asset_ref, functional_location_ref, priority, symptom, reported_by, status, work_order_id, created_at, row_version
+FROM mnt.notification
+WHERE deleted_at IS NULL
+  AND (sqlc.narg('status')::varchar IS NULL OR status = sqlc.narg('status'))
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountNotifications :one
+SELECT count(*) FROM mnt.notification
+WHERE deleted_at IS NULL
+  AND (sqlc.narg('status')::varchar IS NULL OR status = sqlc.narg('status'));
+
+-- name: MarkNotificationConverted :one
+UPDATE mnt.notification
+SET status = 'Converted',
+    work_order_id = $3,
+    updated_by = $4
+WHERE id = $1 AND row_version = $2 AND status = 'Reported' AND deleted_at IS NULL
+RETURNING status, work_order_id, row_version;

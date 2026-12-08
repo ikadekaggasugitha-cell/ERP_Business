@@ -7,6 +7,7 @@ import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/ui/FormField';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Select } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
 import { applyApiErrorsToForm } from '@/lib/api';
@@ -35,15 +36,19 @@ export function PartyFormDialog({
     defaultValues: {
       code: '',
       name: '',
-        partyType: 'vendor',
+      partyType: 'vendor',
       taxId: '',
       isShared: false,
+      creditLimit: '0',
+      paymentTermsDays: 30,
+      currencyCode: 'IDR',
+      isCreditBlocked: false,
       includePrimaryAddress: false,
-        addressType: 'billing',
+      addressType: 'billing',
       line1: '',
       city: '',
       postalCode: '',
-        countryCode: 'ID',
+      countryCode: 'ID',
     },
   });
 
@@ -56,26 +61,34 @@ export function PartyFormDialog({
         partyType: editingParty.partyType,
         taxId: editingParty.taxId ?? '',
         isShared: editingParty.isShared,
+        creditLimit: editingParty.creditLimit ?? '0',
+        paymentTermsDays: editingParty.paymentTermsDays ?? 30,
+        currencyCode: editingParty.currencyCode ?? 'IDR',
+        isCreditBlocked: Boolean(editingParty.isCreditBlocked),
         includePrimaryAddress: false,
-      addressType: 'billing',
+        addressType: 'billing',
         line1: '',
         city: '',
         postalCode: '',
-      countryCode: 'ID',
+        countryCode: 'ID',
       });
     } else {
       partyForm.reset({
         code: '',
         name: '',
-      partyType: 'vendor',
+        partyType: 'vendor',
         taxId: '',
         isShared: false,
+        creditLimit: '0',
+        paymentTermsDays: 30,
+        currencyCode: 'IDR',
+        isCreditBlocked: false,
         includePrimaryAddress: false,
-      addressType: 'billing',
+        addressType: 'billing',
         line1: '',
         city: '',
         postalCode: '',
-      countryCode: 'ID',
+        countryCode: 'ID',
       });
     }
   }, [open, editingParty, partyForm]);
@@ -89,6 +102,10 @@ export function PartyFormDialog({
           partyType: values.partyType,
           taxId: cleanOptional(values.taxId),
           isShared: values.isShared,
+          creditLimit: values.creditLimit || '0',
+          paymentTermsDays: values.paymentTermsDays,
+          currencyCode: values.currencyCode || 'IDR',
+          isCreditBlocked: values.isCreditBlocked,
         });
       }
       return createParty({
@@ -97,6 +114,10 @@ export function PartyFormDialog({
         partyType: values.partyType,
         taxId: cleanOptional(values.taxId),
         isShared: values.isShared,
+        creditLimit: values.creditLimit || '0',
+        paymentTermsDays: values.paymentTermsDays,
+        currencyCode: values.currencyCode || 'IDR',
+        isCreditBlocked: values.isCreditBlocked,
         addresses: values.includePrimaryAddress
           ? [
               {
@@ -240,6 +261,82 @@ export function PartyFormDialog({
               />
             </div>
           </FormField>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface-alt/60 p-3.5 sm:grid-cols-2">
+          <FormField
+            label="Credit Limit"
+            htmlFor="party-creditLimit"
+            error={partyForm.formState.errors.creditLimit?.message}
+          >
+            <Controller
+              control={partyForm.control}
+              name="creditLimit"
+              render={({ field }) => (
+                <MoneyInput
+                  id="party-creditLimit"
+                  currency={partyForm.watch('currencyCode') || 'IDR'}
+                  precision={2}
+                  value={field.value ?? '0'}
+                  onValueChange={field.onChange}
+                  error={Boolean(partyForm.formState.errors.creditLimit)}
+                />
+              )}
+            />
+          </FormField>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField
+              label="Terms (Days)"
+              htmlFor="party-terms"
+              error={partyForm.formState.errors.paymentTermsDays?.message}
+            >
+              <Input
+                id="party-terms"
+                type="number"
+                min={0}
+                {...partyForm.register('paymentTermsDays')}
+              />
+            </FormField>
+
+            <FormField
+              label="Currency"
+              htmlFor="party-currency"
+              error={partyForm.formState.errors.currencyCode?.message}
+            >
+              <Controller
+                control={partyForm.control}
+                name="currencyCode"
+                render={({ field }) => (
+                  <Select
+                    id="party-currency"
+                    value={field.value || 'IDR'}
+                    onValueChange={field.onChange}
+                    options={[
+                      { value: 'IDR', label: 'IDR' },
+                      { value: 'USD', label: 'USD' },
+                      { value: 'SGD', label: 'SGD' },
+                      { value: 'EUR', label: 'EUR' },
+                    ]}
+                  />
+                )}
+              />
+            </FormField>
+          </div>
+
+          <div className="sm:col-span-2">
+            <Controller
+              control={partyForm.control}
+              name="isCreditBlocked"
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  label="Credit Hold (block new sales order confirmations)"
+                />
+              )}
+            />
+          </div>
         </div>
 
         {!editingParty ? (

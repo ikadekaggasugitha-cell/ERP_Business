@@ -92,3 +92,67 @@ export function useTransitionWorkOrderMutation() {
     },
   });
 }
+
+export interface MaintenanceNotificationDto {
+  id: string;
+  notifNo: string;
+  assetRef: string;
+  functionalLocationRef?: string | null;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
+  symptom: string;
+  status: 'Reported' | 'Converted' | 'Closed';
+  workOrderId?: string | null;
+  woNo?: string;
+  createdAt?: string | null;
+  rowVersion: number;
+}
+
+export function useMaintenanceNotificationsQuery(orgId?: string) {
+  return useQuery<{ items: MaintenanceNotificationDto[]; page: PageMeta }>({
+    queryKey: ['maintenance-notifications', orgId],
+    queryFn: async () => {
+      const raw = await apiClient<
+        ListEnvelope<MaintenanceNotificationDto> | MaintenanceNotificationDto[]
+      >('/maintenance-notifications');
+      return unwrapListResponse<MaintenanceNotificationDto>(raw);
+    },
+    enabled: Boolean(orgId),
+    retry: false,
+  });
+}
+
+export function useCreateNotificationMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      notifNo: string;
+      assetRef: string;
+      priority: string;
+      symptom: string;
+    }) =>
+      apiClient<MaintenanceNotificationDto>('/maintenance-notifications', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['maintenance-notifications'] }),
+  });
+}
+
+export function useConvertNotificationMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, woNo }: { id: string; woNo?: string }) =>
+      apiClient<{ id: string; status: string; workOrderId: string; woNo: string }>(
+        `/maintenance-notifications/${id}/convert-wo`,
+        {
+          method: 'POST',
+          body: JSON.stringify(woNo ? { woNo } : {}),
+        }
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['maintenance-notifications'] });
+      void qc.invalidateQueries({ queryKey: ['maintenance-work-orders'] });
+    },
+  });
+}

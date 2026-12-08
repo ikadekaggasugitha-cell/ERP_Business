@@ -24,6 +24,7 @@ import { BomsTab } from './BomsTab';
 import { formatCodeName, indexById } from '../../lib/feature-utils';
 import type { WorkOrderRecord } from './types';
 import { WorkOrderFormDialog } from './WorkOrderDialogs';
+import { WorkCentersRoutingTab } from './WorkCentersRoutingTab';
 import { WorkOrdersTab } from './WorkOrdersTab';
 
 function ManufacturingContent() {
@@ -33,7 +34,7 @@ function ManufacturingContent() {
   const activeOrgId = activeOrg?.id ?? 'default-org';
   const canWrite = hasUserPermission(user, 'manufacturing:write');
 
-  const [activeTab, setActiveTab] = useState<'work-orders' | 'boms'>('work-orders');
+  const [activeTab, setActiveTab] = useState<'work-orders' | 'boms' | 'work-centers'>('work-orders');
   const [woPage, setWoPage] = useState(1);
   const [woStatusFilter, setWoStatusFilter] = useState('ALL');
   const [bomPage, setBomPage] = useState(1);
@@ -196,13 +197,16 @@ function ManufacturingContent() {
         />
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'work-orders' | 'boms')}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'work-orders' | 'boms' | 'work-centers')}>
         <TabsList>
           <TabsTrigger value="work-orders">
             Work Orders ({workOrdersQuery.data?.page.totalElements ?? rawWorkOrders.length})
           </TabsTrigger>
           <TabsTrigger value="boms">
             Bill of Materials ({bomsQuery.data?.page.totalElements ?? rawBoms.length})
+          </TabsTrigger>
+          <TabsTrigger value="work-centers">
+            Work Centers & Routing
           </TabsTrigger>
         </TabsList>
 
@@ -239,6 +243,16 @@ function ManufacturingContent() {
             onRetry={() => void bomsQuery.refetch()}
             locale={locale}
             formatItem={formatItem}
+          />
+        </TabsContent>
+
+        <TabsContent value="work-centers">
+          <WorkCentersRoutingTab
+            activeOrgId={activeOrgId}
+            canWrite={canWrite}
+            currencyCode={activeOrg?.functionalCurrency ?? 'IDR'}
+            locale={locale}
+            boms={rawBoms}
           />
         </TabsContent>
       </Tabs>

@@ -42,20 +42,36 @@ func (q *Queries) CountParties(ctx context.Context, partyType *string) (int64, e
 
 const createItem = `-- name: CreateItem :one
 INSERT INTO md.item (
-    organization_id, code, name, item_type, base_uom, created_by
+    organization_id, code, name, item_type, base_uom,
+    default_vendor_id, lead_time_days, reorder_point, safety_stock,
+    valuation_method, standard_cost, inventory_account_id, cogs_account_id,
+    default_sales_price, sales_account_id, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6
+    $1, $2, $3, $4, $5,
+    $6, $7, $8, $9,
+    $10, $11, $12, $13,
+    $14, $15, $16
 )
 RETURNING id, row_version
 `
 
 type CreateItemParams struct {
-	OrganizationID uuid.UUID `json:"organization_id"`
-	Code           string    `json:"code"`
-	Name           string    `json:"name"`
-	ItemType       string    `json:"item_type"`
-	BaseUom        string    `json:"base_uom"`
-	CreatedBy      uuid.UUID `json:"created_by"`
+	OrganizationID     uuid.UUID      `json:"organization_id"`
+	Code               string         `json:"code"`
+	Name               string         `json:"name"`
+	ItemType           string         `json:"item_type"`
+	BaseUom            string         `json:"base_uom"`
+	DefaultVendorID    *uuid.UUID     `json:"default_vendor_id"`
+	LeadTimeDays       int32          `json:"lead_time_days"`
+	ReorderPoint       pgtype.Numeric `json:"reorder_point"`
+	SafetyStock        pgtype.Numeric `json:"safety_stock"`
+	ValuationMethod    string         `json:"valuation_method"`
+	StandardCost       pgtype.Numeric `json:"standard_cost"`
+	InventoryAccountID *uuid.UUID     `json:"inventory_account_id"`
+	CogsAccountID      *uuid.UUID     `json:"cogs_account_id"`
+	DefaultSalesPrice  pgtype.Numeric `json:"default_sales_price"`
+	SalesAccountID     *uuid.UUID     `json:"sales_account_id"`
+	CreatedBy          uuid.UUID      `json:"created_by"`
 }
 
 type CreateItemRow struct {
@@ -70,6 +86,16 @@ func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) (CreateI
 		arg.Name,
 		arg.ItemType,
 		arg.BaseUom,
+		arg.DefaultVendorID,
+		arg.LeadTimeDays,
+		arg.ReorderPoint,
+		arg.SafetyStock,
+		arg.ValuationMethod,
+		arg.StandardCost,
+		arg.InventoryAccountID,
+		arg.CogsAccountID,
+		arg.DefaultSalesPrice,
+		arg.SalesAccountID,
 		arg.CreatedBy,
 	)
 	var i CreateItemRow
@@ -108,21 +134,26 @@ func (q *Queries) CreateItemUOM(ctx context.Context, arg CreateItemUOMParams) er
 
 const createParty = `-- name: CreateParty :one
 INSERT INTO md.party (
-    organization_id, code, name, party_type, tax_id, is_shared, created_by
+    organization_id, code, name, party_type, tax_id, is_shared,
+    credit_limit, payment_terms_days, currency_code, is_credit_blocked, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
 RETURNING id, row_version
 `
 
 type CreatePartyParams struct {
-	OrganizationID uuid.UUID `json:"organization_id"`
-	Code           string    `json:"code"`
-	Name           string    `json:"name"`
-	PartyType      string    `json:"party_type"`
-	TaxID          *string   `json:"tax_id"`
-	IsShared       bool      `json:"is_shared"`
-	CreatedBy      uuid.UUID `json:"created_by"`
+	OrganizationID   uuid.UUID      `json:"organization_id"`
+	Code             string         `json:"code"`
+	Name             string         `json:"name"`
+	PartyType        string         `json:"party_type"`
+	TaxID            *string        `json:"tax_id"`
+	IsShared         bool           `json:"is_shared"`
+	CreditLimit      pgtype.Numeric `json:"credit_limit"`
+	PaymentTermsDays int32          `json:"payment_terms_days"`
+	CurrencyCode     string         `json:"currency_code"`
+	IsCreditBlocked  bool           `json:"is_credit_blocked"`
+	CreatedBy        uuid.UUID      `json:"created_by"`
 }
 
 type CreatePartyRow struct {
@@ -138,6 +169,10 @@ func (q *Queries) CreateParty(ctx context.Context, arg CreatePartyParams) (Creat
 		arg.PartyType,
 		arg.TaxID,
 		arg.IsShared,
+		arg.CreditLimit,
+		arg.PaymentTermsDays,
+		arg.CurrencyCode,
+		arg.IsCreditBlocked,
 		arg.CreatedBy,
 	)
 	var i CreatePartyRow
@@ -286,6 +321,9 @@ func (q *Queries) DrainOutbox(ctx context.Context, limit int32) ([]DrainOutboxRo
 
 const getItem = `-- name: GetItem :one
 SELECT id, organization_id, code, name, item_type, base_uom,
+       default_vendor_id, lead_time_days, reorder_point, safety_stock,
+       valuation_method, standard_cost, inventory_account_id, cogs_account_id,
+       default_sales_price, sales_account_id,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM md.item
 WHERE id = $1 AND deleted_at IS NULL
@@ -301,6 +339,16 @@ func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (MdItem, error) {
 		&i.Name,
 		&i.ItemType,
 		&i.BaseUom,
+		&i.DefaultVendorID,
+		&i.LeadTimeDays,
+		&i.ReorderPoint,
+		&i.SafetyStock,
+		&i.ValuationMethod,
+		&i.StandardCost,
+		&i.InventoryAccountID,
+		&i.CogsAccountID,
+		&i.DefaultSalesPrice,
+		&i.SalesAccountID,
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.UpdatedAt,
@@ -313,6 +361,7 @@ func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (MdItem, error) {
 
 const getParty = `-- name: GetParty :one
 SELECT id, organization_id, code, name, party_type, tax_id, is_shared,
+       credit_limit, payment_terms_days, currency_code, is_credit_blocked,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM md.party
 WHERE id = $1 AND deleted_at IS NULL
@@ -329,6 +378,10 @@ func (q *Queries) GetParty(ctx context.Context, id uuid.UUID) (MdParty, error) {
 		&i.PartyType,
 		&i.TaxID,
 		&i.IsShared,
+		&i.CreditLimit,
+		&i.PaymentTermsDays,
+		&i.CurrencyCode,
+		&i.IsCreditBlocked,
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.UpdatedAt,
@@ -409,7 +462,10 @@ func (q *Queries) ListItemUOMs(ctx context.Context, itemID uuid.UUID) ([]ListIte
 }
 
 const listItems = `-- name: ListItems :many
-SELECT id, organization_id, code, name, item_type, base_uom, row_version
+SELECT id, organization_id, code, name, item_type, base_uom,
+       default_vendor_id, lead_time_days, reorder_point, safety_stock,
+       valuation_method, standard_cost, inventory_account_id, cogs_account_id,
+       default_sales_price, sales_account_id, row_version
 FROM md.item
 WHERE deleted_at IS NULL
   AND ($3::text IS NULL OR item_type = $3::text)
@@ -424,13 +480,23 @@ type ListItemsParams struct {
 }
 
 type ListItemsRow struct {
-	ID             uuid.UUID `json:"id"`
-	OrganizationID uuid.UUID `json:"organization_id"`
-	Code           string    `json:"code"`
-	Name           string    `json:"name"`
-	ItemType       string    `json:"item_type"`
-	BaseUom        string    `json:"base_uom"`
-	RowVersion     int32     `json:"row_version"`
+	ID                 uuid.UUID      `json:"id"`
+	OrganizationID     uuid.UUID      `json:"organization_id"`
+	Code               string         `json:"code"`
+	Name               string         `json:"name"`
+	ItemType           string         `json:"item_type"`
+	BaseUom            string         `json:"base_uom"`
+	DefaultVendorID    *uuid.UUID     `json:"default_vendor_id"`
+	LeadTimeDays       int32          `json:"lead_time_days"`
+	ReorderPoint       pgtype.Numeric `json:"reorder_point"`
+	SafetyStock        pgtype.Numeric `json:"safety_stock"`
+	ValuationMethod    string         `json:"valuation_method"`
+	StandardCost       pgtype.Numeric `json:"standard_cost"`
+	InventoryAccountID *uuid.UUID     `json:"inventory_account_id"`
+	CogsAccountID      *uuid.UUID     `json:"cogs_account_id"`
+	DefaultSalesPrice  pgtype.Numeric `json:"default_sales_price"`
+	SalesAccountID     *uuid.UUID     `json:"sales_account_id"`
+	RowVersion         int32          `json:"row_version"`
 }
 
 func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]ListItemsRow, error) {
@@ -449,6 +515,16 @@ func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]ListIte
 			&i.Name,
 			&i.ItemType,
 			&i.BaseUom,
+			&i.DefaultVendorID,
+			&i.LeadTimeDays,
+			&i.ReorderPoint,
+			&i.SafetyStock,
+			&i.ValuationMethod,
+			&i.StandardCost,
+			&i.InventoryAccountID,
+			&i.CogsAccountID,
+			&i.DefaultSalesPrice,
+			&i.SalesAccountID,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -462,7 +538,8 @@ func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]ListIte
 }
 
 const listParties = `-- name: ListParties :many
-SELECT id, organization_id, code, name, party_type, tax_id, is_shared, row_version
+SELECT id, organization_id, code, name, party_type, tax_id, is_shared,
+       credit_limit, payment_terms_days, currency_code, is_credit_blocked, row_version
 FROM md.party
 WHERE deleted_at IS NULL
   AND ($3::text IS NULL OR party_type = $3::text)
@@ -477,14 +554,18 @@ type ListPartiesParams struct {
 }
 
 type ListPartiesRow struct {
-	ID             uuid.UUID `json:"id"`
-	OrganizationID uuid.UUID `json:"organization_id"`
-	Code           string    `json:"code"`
-	Name           string    `json:"name"`
-	PartyType      string    `json:"party_type"`
-	TaxID          *string   `json:"tax_id"`
-	IsShared       bool      `json:"is_shared"`
-	RowVersion     int32     `json:"row_version"`
+	ID               uuid.UUID      `json:"id"`
+	OrganizationID   uuid.UUID      `json:"organization_id"`
+	Code             string         `json:"code"`
+	Name             string         `json:"name"`
+	PartyType        string         `json:"party_type"`
+	TaxID            *string        `json:"tax_id"`
+	IsShared         bool           `json:"is_shared"`
+	CreditLimit      pgtype.Numeric `json:"credit_limit"`
+	PaymentTermsDays int32          `json:"payment_terms_days"`
+	CurrencyCode     string         `json:"currency_code"`
+	IsCreditBlocked  bool           `json:"is_credit_blocked"`
+	RowVersion       int32          `json:"row_version"`
 }
 
 func (q *Queries) ListParties(ctx context.Context, arg ListPartiesParams) ([]ListPartiesRow, error) {
@@ -504,6 +585,10 @@ func (q *Queries) ListParties(ctx context.Context, arg ListPartiesParams) ([]Lis
 			&i.PartyType,
 			&i.TaxID,
 			&i.IsShared,
+			&i.CreditLimit,
+			&i.PaymentTermsDays,
+			&i.CurrencyCode,
+			&i.IsCreditBlocked,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -586,19 +671,32 @@ func (q *Queries) MarkOutboxPublished(ctx context.Context, arg MarkOutboxPublish
 
 const updateItem = `-- name: UpdateItem :one
 UPDATE md.item
-SET name = $3, item_type = $4, base_uom = $5, updated_by = $6
+SET name = $3, item_type = $4, base_uom = $5,
+    default_vendor_id = $6, lead_time_days = $7, reorder_point = $8, safety_stock = $9,
+    valuation_method = $10, standard_cost = $11, inventory_account_id = $12, cogs_account_id = $13,
+    default_sales_price = $14, sales_account_id = $15, updated_by = $16
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
 RETURNING row_version
 `
 
 type UpdateItemParams struct {
-	ID         uuid.UUID  `json:"id"`
-	RowVersion int32      `json:"row_version"`
-	Name       string     `json:"name"`
-	ItemType   string     `json:"item_type"`
-	BaseUom    string     `json:"base_uom"`
-	UpdatedBy  *uuid.UUID `json:"updated_by"`
+	ID                 uuid.UUID      `json:"id"`
+	RowVersion         int32          `json:"row_version"`
+	Name               string         `json:"name"`
+	ItemType           string         `json:"item_type"`
+	BaseUom            string         `json:"base_uom"`
+	DefaultVendorID    *uuid.UUID     `json:"default_vendor_id"`
+	LeadTimeDays       int32          `json:"lead_time_days"`
+	ReorderPoint       pgtype.Numeric `json:"reorder_point"`
+	SafetyStock        pgtype.Numeric `json:"safety_stock"`
+	ValuationMethod    string         `json:"valuation_method"`
+	StandardCost       pgtype.Numeric `json:"standard_cost"`
+	InventoryAccountID *uuid.UUID     `json:"inventory_account_id"`
+	CogsAccountID      *uuid.UUID     `json:"cogs_account_id"`
+	DefaultSalesPrice  pgtype.Numeric `json:"default_sales_price"`
+	SalesAccountID     *uuid.UUID     `json:"sales_account_id"`
+	UpdatedBy          *uuid.UUID     `json:"updated_by"`
 }
 
 func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (int32, error) {
@@ -608,6 +706,16 @@ func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (int32, 
 		arg.Name,
 		arg.ItemType,
 		arg.BaseUom,
+		arg.DefaultVendorID,
+		arg.LeadTimeDays,
+		arg.ReorderPoint,
+		arg.SafetyStock,
+		arg.ValuationMethod,
+		arg.StandardCost,
+		arg.InventoryAccountID,
+		arg.CogsAccountID,
+		arg.DefaultSalesPrice,
+		arg.SalesAccountID,
 		arg.UpdatedBy,
 	)
 	var row_version int32
@@ -617,20 +725,26 @@ func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (int32, 
 
 const updateParty = `-- name: UpdateParty :one
 UPDATE md.party
-SET name = $3, party_type = $4, tax_id = $5, is_shared = $6, updated_by = $7
+SET name = $3, party_type = $4, tax_id = $5, is_shared = $6,
+    credit_limit = $7, payment_terms_days = $8, currency_code = $9, is_credit_blocked = $10,
+    updated_by = $11
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
 RETURNING row_version
 `
 
 type UpdatePartyParams struct {
-	ID         uuid.UUID  `json:"id"`
-	RowVersion int32      `json:"row_version"`
-	Name       string     `json:"name"`
-	PartyType  string     `json:"party_type"`
-	TaxID      *string    `json:"tax_id"`
-	IsShared   bool       `json:"is_shared"`
-	UpdatedBy  *uuid.UUID `json:"updated_by"`
+	ID               uuid.UUID      `json:"id"`
+	RowVersion       int32          `json:"row_version"`
+	Name             string         `json:"name"`
+	PartyType        string         `json:"party_type"`
+	TaxID            *string        `json:"tax_id"`
+	IsShared         bool           `json:"is_shared"`
+	CreditLimit      pgtype.Numeric `json:"credit_limit"`
+	PaymentTermsDays int32          `json:"payment_terms_days"`
+	CurrencyCode     string         `json:"currency_code"`
+	IsCreditBlocked  bool           `json:"is_credit_blocked"`
+	UpdatedBy        *uuid.UUID     `json:"updated_by"`
 }
 
 func (q *Queries) UpdateParty(ctx context.Context, arg UpdatePartyParams) (int32, error) {
@@ -641,6 +755,10 @@ func (q *Queries) UpdateParty(ctx context.Context, arg UpdatePartyParams) (int32
 		arg.PartyType,
 		arg.TaxID,
 		arg.IsShared,
+		arg.CreditLimit,
+		arg.PaymentTermsDays,
+		arg.CurrencyCode,
+		arg.IsCreditBlocked,
 		arg.UpdatedBy,
 	)
 	var row_version int32

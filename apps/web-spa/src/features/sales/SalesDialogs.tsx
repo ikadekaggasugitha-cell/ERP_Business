@@ -36,19 +36,28 @@ export function ConfirmSalesOrderDialog({
 }: ConfirmSalesOrderDialogProps) {
   const confirmForm = useForm<ConfirmSalesOrderFormValues>({
     resolver: zodResolver(confirmSalesOrderFormSchema),
-    defaultValues: { warehouseId: '' },
+    defaultValues: { warehouseId: '', overrideCredit: false },
   });
 
   const soId = confirmingSo?.id;
   useEffect(() => {
     if (!soId) return;
-    confirmForm.reset({ warehouseId: defaultWarehouseId });
+    confirmForm.reset({ warehouseId: defaultWarehouseId, overrideCredit: false });
   }, [soId, defaultWarehouseId, confirmForm]);
 
   const confirmSoMutation = useMutation({
-    mutationFn: ({ so, warehouseId }: { so: SalesOrderRecord; warehouseId?: string }) =>
+    mutationFn: ({
+      so,
+      warehouseId,
+      overrideCredit,
+    }: {
+      so: SalesOrderRecord;
+      warehouseId?: string;
+      overrideCredit?: boolean;
+    }) =>
       confirmSalesOrder(so.id, so.rowVersion, {
         warehouseId: warehouseId?.trim() || undefined,
+        overrideCredit: Boolean(overrideCredit),
       }),
     onSuccess: (updated) => {
       toast.success(`Sales order ${updated.soNo} confirmed`);
@@ -76,7 +85,11 @@ export function ConfirmSalesOrderDialog({
             isLoading={confirmSoMutation.isPending}
             onClick={confirmForm.handleSubmit((vals) => {
               if (confirmingSo) {
-                confirmSoMutation.mutate({ so: confirmingSo, warehouseId: vals.warehouseId });
+                confirmSoMutation.mutate({
+                  so: confirmingSo,
+                  warehouseId: vals.warehouseId,
+                  overrideCredit: vals.overrideCredit,
+                });
               }
             })}
           >
@@ -89,7 +102,11 @@ export function ConfirmSalesOrderDialog({
         className="space-y-4"
         onSubmit={confirmForm.handleSubmit((vals) => {
           if (confirmingSo) {
-            confirmSoMutation.mutate({ so: confirmingSo, warehouseId: vals.warehouseId });
+            confirmSoMutation.mutate({
+              so: confirmingSo,
+              warehouseId: vals.warehouseId,
+              overrideCredit: vals.overrideCredit,
+            });
           }
         })}
       >
@@ -116,6 +133,11 @@ export function ConfirmSalesOrderDialog({
             />
           )}
         </FormField>
+
+        <label className="flex items-center gap-2 rounded-lg border border-border bg-surface-alt px-3 py-2 text-xs text-ink cursor-pointer">
+          <input type="checkbox" {...confirmForm.register('overrideCredit')} />
+          <span>Override Customer Credit Hold / Limit Check (Supervisor)</span>
+        </label>
       </form>
     </AppDialog>
   );

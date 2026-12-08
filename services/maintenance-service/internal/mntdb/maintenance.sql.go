@@ -165,6 +165,19 @@ func (q *Queries) CountMaintenanceSchedules(ctx context.Context) (int64, error) 
 	return count, err
 }
 
+const countNotifications = `-- name: CountNotifications :one
+SELECT count(*) FROM mnt.notification
+WHERE deleted_at IS NULL
+  AND ($1::varchar IS NULL OR status = $1)
+`
+
+func (q *Queries) CountNotifications(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countNotifications, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countWorkOrders = `-- name: CountWorkOrders :one
 SELECT count(*) FROM mnt.work_order
 WHERE deleted_at IS NULL
@@ -248,6 +261,54 @@ func (q *Queries) CreateMaintenanceSchedule(ctx context.Context, arg CreateMaint
 	)
 	var i CreateMaintenanceScheduleRow
 	err := row.Scan(&i.ID, &i.RowVersion)
+	return i, err
+}
+
+const createNotification = `-- name: CreateNotification :one
+INSERT INTO mnt.notification (
+    organization_id, notif_no, asset_ref, functional_location_ref, priority, symptom, reported_by, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, 'Reported', $8)
+RETURNING id, notif_no, priority, status, row_version
+`
+
+type CreateNotificationParams struct {
+	OrganizationID        uuid.UUID  `json:"organization_id"`
+	NotifNo               string     `json:"notif_no"`
+	AssetRef              uuid.UUID  `json:"asset_ref"`
+	FunctionalLocationRef *uuid.UUID `json:"functional_location_ref"`
+	Priority              string     `json:"priority"`
+	Symptom               string     `json:"symptom"`
+	ReportedBy            uuid.UUID  `json:"reported_by"`
+	CreatedBy             uuid.UUID  `json:"created_by"`
+}
+
+type CreateNotificationRow struct {
+	ID         uuid.UUID `json:"id"`
+	NotifNo    string    `json:"notif_no"`
+	Priority   string    `json:"priority"`
+	Status     string    `json:"status"`
+	RowVersion int32     `json:"row_version"`
+}
+
+func (q *Queries) CreateNotification(ctx context.Context, arg CreateNotificationParams) (CreateNotificationRow, error) {
+	row := q.db.QueryRow(ctx, createNotification,
+		arg.OrganizationID,
+		arg.NotifNo,
+		arg.AssetRef,
+		arg.FunctionalLocationRef,
+		arg.Priority,
+		arg.Symptom,
+		arg.ReportedBy,
+		arg.CreatedBy,
+	)
+	var i CreateNotificationRow
+	err := row.Scan(
+		&i.ID,
+		&i.NotifNo,
+		&i.Priority,
+		&i.Status,
+		&i.RowVersion,
+	)
 	return i, err
 }
 
@@ -382,6 +443,47 @@ func (q *Queries) GetMaintenanceSchedule(ctx context.Context, id uuid.UUID) (Mnt
 		&i.UpdatedAt,
 		&i.UpdatedBy,
 		&i.DeletedAt,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getNotification = `-- name: GetNotification :one
+SELECT id, organization_id, notif_no, asset_ref, functional_location_ref, priority, symptom, reported_by, status, work_order_id, created_at, row_version
+FROM mnt.notification
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetNotificationRow struct {
+	ID                    uuid.UUID          `json:"id"`
+	OrganizationID        uuid.UUID          `json:"organization_id"`
+	NotifNo               string             `json:"notif_no"`
+	AssetRef              uuid.UUID          `json:"asset_ref"`
+	FunctionalLocationRef *uuid.UUID         `json:"functional_location_ref"`
+	Priority              string             `json:"priority"`
+	Symptom               string             `json:"symptom"`
+	ReportedBy            uuid.UUID          `json:"reported_by"`
+	Status                string             `json:"status"`
+	WorkOrderID           *uuid.UUID         `json:"work_order_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	RowVersion            int32              `json:"row_version"`
+}
+
+func (q *Queries) GetNotification(ctx context.Context, id uuid.UUID) (GetNotificationRow, error) {
+	row := q.db.QueryRow(ctx, getNotification, id)
+	var i GetNotificationRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.NotifNo,
+		&i.AssetRef,
+		&i.FunctionalLocationRef,
+		&i.Priority,
+		&i.Symptom,
+		&i.ReportedBy,
+		&i.Status,
+		&i.WorkOrderID,
+		&i.CreatedAt,
 		&i.RowVersion,
 	)
 	return i, err
@@ -527,6 +629,69 @@ func (q *Queries) ListMaintenanceSchedules(ctx context.Context, arg ListMaintena
 	return items, nil
 }
 
+const listNotifications = `-- name: ListNotifications :many
+SELECT id, organization_id, notif_no, asset_ref, functional_location_ref, priority, symptom, reported_by, status, work_order_id, created_at, row_version
+FROM mnt.notification
+WHERE deleted_at IS NULL
+  AND ($3::varchar IS NULL OR status = $3)
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListNotificationsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListNotificationsRow struct {
+	ID                    uuid.UUID          `json:"id"`
+	OrganizationID        uuid.UUID          `json:"organization_id"`
+	NotifNo               string             `json:"notif_no"`
+	AssetRef              uuid.UUID          `json:"asset_ref"`
+	FunctionalLocationRef *uuid.UUID         `json:"functional_location_ref"`
+	Priority              string             `json:"priority"`
+	Symptom               string             `json:"symptom"`
+	ReportedBy            uuid.UUID          `json:"reported_by"`
+	Status                string             `json:"status"`
+	WorkOrderID           *uuid.UUID         `json:"work_order_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	RowVersion            int32              `json:"row_version"`
+}
+
+func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
+	rows, err := q.db.Query(ctx, listNotifications, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListNotificationsRow
+	for rows.Next() {
+		var i ListNotificationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.NotifNo,
+			&i.AssetRef,
+			&i.FunctionalLocationRef,
+			&i.Priority,
+			&i.Symptom,
+			&i.ReportedBy,
+			&i.Status,
+			&i.WorkOrderID,
+			&i.CreatedAt,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWorkOrderChecklist = `-- name: ListWorkOrderChecklist :many
 SELECT id, organization_id, work_order_id, step_no, description, is_done, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM mnt.work_order_checklist
 WHERE work_order_id = $1 AND deleted_at IS NULL
@@ -655,6 +820,40 @@ func (q *Queries) ListWorkOrders(ctx context.Context, arg ListWorkOrdersParams) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const markNotificationConverted = `-- name: MarkNotificationConverted :one
+UPDATE mnt.notification
+SET status = 'Converted',
+    work_order_id = $3,
+    updated_by = $4
+WHERE id = $1 AND row_version = $2 AND status = 'Reported' AND deleted_at IS NULL
+RETURNING status, work_order_id, row_version
+`
+
+type MarkNotificationConvertedParams struct {
+	ID          uuid.UUID  `json:"id"`
+	RowVersion  int32      `json:"row_version"`
+	WorkOrderID *uuid.UUID `json:"work_order_id"`
+	UpdatedBy   *uuid.UUID `json:"updated_by"`
+}
+
+type MarkNotificationConvertedRow struct {
+	Status      string     `json:"status"`
+	WorkOrderID *uuid.UUID `json:"work_order_id"`
+	RowVersion  int32      `json:"row_version"`
+}
+
+func (q *Queries) MarkNotificationConverted(ctx context.Context, arg MarkNotificationConvertedParams) (MarkNotificationConvertedRow, error) {
+	row := q.db.QueryRow(ctx, markNotificationConverted,
+		arg.ID,
+		arg.RowVersion,
+		arg.WorkOrderID,
+		arg.UpdatedBy,
+	)
+	var i MarkNotificationConvertedRow
+	err := row.Scan(&i.Status, &i.WorkOrderID, &i.RowVersion)
+	return i, err
 }
 
 const markOutboxPublished = `-- name: MarkOutboxPublished :exec

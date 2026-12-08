@@ -103,6 +103,44 @@ type ApOutbox struct {
 	PublishedAt    pgtype.Timestamptz `json:"published_at"`
 }
 
+type ApPaymentRun struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	RunNo          string             `json:"run_no"`
+	RunDate        pgtype.Date        `json:"run_date"`
+	DueDateCutoff  pgtype.Date        `json:"due_date_cutoff"`
+	BankAccountID  *uuid.UUID         `json:"bank_account_id"`
+	CurrencyCode   string             `json:"currency_code"`
+	Status         string             `json:"status"`
+	TotalAmount    pgtype.Numeric     `json:"total_amount"`
+	InvoiceCount   int32              `json:"invoice_count"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type ApPaymentRunItem struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	PaymentRunID   uuid.UUID          `json:"payment_run_id"`
+	ApInvoiceID    uuid.UUID          `json:"ap_invoice_id"`
+	InvoiceDate    pgtype.Date        `json:"invoice_date"`
+	InvoiceNo      string             `json:"invoice_no"`
+	VendorID       uuid.UUID          `json:"vendor_id"`
+	DueDate        pgtype.Date        `json:"due_date"`
+	PayAmount      pgtype.Numeric     `json:"pay_amount"`
+	Selected       bool               `json:"selected"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type ApProcessedEvent struct {
 	EventID     uuid.UUID          `json:"event_id"`
 	EventType   string             `json:"event_type"`

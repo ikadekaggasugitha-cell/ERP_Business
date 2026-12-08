@@ -61,6 +61,19 @@ func (q *Queries) ApplyReceiptToInvoice(ctx context.Context, arg ApplyReceiptToI
 	return i, err
 }
 
+const countDunningRuns = `-- name: CountDunningRuns :one
+SELECT count(*)
+FROM ar.dunning_run
+WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountDunningRuns(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countDunningRuns)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countInvoices = `-- name: CountInvoices :one
 SELECT COUNT(*)
 FROM ar.ar_invoice
@@ -73,6 +86,125 @@ func (q *Queries) CountInvoices(ctx context.Context, status string) (int64, erro
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createDunningNotice = `-- name: CreateDunningNotice :one
+INSERT INTO ar.dunning_notice (
+    organization_id, dunning_run_id, customer_id, ar_invoice_id, invoice_no,
+    due_date, days_overdue, dunning_level, overdue_amount, currency_code, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Open', $11)
+RETURNING id, dunning_run_id, customer_id, ar_invoice_id, invoice_no, due_date, days_overdue, dunning_level, overdue_amount, currency_code, status, row_version
+`
+
+type CreateDunningNoticeParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	DunningRunID   uuid.UUID      `json:"dunning_run_id"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	ArInvoiceID    uuid.UUID      `json:"ar_invoice_id"`
+	InvoiceNo      string         `json:"invoice_no"`
+	DueDate        pgtype.Date    `json:"due_date"`
+	DaysOverdue    int32          `json:"days_overdue"`
+	DunningLevel   int32          `json:"dunning_level"`
+	OverdueAmount  pgtype.Numeric `json:"overdue_amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateDunningNoticeRow struct {
+	ID            uuid.UUID      `json:"id"`
+	DunningRunID  uuid.UUID      `json:"dunning_run_id"`
+	CustomerID    uuid.UUID      `json:"customer_id"`
+	ArInvoiceID   uuid.UUID      `json:"ar_invoice_id"`
+	InvoiceNo     string         `json:"invoice_no"`
+	DueDate       pgtype.Date    `json:"due_date"`
+	DaysOverdue   int32          `json:"days_overdue"`
+	DunningLevel  int32          `json:"dunning_level"`
+	OverdueAmount pgtype.Numeric `json:"overdue_amount"`
+	CurrencyCode  string         `json:"currency_code"`
+	Status        string         `json:"status"`
+	RowVersion    int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateDunningNotice(ctx context.Context, arg CreateDunningNoticeParams) (CreateDunningNoticeRow, error) {
+	row := q.db.QueryRow(ctx, createDunningNotice,
+		arg.OrganizationID,
+		arg.DunningRunID,
+		arg.CustomerID,
+		arg.ArInvoiceID,
+		arg.InvoiceNo,
+		arg.DueDate,
+		arg.DaysOverdue,
+		arg.DunningLevel,
+		arg.OverdueAmount,
+		arg.CurrencyCode,
+		arg.CreatedBy,
+	)
+	var i CreateDunningNoticeRow
+	err := row.Scan(
+		&i.ID,
+		&i.DunningRunID,
+		&i.CustomerID,
+		&i.ArInvoiceID,
+		&i.InvoiceNo,
+		&i.DueDate,
+		&i.DaysOverdue,
+		&i.DunningLevel,
+		&i.OverdueAmount,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createDunningRun = `-- name: CreateDunningRun :one
+INSERT INTO ar.dunning_run (
+    organization_id, run_no, run_date, status, total_notices, total_overdue_amount, created_by
+) VALUES ($1, $2, $3, 'Draft', $4, $5, $6)
+RETURNING id, organization_id, run_no, run_date, status, total_notices, total_overdue_amount, row_version
+`
+
+type CreateDunningRunParams struct {
+	OrganizationID     uuid.UUID      `json:"organization_id"`
+	RunNo              string         `json:"run_no"`
+	RunDate            pgtype.Date    `json:"run_date"`
+	TotalNotices       int32          `json:"total_notices"`
+	TotalOverdueAmount pgtype.Numeric `json:"total_overdue_amount"`
+	CreatedBy          uuid.UUID      `json:"created_by"`
+}
+
+type CreateDunningRunRow struct {
+	ID                 uuid.UUID      `json:"id"`
+	OrganizationID     uuid.UUID      `json:"organization_id"`
+	RunNo              string         `json:"run_no"`
+	RunDate            pgtype.Date    `json:"run_date"`
+	Status             string         `json:"status"`
+	TotalNotices       int32          `json:"total_notices"`
+	TotalOverdueAmount pgtype.Numeric `json:"total_overdue_amount"`
+	RowVersion         int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateDunningRun(ctx context.Context, arg CreateDunningRunParams) (CreateDunningRunRow, error) {
+	row := q.db.QueryRow(ctx, createDunningRun,
+		arg.OrganizationID,
+		arg.RunNo,
+		arg.RunDate,
+		arg.TotalNotices,
+		arg.TotalOverdueAmount,
+		arg.CreatedBy,
+	)
+	var i CreateDunningRunRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RunNo,
+		&i.RunDate,
+		&i.Status,
+		&i.TotalNotices,
+		&i.TotalOverdueAmount,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const createInvoice = `-- name: CreateInvoice :one
@@ -290,6 +422,39 @@ func (q *Queries) DrainOutbox(ctx context.Context, limit int32) ([]DrainOutboxRo
 	return items, nil
 }
 
+const getDunningRun = `-- name: GetDunningRun :one
+SELECT id, organization_id, run_no, run_date, status, total_notices, total_overdue_amount, row_version
+FROM ar.dunning_run
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetDunningRunRow struct {
+	ID                 uuid.UUID      `json:"id"`
+	OrganizationID     uuid.UUID      `json:"organization_id"`
+	RunNo              string         `json:"run_no"`
+	RunDate            pgtype.Date    `json:"run_date"`
+	Status             string         `json:"status"`
+	TotalNotices       int32          `json:"total_notices"`
+	TotalOverdueAmount pgtype.Numeric `json:"total_overdue_amount"`
+	RowVersion         int32          `json:"row_version"`
+}
+
+func (q *Queries) GetDunningRun(ctx context.Context, id uuid.UUID) (GetDunningRunRow, error) {
+	row := q.db.QueryRow(ctx, getDunningRun, id)
+	var i GetDunningRunRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RunNo,
+		&i.RunDate,
+		&i.Status,
+		&i.TotalNotices,
+		&i.TotalOverdueAmount,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const getInvoice = `-- name: GetInvoice :one
 SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
 WHERE id = $1 AND invoice_date = $2 AND deleted_at IS NULL
@@ -442,6 +607,114 @@ func (q *Queries) InvoiceLineTotal(ctx context.Context, arg InvoiceLineTotalPara
 	var total_amount pgtype.Numeric
 	err := row.Scan(&total_amount)
 	return total_amount, err
+}
+
+const listDunningNoticesByRun = `-- name: ListDunningNoticesByRun :many
+SELECT id, dunning_run_id, customer_id, ar_invoice_id, invoice_no, due_date, days_overdue, dunning_level, overdue_amount, currency_code, status, row_version
+FROM ar.dunning_notice
+WHERE dunning_run_id = $1 AND deleted_at IS NULL
+ORDER BY dunning_level DESC, days_overdue DESC, invoice_no ASC
+`
+
+type ListDunningNoticesByRunRow struct {
+	ID            uuid.UUID      `json:"id"`
+	DunningRunID  uuid.UUID      `json:"dunning_run_id"`
+	CustomerID    uuid.UUID      `json:"customer_id"`
+	ArInvoiceID   uuid.UUID      `json:"ar_invoice_id"`
+	InvoiceNo     string         `json:"invoice_no"`
+	DueDate       pgtype.Date    `json:"due_date"`
+	DaysOverdue   int32          `json:"days_overdue"`
+	DunningLevel  int32          `json:"dunning_level"`
+	OverdueAmount pgtype.Numeric `json:"overdue_amount"`
+	CurrencyCode  string         `json:"currency_code"`
+	Status        string         `json:"status"`
+	RowVersion    int32          `json:"row_version"`
+}
+
+func (q *Queries) ListDunningNoticesByRun(ctx context.Context, dunningRunID uuid.UUID) ([]ListDunningNoticesByRunRow, error) {
+	rows, err := q.db.Query(ctx, listDunningNoticesByRun, dunningRunID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDunningNoticesByRunRow
+	for rows.Next() {
+		var i ListDunningNoticesByRunRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DunningRunID,
+			&i.CustomerID,
+			&i.ArInvoiceID,
+			&i.InvoiceNo,
+			&i.DueDate,
+			&i.DaysOverdue,
+			&i.DunningLevel,
+			&i.OverdueAmount,
+			&i.CurrencyCode,
+			&i.Status,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDunningRuns = `-- name: ListDunningRuns :many
+SELECT id, organization_id, run_no, run_date, status, total_notices, total_overdue_amount, row_version
+FROM ar.dunning_run
+WHERE deleted_at IS NULL
+ORDER BY run_date DESC, run_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListDunningRunsParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListDunningRunsRow struct {
+	ID                 uuid.UUID      `json:"id"`
+	OrganizationID     uuid.UUID      `json:"organization_id"`
+	RunNo              string         `json:"run_no"`
+	RunDate            pgtype.Date    `json:"run_date"`
+	Status             string         `json:"status"`
+	TotalNotices       int32          `json:"total_notices"`
+	TotalOverdueAmount pgtype.Numeric `json:"total_overdue_amount"`
+	RowVersion         int32          `json:"row_version"`
+}
+
+func (q *Queries) ListDunningRuns(ctx context.Context, arg ListDunningRunsParams) ([]ListDunningRunsRow, error) {
+	rows, err := q.db.Query(ctx, listDunningRuns, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDunningRunsRow
+	for rows.Next() {
+		var i ListDunningRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.RunNo,
+			&i.RunDate,
+			&i.Status,
+			&i.TotalNotices,
+			&i.TotalOverdueAmount,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listInvoiceLines = `-- name: ListInvoiceLines :many
@@ -626,6 +899,87 @@ func (q *Queries) ListInvoicesByStatus(ctx context.Context, arg ListInvoicesBySt
 		return nil, err
 	}
 	return items, nil
+}
+
+const listOverdueInvoicesForDunning = `-- name: ListOverdueInvoicesForDunning :many
+SELECT id, customer_id, invoice_no, due_date, currency_code, outstanding_amount
+FROM ar.ar_invoice
+WHERE deleted_at IS NULL
+  AND outstanding_amount > 0
+  AND due_date < $1::date
+  AND status NOT IN ('Draft', 'Paid', 'WrittenOff', 'Void')
+ORDER BY due_date ASC, invoice_no ASC
+`
+
+type ListOverdueInvoicesForDunningRow struct {
+	ID                uuid.UUID      `json:"id"`
+	CustomerID        uuid.UUID      `json:"customer_id"`
+	InvoiceNo         string         `json:"invoice_no"`
+	DueDate           pgtype.Date    `json:"due_date"`
+	CurrencyCode      string         `json:"currency_code"`
+	OutstandingAmount pgtype.Numeric `json:"outstanding_amount"`
+}
+
+func (q *Queries) ListOverdueInvoicesForDunning(ctx context.Context, asOf pgtype.Date) ([]ListOverdueInvoicesForDunningRow, error) {
+	rows, err := q.db.Query(ctx, listOverdueInvoicesForDunning, asOf)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOverdueInvoicesForDunningRow
+	for rows.Next() {
+		var i ListOverdueInvoicesForDunningRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerID,
+			&i.InvoiceNo,
+			&i.DueDate,
+			&i.CurrencyCode,
+			&i.OutstandingAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markDunningNoticesSent = `-- name: MarkDunningNoticesSent :exec
+UPDATE ar.dunning_notice
+SET status = 'Sent', updated_by = $2
+WHERE dunning_run_id = $1 AND status = 'Open' AND deleted_at IS NULL
+`
+
+type MarkDunningNoticesSentParams struct {
+	DunningRunID uuid.UUID  `json:"dunning_run_id"`
+	UpdatedBy    *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) MarkDunningNoticesSent(ctx context.Context, arg MarkDunningNoticesSentParams) error {
+	_, err := q.db.Exec(ctx, markDunningNoticesSent, arg.DunningRunID, arg.UpdatedBy)
+	return err
+}
+
+const markDunningRunSent = `-- name: MarkDunningRunSent :one
+UPDATE ar.dunning_run
+SET status = 'Sent', updated_by = $2
+WHERE id = $1 AND status = 'Draft' AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type MarkDunningRunSentParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) MarkDunningRunSent(ctx context.Context, arg MarkDunningRunSentParams) (int32, error) {
+	row := q.db.QueryRow(ctx, markDunningRunSent, arg.ID, arg.UpdatedBy)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
 }
 
 const markEventProcessed = `-- name: MarkEventProcessed :execrows

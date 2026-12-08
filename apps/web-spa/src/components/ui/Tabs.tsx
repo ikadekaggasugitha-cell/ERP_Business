@@ -11,10 +11,10 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex items-center gap-0.5',
+      'max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden items-center gap-0.5',
       variant === 'pills'
-        ? 'rounded-lg bg-surface-muted p-0.5 text-ink-muted border border-border'
-        : 'border-b border-border w-full gap-4',
+        ? 'inline-flex rounded-lg bg-surface-muted p-0.5 text-ink-muted border border-border'
+        : 'flex border-b border-border w-full gap-4',
       className
     )}
     {...props}
@@ -29,7 +29,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex items-center justify-center whitespace-nowrap text-xs font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50',
+      'inline-flex shrink-0 items-center justify-center whitespace-nowrap text-xs font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50',
       variant === 'pills'
         ? 'rounded-md border border-transparent px-2.5 py-1 text-ink-muted hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-accent data-[state=active]:border-accent-border'
         : 'border-b-2 border-transparent px-3 py-2 text-ink-2 hover:text-ink data-[state=active]:border-accent data-[state=active]:text-accent',

@@ -43,12 +43,14 @@ type SoDeliveryLine struct {
 }
 
 type SoMasterdataCache struct {
-	OrganizationID uuid.UUID          `json:"organization_id"`
-	PartyID        uuid.UUID          `json:"party_id"`
-	Code           string             `json:"code"`
-	Name           string             `json:"name"`
-	PartyType      string             `json:"party_type"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	PartyID         uuid.UUID          `json:"party_id"`
+	Code            string             `json:"code"`
+	Name            string             `json:"name"`
+	PartyType       string             `json:"party_type"`
+	CreditLimit     pgtype.Numeric     `json:"credit_limit"`
+	IsCreditBlocked bool               `json:"is_credit_blocked"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 }
 
 type SoOutbox struct {
@@ -63,6 +65,28 @@ type SoOutbox struct {
 	PublishedAt    pgtype.Timestamptz `json:"published_at"`
 }
 
+type SoPricingCondition struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	Code           string             `json:"code"`
+	Name           string             `json:"name"`
+	ConditionType  string             `json:"condition_type"`
+	CustomerID     *uuid.UUID         `json:"customer_id"`
+	ItemID         *uuid.UUID         `json:"item_id"`
+	MinQty         pgtype.Numeric     `json:"min_qty"`
+	Value          pgtype.Numeric     `json:"value"`
+	Priority       int32              `json:"priority"`
+	ValidFrom      pgtype.Date        `json:"valid_from"`
+	ValidTo        pgtype.Date        `json:"valid_to"`
+	IsActive       bool               `json:"is_active"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type SoProcessedEvent struct {
 	EventID     uuid.UUID          `json:"event_id"`
 	EventType   string             `json:"event_type"`
@@ -70,22 +94,23 @@ type SoProcessedEvent struct {
 }
 
 type SoSalesOrder struct {
-	ID             uuid.UUID          `json:"id"`
-	OrganizationID uuid.UUID          `json:"organization_id"`
-	SoNo           string             `json:"so_no"`
-	CustomerID     uuid.UUID          `json:"customer_id"`
-	OrderDate      pgtype.Date        `json:"order_date"`
-	CurrencyCode   string             `json:"currency_code"`
-	TotalAmount    pgtype.Numeric     `json:"total_amount"`
-	Status         string             `json:"status"`
-	QuotationID    *uuid.UUID         `json:"quotation_id"`
-	CorrelationID  uuid.UUID          `json:"correlation_id"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	CreatedBy      uuid.UUID          `json:"created_by"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy      *uuid.UUID         `json:"updated_by"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion     int32              `json:"row_version"`
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	SoNo              string             `json:"so_no"`
+	CustomerID        uuid.UUID          `json:"customer_id"`
+	OrderDate         pgtype.Date        `json:"order_date"`
+	CurrencyCode      string             `json:"currency_code"`
+	TotalAmount       pgtype.Numeric     `json:"total_amount"`
+	Status            string             `json:"status"`
+	CreditCheckStatus string             `json:"credit_check_status"`
+	QuotationID       *uuid.UUID         `json:"quotation_id"`
+	CorrelationID     uuid.UUID          `json:"correlation_id"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
 }
 
 type SoSalesQuotation struct {
@@ -131,6 +156,9 @@ type SoSoLine struct {
 	ItemID         uuid.UUID          `json:"item_id"`
 	OrderQty       pgtype.Numeric     `json:"order_qty"`
 	UnitPrice      pgtype.Numeric     `json:"unit_price"`
+	DiscountAmount pgtype.Numeric     `json:"discount_amount"`
+	TaxAmount      pgtype.Numeric     `json:"tax_amount"`
+	NetAmount      pgtype.Numeric     `json:"net_amount"`
 	DeliveredQty   pgtype.Numeric     `json:"delivered_qty"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`

@@ -32,6 +32,42 @@ func (q *Queries) ApprovePurchaseOrder(ctx context.Context, arg ApprovePurchaseO
 	return row_version, err
 }
 
+const awardRFQ = `-- name: AwardRFQ :one
+UPDATE pr.rfq
+SET status = 'Awarded',
+    awarded_vendor_id = $3,
+    awarded_po_id = $4,
+    updated_by = $5
+WHERE id = $1 AND row_version = $2 AND status = 'Open' AND deleted_at IS NULL
+RETURNING status, row_version
+`
+
+type AwardRFQParams struct {
+	ID              uuid.UUID  `json:"id"`
+	RowVersion      int32      `json:"row_version"`
+	AwardedVendorID *uuid.UUID `json:"awarded_vendor_id"`
+	AwardedPoID     *uuid.UUID `json:"awarded_po_id"`
+	UpdatedBy       *uuid.UUID `json:"updated_by"`
+}
+
+type AwardRFQRow struct {
+	Status     string `json:"status"`
+	RowVersion int32  `json:"row_version"`
+}
+
+func (q *Queries) AwardRFQ(ctx context.Context, arg AwardRFQParams) (AwardRFQRow, error) {
+	row := q.db.QueryRow(ctx, awardRFQ,
+		arg.ID,
+		arg.RowVersion,
+		arg.AwardedVendorID,
+		arg.AwardedPoID,
+		arg.UpdatedBy,
+	)
+	var i AwardRFQRow
+	err := row.Scan(&i.Status, &i.RowVersion)
+	return i, err
+}
+
 const countGoodsReceipts = `-- name: CountGoodsReceipts :one
 SELECT count(*)
 FROM gr.goods_receipt
@@ -68,6 +104,20 @@ WHERE deleted_at IS NULL
 
 func (q *Queries) CountPurchaseRequisitions(ctx context.Context, status *string) (int64, error) {
 	row := q.db.QueryRow(ctx, countPurchaseRequisitions, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countRFQs = `-- name: CountRFQs :one
+SELECT count(*)
+FROM pr.rfq
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountRFQs(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countRFQs, status)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -284,6 +334,84 @@ func (q *Queries) CreatePurchaseRequisitionLine(ctx context.Context, arg CreateP
 	return err
 }
 
+const createRFQ = `-- name: CreateRFQ :one
+INSERT INTO pr.rfq (
+    organization_id, rfq_no, purchase_requisition_id, title, deadline_date, status, created_by
+) VALUES ($1, $2, $3, $4, $5, 'Open', $6)
+RETURNING id, status, row_version
+`
+
+type CreateRFQParams struct {
+	OrganizationID        uuid.UUID   `json:"organization_id"`
+	RfqNo                 string      `json:"rfq_no"`
+	PurchaseRequisitionID *uuid.UUID  `json:"purchase_requisition_id"`
+	Title                 string      `json:"title"`
+	DeadlineDate          pgtype.Date `json:"deadline_date"`
+	CreatedBy             uuid.UUID   `json:"created_by"`
+}
+
+type CreateRFQRow struct {
+	ID         uuid.UUID `json:"id"`
+	Status     string    `json:"status"`
+	RowVersion int32     `json:"row_version"`
+}
+
+func (q *Queries) CreateRFQ(ctx context.Context, arg CreateRFQParams) (CreateRFQRow, error) {
+	row := q.db.QueryRow(ctx, createRFQ,
+		arg.OrganizationID,
+		arg.RfqNo,
+		arg.PurchaseRequisitionID,
+		arg.Title,
+		arg.DeadlineDate,
+		arg.CreatedBy,
+	)
+	var i CreateRFQRow
+	err := row.Scan(&i.ID, &i.Status, &i.RowVersion)
+	return i, err
+}
+
+const createRFQQuote = `-- name: CreateRFQQuote :one
+INSERT INTO pr.rfq_quote (
+    organization_id, rfq_id, vendor_id, item_id, quoted_qty, quoted_unit_price, lead_time_days, notes, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, is_winner, row_version
+`
+
+type CreateRFQQuoteParams struct {
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	RfqID           uuid.UUID      `json:"rfq_id"`
+	VendorID        uuid.UUID      `json:"vendor_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	QuotedQty       pgtype.Numeric `json:"quoted_qty"`
+	QuotedUnitPrice pgtype.Numeric `json:"quoted_unit_price"`
+	LeadTimeDays    int32          `json:"lead_time_days"`
+	Notes           *string        `json:"notes"`
+	CreatedBy       uuid.UUID      `json:"created_by"`
+}
+
+type CreateRFQQuoteRow struct {
+	ID         uuid.UUID `json:"id"`
+	IsWinner   bool      `json:"is_winner"`
+	RowVersion int32     `json:"row_version"`
+}
+
+func (q *Queries) CreateRFQQuote(ctx context.Context, arg CreateRFQQuoteParams) (CreateRFQQuoteRow, error) {
+	row := q.db.QueryRow(ctx, createRFQQuote,
+		arg.OrganizationID,
+		arg.RfqID,
+		arg.VendorID,
+		arg.ItemID,
+		arg.QuotedQty,
+		arg.QuotedUnitPrice,
+		arg.LeadTimeDays,
+		arg.Notes,
+		arg.CreatedBy,
+	)
+	var i CreateRFQQuoteRow
+	err := row.Scan(&i.ID, &i.IsWinner, &i.RowVersion)
+	return i, err
+}
+
 const deletePurchaseOrderLines = `-- name: DeletePurchaseOrderLines :exec
 DELETE FROM po.po_line
 WHERE purchase_order_id = $1
@@ -451,6 +579,45 @@ func (q *Queries) GetPurchaseRequisition(ctx context.Context, id uuid.UUID) (Get
 		&i.NeededDate,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getRFQ = `-- name: GetRFQ :one
+SELECT id, organization_id, rfq_no, purchase_requisition_id, title, deadline_date, status, awarded_vendor_id, awarded_po_id, created_by, row_version
+FROM pr.rfq
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetRFQRow struct {
+	ID                    uuid.UUID   `json:"id"`
+	OrganizationID        uuid.UUID   `json:"organization_id"`
+	RfqNo                 string      `json:"rfq_no"`
+	PurchaseRequisitionID *uuid.UUID  `json:"purchase_requisition_id"`
+	Title                 string      `json:"title"`
+	DeadlineDate          pgtype.Date `json:"deadline_date"`
+	Status                string      `json:"status"`
+	AwardedVendorID       *uuid.UUID  `json:"awarded_vendor_id"`
+	AwardedPoID           *uuid.UUID  `json:"awarded_po_id"`
+	CreatedBy             uuid.UUID   `json:"created_by"`
+	RowVersion            int32       `json:"row_version"`
+}
+
+func (q *Queries) GetRFQ(ctx context.Context, id uuid.UUID) (GetRFQRow, error) {
+	row := q.db.QueryRow(ctx, getRFQ, id)
+	var i GetRFQRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RfqNo,
+		&i.PurchaseRequisitionID,
+		&i.Title,
+		&i.DeadlineDate,
+		&i.Status,
+		&i.AwardedVendorID,
+		&i.AwardedPoID,
+		&i.CreatedBy,
 		&i.RowVersion,
 	)
 	return i, err
@@ -793,6 +960,118 @@ func (q *Queries) ListPurchaseRequisitions(ctx context.Context, arg ListPurchase
 	return items, nil
 }
 
+const listRFQQuotes = `-- name: ListRFQQuotes :many
+SELECT id, organization_id, rfq_id, vendor_id, item_id, quoted_qty, quoted_unit_price, lead_time_days, notes, is_winner, row_version
+FROM pr.rfq_quote
+WHERE rfq_id = $1 AND deleted_at IS NULL
+ORDER BY quoted_unit_price ASC, lead_time_days ASC
+`
+
+type ListRFQQuotesRow struct {
+	ID              uuid.UUID      `json:"id"`
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	RfqID           uuid.UUID      `json:"rfq_id"`
+	VendorID        uuid.UUID      `json:"vendor_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	QuotedQty       pgtype.Numeric `json:"quoted_qty"`
+	QuotedUnitPrice pgtype.Numeric `json:"quoted_unit_price"`
+	LeadTimeDays    int32          `json:"lead_time_days"`
+	Notes           *string        `json:"notes"`
+	IsWinner        bool           `json:"is_winner"`
+	RowVersion      int32          `json:"row_version"`
+}
+
+func (q *Queries) ListRFQQuotes(ctx context.Context, rfqID uuid.UUID) ([]ListRFQQuotesRow, error) {
+	rows, err := q.db.Query(ctx, listRFQQuotes, rfqID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRFQQuotesRow
+	for rows.Next() {
+		var i ListRFQQuotesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.RfqID,
+			&i.VendorID,
+			&i.ItemID,
+			&i.QuotedQty,
+			&i.QuotedUnitPrice,
+			&i.LeadTimeDays,
+			&i.Notes,
+			&i.IsWinner,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRFQs = `-- name: ListRFQs :many
+SELECT id, organization_id, rfq_no, purchase_requisition_id, title, deadline_date, status, awarded_vendor_id, awarded_po_id, row_version
+FROM pr.rfq
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY created_at DESC, rfq_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListRFQsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListRFQsRow struct {
+	ID                    uuid.UUID   `json:"id"`
+	OrganizationID        uuid.UUID   `json:"organization_id"`
+	RfqNo                 string      `json:"rfq_no"`
+	PurchaseRequisitionID *uuid.UUID  `json:"purchase_requisition_id"`
+	Title                 string      `json:"title"`
+	DeadlineDate          pgtype.Date `json:"deadline_date"`
+	Status                string      `json:"status"`
+	AwardedVendorID       *uuid.UUID  `json:"awarded_vendor_id"`
+	AwardedPoID           *uuid.UUID  `json:"awarded_po_id"`
+	RowVersion            int32       `json:"row_version"`
+}
+
+func (q *Queries) ListRFQs(ctx context.Context, arg ListRFQsParams) ([]ListRFQsRow, error) {
+	rows, err := q.db.Query(ctx, listRFQs, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRFQsRow
+	for rows.Next() {
+		var i ListRFQsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.RfqNo,
+			&i.PurchaseRequisitionID,
+			&i.Title,
+			&i.DeadlineDate,
+			&i.Status,
+			&i.AwardedVendorID,
+			&i.AwardedPoID,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEventProcessed = `-- name: MarkEventProcessed :execrows
 INSERT INTO pr.processed_event (event_id, event_type)
 VALUES ($1, $2)
@@ -841,6 +1120,22 @@ type MarkPOLinesReceivedParams struct {
 
 func (q *Queries) MarkPOLinesReceived(ctx context.Context, arg MarkPOLinesReceivedParams) error {
 	_, err := q.db.Exec(ctx, markPOLinesReceived, arg.PurchaseOrderID, arg.UpdatedBy)
+	return err
+}
+
+const markRFQQuoteWinner = `-- name: MarkRFQQuoteWinner :exec
+UPDATE pr.rfq_quote
+SET is_winner = true, updated_by = $2
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type MarkRFQQuoteWinnerParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) MarkRFQQuoteWinner(ctx context.Context, arg MarkRFQQuoteWinnerParams) error {
+	_, err := q.db.Exec(ctx, markRFQQuoteWinner, arg.ID, arg.UpdatedBy)
 	return err
 }
 

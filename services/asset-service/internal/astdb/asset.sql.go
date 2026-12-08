@@ -140,27 +140,40 @@ func (q *Queries) CountAssets(ctx context.Context, status *string) (int64, error
 	return count, err
 }
 
+const countFunctionalLocations = `-- name: CountFunctionalLocations :one
+SELECT count(*) FROM ast.functional_location
+WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountFunctionalLocations(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countFunctionalLocations)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createAsset = `-- name: CreateAsset :one
 INSERT INTO ast.asset (
     organization_id, asset_code, name, category, specification,
-    acquisition_date, organization_ref, fixed_asset_ref, barcode, status, created_by
+    acquisition_date, organization_ref, fixed_asset_ref, barcode, functional_location_id, status, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 ) RETURNING id, row_version
 `
 
 type CreateAssetParams struct {
-	OrganizationID  uuid.UUID   `json:"organization_id"`
-	AssetCode       string      `json:"asset_code"`
-	Name            string      `json:"name"`
-	Category        string      `json:"category"`
-	Specification   []byte      `json:"specification"`
-	AcquisitionDate pgtype.Date `json:"acquisition_date"`
-	OrganizationRef uuid.UUID   `json:"organization_ref"`
-	FixedAssetRef   *uuid.UUID  `json:"fixed_asset_ref"`
-	Barcode         *string     `json:"barcode"`
-	Status          string      `json:"status"`
-	CreatedBy       uuid.UUID   `json:"created_by"`
+	OrganizationID       uuid.UUID   `json:"organization_id"`
+	AssetCode            string      `json:"asset_code"`
+	Name                 string      `json:"name"`
+	Category             string      `json:"category"`
+	Specification        []byte      `json:"specification"`
+	AcquisitionDate      pgtype.Date `json:"acquisition_date"`
+	OrganizationRef      uuid.UUID   `json:"organization_ref"`
+	FixedAssetRef        *uuid.UUID  `json:"fixed_asset_ref"`
+	Barcode              *string     `json:"barcode"`
+	FunctionalLocationID *uuid.UUID  `json:"functional_location_id"`
+	Status               string      `json:"status"`
+	CreatedBy            uuid.UUID   `json:"created_by"`
 }
 
 type CreateAssetRow struct {
@@ -179,6 +192,7 @@ func (q *Queries) CreateAsset(ctx context.Context, arg CreateAssetParams) (Creat
 		arg.OrganizationRef,
 		arg.FixedAssetRef,
 		arg.Barcode,
+		arg.FunctionalLocationID,
 		arg.Status,
 		arg.CreatedBy,
 	)
@@ -257,6 +271,56 @@ func (q *Queries) CreateAssetVerification(ctx context.Context, arg CreateAssetVe
 	return i, err
 }
 
+const createFunctionalLocation = `-- name: CreateFunctionalLocation :one
+INSERT INTO ast.functional_location (
+    organization_id, code, name, parent_location_id, plant_org_id, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, code, name, parent_location_id, plant_org_id, status, row_version
+`
+
+type CreateFunctionalLocationParams struct {
+	OrganizationID   uuid.UUID  `json:"organization_id"`
+	Code             string     `json:"code"`
+	Name             string     `json:"name"`
+	ParentLocationID *uuid.UUID `json:"parent_location_id"`
+	PlantOrgID       *uuid.UUID `json:"plant_org_id"`
+	Status           string     `json:"status"`
+	CreatedBy        uuid.UUID  `json:"created_by"`
+}
+
+type CreateFunctionalLocationRow struct {
+	ID               uuid.UUID  `json:"id"`
+	Code             string     `json:"code"`
+	Name             string     `json:"name"`
+	ParentLocationID *uuid.UUID `json:"parent_location_id"`
+	PlantOrgID       *uuid.UUID `json:"plant_org_id"`
+	Status           string     `json:"status"`
+	RowVersion       int32      `json:"row_version"`
+}
+
+func (q *Queries) CreateFunctionalLocation(ctx context.Context, arg CreateFunctionalLocationParams) (CreateFunctionalLocationRow, error) {
+	row := q.db.QueryRow(ctx, createFunctionalLocation,
+		arg.OrganizationID,
+		arg.Code,
+		arg.Name,
+		arg.ParentLocationID,
+		arg.PlantOrgID,
+		arg.Status,
+		arg.CreatedBy,
+	)
+	var i CreateFunctionalLocationRow
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.ParentLocationID,
+		&i.PlantOrgID,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const createLocationHistory = `-- name: CreateLocationHistory :one
 INSERT INTO ast.asset_location_history (
     organization_id, asset_id, organization_ref, warehouse_ref, location_note, effective_from, created_by
@@ -295,7 +359,7 @@ func (q *Queries) CreateLocationHistory(ctx context.Context, arg CreateLocationH
 }
 
 const getAsset = `-- name: GetAsset :one
-SELECT id, organization_id, asset_code, name, category, specification, acquisition_date, organization_ref, fixed_asset_ref, barcode, status, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ast.asset WHERE id = $1 AND deleted_at IS NULL
+SELECT id, organization_id, asset_code, name, category, specification, acquisition_date, organization_ref, fixed_asset_ref, barcode, functional_location_id, status, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ast.asset WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetAsset(ctx context.Context, id uuid.UUID) (AstAsset, error) {
@@ -312,6 +376,7 @@ func (q *Queries) GetAsset(ctx context.Context, id uuid.UUID) (AstAsset, error) 
 		&i.OrganizationRef,
 		&i.FixedAssetRef,
 		&i.Barcode,
+		&i.FunctionalLocationID,
 		&i.Status,
 		&i.CreatedAt,
 		&i.CreatedBy,
@@ -473,7 +538,7 @@ func (q *Queries) ListAssetVerifications(ctx context.Context, arg ListAssetVerif
 }
 
 const listAssets = `-- name: ListAssets :many
-SELECT id, organization_id, asset_code, name, category, specification, acquisition_date, organization_ref, fixed_asset_ref, barcode, status, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ast.asset
+SELECT id, organization_id, asset_code, name, category, specification, acquisition_date, organization_ref, fixed_asset_ref, barcode, functional_location_id, status, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ast.asset
 WHERE deleted_at IS NULL
   AND ($3::varchar IS NULL OR status = $3)
 ORDER BY asset_code ASC
@@ -506,12 +571,66 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]AstAs
 			&i.OrganizationRef,
 			&i.FixedAssetRef,
 			&i.Barcode,
+			&i.FunctionalLocationID,
 			&i.Status,
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.UpdatedAt,
 			&i.UpdatedBy,
 			&i.DeletedAt,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFunctionalLocations = `-- name: ListFunctionalLocations :many
+SELECT id, organization_id, code, name, parent_location_id, plant_org_id, status, row_version
+FROM ast.functional_location
+WHERE deleted_at IS NULL
+ORDER BY code ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListFunctionalLocationsParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListFunctionalLocationsRow struct {
+	ID               uuid.UUID  `json:"id"`
+	OrganizationID   uuid.UUID  `json:"organization_id"`
+	Code             string     `json:"code"`
+	Name             string     `json:"name"`
+	ParentLocationID *uuid.UUID `json:"parent_location_id"`
+	PlantOrgID       *uuid.UUID `json:"plant_org_id"`
+	Status           string     `json:"status"`
+	RowVersion       int32      `json:"row_version"`
+}
+
+func (q *Queries) ListFunctionalLocations(ctx context.Context, arg ListFunctionalLocationsParams) ([]ListFunctionalLocationsRow, error) {
+	rows, err := q.db.Query(ctx, listFunctionalLocations, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFunctionalLocationsRow
+	for rows.Next() {
+		var i ListFunctionalLocationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Code,
+			&i.Name,
+			&i.ParentLocationID,
+			&i.PlantOrgID,
+			&i.Status,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -601,21 +720,22 @@ func (q *Queries) SoftDeleteAsset(ctx context.Context, arg SoftDeleteAssetParams
 
 const updateAsset = `-- name: UpdateAsset :one
 UPDATE ast.asset
-SET name = $2, category = $3, specification = $4, barcode = $5, status = $6, updated_by = $7
-WHERE id = $1 AND row_version = $8 AND deleted_at IS NULL
+SET name = $2, category = $3, specification = $4, barcode = $5, functional_location_id = $6, status = $7, updated_by = $8
+WHERE id = $1 AND row_version = $9 AND deleted_at IS NULL
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
 RETURNING row_version
 `
 
 type UpdateAssetParams struct {
-	ID            uuid.UUID  `json:"id"`
-	Name          string     `json:"name"`
-	Category      string     `json:"category"`
-	Specification []byte     `json:"specification"`
-	Barcode       *string    `json:"barcode"`
-	Status        string     `json:"status"`
-	UpdatedBy     *uuid.UUID `json:"updated_by"`
-	RowVersion    int32      `json:"row_version"`
+	ID                   uuid.UUID  `json:"id"`
+	Name                 string     `json:"name"`
+	Category             string     `json:"category"`
+	Specification        []byte     `json:"specification"`
+	Barcode              *string    `json:"barcode"`
+	FunctionalLocationID *uuid.UUID `json:"functional_location_id"`
+	Status               string     `json:"status"`
+	UpdatedBy            *uuid.UUID `json:"updated_by"`
+	RowVersion           int32      `json:"row_version"`
 }
 
 func (q *Queries) UpdateAsset(ctx context.Context, arg UpdateAssetParams) (int32, error) {
@@ -625,6 +745,7 @@ func (q *Queries) UpdateAsset(ctx context.Context, arg UpdateAssetParams) (int32
 		arg.Category,
 		arg.Specification,
 		arg.Barcode,
+		arg.FunctionalLocationID,
 		arg.Status,
 		arg.UpdatedBy,
 		arg.RowVersion,

@@ -22,10 +22,13 @@ type SalesOrderDetail struct {
 
 // CreateSOLineInput carries validated fixed-point line fields for SO creation/update.
 type CreateSOLineInput struct {
-	LineNo    int32
-	ItemID    uuid.UUID
-	OrderQty  pgtype.Numeric
-	UnitPrice pgtype.Numeric
+	LineNo         int32
+	ItemID         uuid.UUID
+	OrderQty       pgtype.Numeric
+	UnitPrice      pgtype.Numeric
+	DiscountAmount pgtype.Numeric
+	TaxAmount      pgtype.Numeric
+	NetAmount      pgtype.Numeric
 }
 
 // CreateSOInput creates a Draft sales order header and its lines atomically.
@@ -94,6 +97,9 @@ func (r *SalesOrderRepository) CreateWithLines(ctx context.Context, scope []uuid
 				ItemID:         l.ItemID,
 				OrderQty:       l.OrderQty,
 				UnitPrice:      l.UnitPrice,
+				DiscountAmount: defaultZeroNumeric(l.DiscountAmount),
+				TaxAmount:      defaultZeroNumeric(l.TaxAmount),
+				NetAmount:      computeDefaultNetAmount(l),
 				CreatedBy:      in.CreatedBy,
 			}); err != nil {
 				return httpx.MapDBError(err, "duplikat lineNo pada sales order")
@@ -200,6 +206,9 @@ func (r *SalesOrderRepository) UpdateDraftWithLines(ctx context.Context, scope [
 				ItemID:         l.ItemID,
 				OrderQty:       l.OrderQty,
 				UnitPrice:      l.UnitPrice,
+				DiscountAmount: defaultZeroNumeric(l.DiscountAmount),
+				TaxAmount:      defaultZeroNumeric(l.TaxAmount),
+				NetAmount:      computeDefaultNetAmount(l),
 				CreatedBy:      in.UpdatedBy,
 			}); err != nil {
 				return httpx.MapDBError(err, "duplikat lineNo pada sales order")
@@ -258,6 +267,10 @@ type confirmedSOLinePayload struct {
 }
 
 func (r *SalesOrderRepository) ConfirmAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, warehouseID *uuid.UUID, updatedBy, corrID uuid.UUID) (SalesOrderDetail, error) {
+	return r.ConfirmAndEmitWithCredit(ctx, scope, id, version, warehouseID, false, updatedBy, corrID)
+}
+
+func (r *SalesOrderRepository) ConfirmAndEmitWithCredit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, version int32, warehouseID *uuid.UUID, overrideCredit bool, updatedBy, corrID uuid.UUID) (SalesOrderDetail, error) {
 	var out SalesOrderDetail
 	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
 		qt := r.q.WithTx(tx)
@@ -281,10 +294,15 @@ func (r *SalesOrderRepository) ConfirmAndEmit(ctx context.Context, scope []uuid.
 		if len(lines) == 0 {
 			return httpx.Unprocessable("EMPTY_LINES", "sales order wajib memiliki minimal satu baris item sebelum dikonfirmasi")
 		}
+		creditStatus, err := checkCustomerCreditTx(ctx, qt, hdr.OrganizationID, hdr.CustomerID, hdr.ID, hdr.TotalAmount, overrideCredit)
+		if err != nil {
+			return err
+		}
 		newVer, err := qt.ConfirmSalesOrder(ctx, salesdb.ConfirmSalesOrderParams{
-			ID:         id,
-			RowVersion: version,
-			UpdatedBy:  &updatedBy,
+			ID:                id,
+			RowVersion:        version,
+			UpdatedBy:         &updatedBy,
+			CreditCheckStatus: creditStatus,
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -293,6 +311,7 @@ func (r *SalesOrderRepository) ConfirmAndEmit(ctx context.Context, scope []uuid.
 			return httpx.MapDBError(err, "")
 		}
 		hdr.Status = "Confirmed"
+		hdr.CreditCheckStatus = creditStatus
 		hdr.RowVersion = newVer
 
 		evLines := make([]confirmedSOLinePayload, 0, len(lines))

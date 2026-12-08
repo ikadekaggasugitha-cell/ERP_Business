@@ -17,9 +17,12 @@ import (
 
 type fakeMDStore struct {
 	updatedEvents []masterdatadb.InsertOutboxParams
+	lastPartyIn   masterdatadb.CreatePartyParams
+	lastItemIn    masterdatadb.CreateItemParams
 }
 
-func (f *fakeMDStore) CreatePartyAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.CreatePartyParams, _ []masterdatadb.CreatePartyAddressParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRow, error) {
+func (f *fakeMDStore) CreatePartyAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartyParams, _ []masterdatadb.CreatePartyAddressParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRow, error) {
+	f.lastPartyIn = arg
 	return masterdatadb.CreatePartyRow{ID: uuid.MustParse("10000000-0000-0000-0000-000000000031"), RowVersion: 1}, nil
 }
 
@@ -40,7 +43,8 @@ func (f *fakeMDStore) DeleteParty(_ context.Context, _ []uuid.UUID, _ masterdata
 	return 1, nil
 }
 
-func (f *fakeMDStore) CreateItemAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.CreateItemParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemRow, error) {
+func (f *fakeMDStore) CreateItemAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreateItemParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemRow, error) {
+	f.lastItemIn = arg
 	return masterdatadb.CreateItemRow{ID: uuid.MustParse("10000000-0000-0000-0000-000000000032"), RowVersion: 1}, nil
 }
 
@@ -124,5 +128,40 @@ func TestMasterdataPartiesAndItemsCRUD(t *testing.T) {
 
 	if rr := doMDReq(t, h, http.MethodGet, "/items", nil, hdrs); rr.Code != http.StatusOK {
 		t.Fatalf("expected 200 on list items, got %d", rr.Code)
+	}
+
+	rrParty := doMDReq(t, h, http.MethodPost, "/parties", map[string]any{
+		"code":             "CUST-CR",
+		"name":             "PT Kredit Utama",
+		"partyType":        "customer",
+		"creditLimit":      "250000000.0000",
+		"paymentTermsDays": 45,
+		"currencyCode":     "IDR",
+		"isCreditBlocked":  false,
+	}, hdrs)
+	if rrParty.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on create party with credit fields, got %d body=%s", rrParty.Code, rrParty.Body.String())
+	}
+	if store.lastPartyIn.PaymentTermsDays != 45 || platform.FormatNumeric(store.lastPartyIn.CreditLimit, 4) != "250000000.0000" {
+		t.Fatalf("unexpected persisted party credit fields: %+v", store.lastPartyIn)
+	}
+
+	rrItem := doMDReq(t, h, http.MethodPost, "/items", map[string]any{
+		"code":              "SKU-MV",
+		"name":              "Multi View Material",
+		"itemType":          "stock",
+		"baseUom":           "PCS",
+		"leadTimeDays":      7,
+		"reorderPoint":      "20.0000",
+		"safetyStock":       "10.0000",
+		"valuationMethod":   "FIFO",
+		"standardCost":      "125000.0000",
+		"defaultSalesPrice": "175000.0000",
+	}, hdrs)
+	if rrItem.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on create item with multi-view fields, got %d body=%s", rrItem.Code, rrItem.Body.String())
+	}
+	if store.lastItemIn.ValuationMethod != "FIFO" || store.lastItemIn.LeadTimeDays != 7 || platform.FormatNumeric(store.lastItemIn.DefaultSalesPrice, 4) != "175000.0000" {
+		t.Fatalf("unexpected persisted item multi-view fields: %+v", store.lastItemIn)
 	}
 }
