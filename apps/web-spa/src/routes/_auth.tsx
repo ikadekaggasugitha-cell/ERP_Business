@@ -70,7 +70,7 @@ function AuthLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
       <Navbar />
-      <div className="flex flex-1 min-w-0">
+      <div className="flex flex-1 min-w-0 pt-12">
         <Sidebar />
         <main
           className={cn(

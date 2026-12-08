@@ -51,7 +51,7 @@ export function Navbar() {
   const homeRoute = getDefaultLandingRoute(user).to;
 
   return (
-    <header className="sticky top-0 z-30 h-12 border-b border-border bg-chrome shadow-[var(--shadow-shell)]">
+    <header className="fixed top-0 inset-x-0 z-30 h-12 border-b border-border bg-chrome shadow-[var(--shadow-shell)]">
       <div className="flex h-full items-center justify-between gap-2 px-2.5 sm:px-4">
         {/* Left: Mobile Menu + Brand + Portal Switcher */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -97,7 +97,7 @@ export function Navbar() {
           </button>
 
           {/* Organization / Tenant RLS Switcher */}
-          <DropdownMenu.Root>
+          <DropdownMenu.Root modal={false}>
             <DropdownMenu.Trigger asChild>
               <button
             type="button"
@@ -220,7 +220,7 @@ export function Navbar() {
           <NotificationPopover />
 
           {/* User Profile Menu */}
-          <DropdownMenu.Root>
+          <DropdownMenu.Root modal={false}>
             <DropdownMenu.Trigger asChild>
               <button
             type="button"

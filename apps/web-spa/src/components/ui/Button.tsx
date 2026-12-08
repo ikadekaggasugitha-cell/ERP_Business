@@ -70,21 +70,27 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={isDisabled}
         className={cn(
-          'inline-flex items-center justify-center font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed disabled:pointer-events-none select-none',
+          'relative inline-flex items-center justify-center font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed disabled:pointer-events-none select-none',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className
         )}
         {...props}
       >
+        <span
+          className={cn(
+            'inline-flex items-center justify-center gap-[inherit]',
+            isLoading && 'opacity-0'
+          )}
+        >
+          {leftIcon ? <span className="shrink-0 flex items-center">{leftIcon}</span> : null}
+          {children}
+          {rightIcon ? <span className="shrink-0 flex items-center">{rightIcon}</span> : null}
+        </span>
         {isLoading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-        ) : leftIcon ? (
-          <span className="shrink-0 flex items-center">{leftIcon}</span>
-        ) : null}
-        {children}
-        {!isLoading && rightIcon ? (
-          <span className="shrink-0 flex items-center">{rightIcon}</span>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+          </span>
         ) : null}
       </button>
     );

@@ -92,14 +92,14 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
                 ? cn(
                     'flex-1 h-7 rounded-md px-1.5 text-[11px] font-medium border',
                     active
-                      ? 'bg-accent-soft text-accent border-accent-border font-semibold'
+                      ? 'bg-accent-soft text-accent border-accent-border font-medium'
                       : 'border-transparent text-ink-muted hover:text-ink'
                   )
                 : cn(
-                    'px-2.5 border-b-2 text-[12.5px]',
+                    'px-2.5 border-b-2 text-[12.5px] font-medium',
                     active
-                      ? 'border-accent text-accent font-semibold'
-                      : 'border-transparent text-ink-2 hover:text-ink hover:border-border-strong font-medium'
+                      ? 'border-accent text-accent'
+                      : 'border-transparent text-ink-2 hover:text-ink hover:border-border-strong'
                   )
             )}
           >
