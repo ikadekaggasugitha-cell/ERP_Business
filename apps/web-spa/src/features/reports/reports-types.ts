@@ -85,12 +85,12 @@ export interface InventoryReportMetrics {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Asset: '#0284c7',
-  Liability: '#d97706',
-  Equity: '#4338ca',
-  Revenue: '#0f766e',
-  Expense: '#be123c',
-  Other: '#64748b',
+  Asset: 'var(--erp-chart-asset)',
+  Liability: 'var(--erp-chart-liability)',
+  Equity: 'var(--erp-chart-equity)',
+  Revenue: 'var(--erp-chart-revenue)',
+  Expense: 'var(--erp-chart-expense)',
+  Other: 'var(--erp-chart-other)',
 };
 
 export function summarizeGlReport(rows: GlBalanceSnapshotDto[]): {
@@ -115,7 +115,7 @@ export function summarizeGlReport(rows: GlBalanceSnapshotDto[]): {
     closingTotal: val.total,
     chartValue: toChartCoordinate(val.total),
     count: val.count,
-    color: CATEGORY_COLORS[category] ?? '#64748b',
+    color: CATEGORY_COLORS[category] ?? 'var(--erp-chart-other)',
   }));
 
   return { netClosing, series };

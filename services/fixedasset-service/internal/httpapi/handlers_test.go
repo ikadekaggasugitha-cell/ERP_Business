@@ -60,6 +60,43 @@ func (m *mockFAStore) DepreciateAndEmit(_ context.Context, _ []uuid.UUID, _ uuid
 func (m *mockFAStore) DisposeAndEmit(_ context.Context, _ []uuid.UUID, _ uuid.UUID, _ int32, _ pgtype.Numeric, _ pgtype.Date, _ *string, _, _ uuid.UUID) (int32, string, error) {
 	return 4, "-47000000.0000", nil
 }
+func (m *mockFAStore) TransferAssetAndEmit(_ context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, targetFinOrg uuid.UUID, targetCC *uuid.UUID, txDate pgtype.Date, reason string, actor, _ uuid.UUID) (repository.AssetTransferResult, error) {
+	return repository.AssetTransferResult{
+		AssetID:             id,
+		AssetNo:             "FA-001",
+		FromOrganizationID:  scope[0],
+		ToOrganizationID:    targetFinOrg,
+		TargetCostCenterRef: targetCC,
+		TransferDate:        platform.FormatDate(txDate),
+		NetBookValue:        "47000000.0000",
+		Reason:              reason,
+		TransferredBy:       actor,
+		RowVersion:          rowVer + 1,
+	}, nil
+}
+func (m *mockFAStore) RevalueAssetAndEmit(_ context.Context, _ []uuid.UUID, id uuid.UUID, rowVer int32, fv pgtype.Numeric, txDate pgtype.Date, reason string, actor, _ uuid.UUID) (repository.AssetRevaluationResult, error) {
+	prev := big.NewRat(47000000, 1)
+	fvRat := platform.NumericToRat(fv)
+	delta := new(big.Rat).Sub(fvRat, prev)
+	revalType := "NoChange"
+	if delta.Sign() > 0 {
+		revalType = "RevaluationSurplus"
+	} else if delta.Sign() < 0 {
+		revalType = "ImpairmentLoss"
+	}
+	return repository.AssetRevaluationResult{
+		AssetID:              id,
+		AssetNo:              "FA-001",
+		PreviousNetBookValue: prev.FloatString(4),
+		NewFairValue:         fvRat.FloatString(4),
+		RevaluationDelta:     delta.FloatString(4),
+		RevaluationType:      revalType,
+		RevaluationDate:      platform.FormatDate(txDate),
+		Reason:               reason,
+		RevaluedBy:           actor,
+		RowVersion:           rowVer + 1,
+	}, nil
+}
 func (m *mockFAStore) ListDepreciationEntries(_ context.Context, _ []uuid.UUID, assetID uuid.UUID) ([]fadb.FaDepreciationEntry, error) {
 	dep, _ := platform.ParseNumeric("1000000.0000")
 	nbv, _ := platform.ParseNumeric("47000000.0000")

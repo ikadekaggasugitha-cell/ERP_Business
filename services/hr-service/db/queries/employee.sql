@@ -126,6 +126,50 @@ FROM hr.employee_compensation
 WHERE employee_id = $1 AND deleted_at IS NULL
 ORDER BY effective_from DESC, component_code;
 
+-- name: CreateLeaveRequest :one
+INSERT INTO hr.leave_request (
+    organization_id, employee_id, leave_type, start_date, end_date,
+    days_count, reason, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, 'Pending', $8
+)
+RETURNING id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version;
+
+-- name: GetLeaveRequest :one
+SELECT id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
+FROM hr.leave_request
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListLeaveRequests :many
+SELECT id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
+FROM hr.leave_request
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(employee_id)::uuid IS NULL OR employee_id = sqlc.narg(employee_id))
+  AND (sqlc.narg(status)::text IS NULL OR lower(status) = lower(sqlc.narg(status)))
+ORDER BY created_at DESC;
+
+-- name: ApproveLeaveRequest :one
+UPDATE hr.leave_request
+SET status = 'Approved', approved_by = $2, updated_by = $2
+WHERE id = $1 AND status = 'Pending' AND deleted_at IS NULL
+RETURNING id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version;
+
+-- name: CreateAttendanceLog :one
+INSERT INTO hr.attendance_log (
+    organization_id, employee_id, log_date, status, clock_in, clock_out, notes, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8
+)
+RETURNING id, organization_id, employee_id, log_date, status, clock_in, clock_out, notes, created_by, row_version;
+
+-- name: ListAttendanceLogs :many
+SELECT id, organization_id, employee_id, log_date, status, clock_in, clock_out, notes, created_by, row_version
+FROM hr.attendance_log
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(employee_id)::uuid IS NULL OR employee_id = sqlc.narg(employee_id))
+  AND (sqlc.narg(log_date)::date IS NULL OR log_date = sqlc.narg(log_date))
+ORDER BY log_date DESC, created_at DESC;
+
 -- name: InsertOutbox :exec
 INSERT INTO hr.outbox (aggregate_type, aggregate_id, event_type, payload, organization_id, correlation_id)
 VALUES ($1, $2, $3, $4, $5, $6);

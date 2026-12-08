@@ -63,6 +63,10 @@ type ConsConsolidationRun struct {
 	FiscalPeriodRef      uuid.UUID          `json:"fiscal_period_ref"`
 	Status               string             `json:"status"`
 	Version              int32              `json:"version"`
+	IcEliminationTotal   pgtype.Numeric     `json:"ic_elimination_total"`
+	NciEquityTotal       pgtype.Numeric     `json:"nci_equity_total"`
+	NciNetIncomeTotal    pgtype.Numeric     `json:"nci_net_income_total"`
+	CtaReserveTotal      pgtype.Numeric     `json:"cta_reserve_total"`
 	CreatedAt            pgtype.Timestamptz `json:"created_at"`
 	CreatedBy            uuid.UUID          `json:"created_by"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`

@@ -3,8 +3,8 @@
 -- name: CreateSalesOrder :one
 INSERT INTO so.sales_order (
     organization_id, so_no, customer_id, order_date, currency_code,
-    total_amount, correlation_id, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    total_amount, quotation_id, correlation_id, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, status, row_version;
 
 -- name: CreateSalesOrderLine :exec
@@ -13,7 +13,7 @@ INSERT INTO so.so_line (
 ) VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: GetSalesOrder :one
-SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, correlation_id, row_version
+SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, quotation_id, correlation_id, row_version
 FROM so.sales_order
 WHERE id = $1 AND deleted_at IS NULL;
 
@@ -24,7 +24,7 @@ WHERE sales_order_id = $1 AND deleted_at IS NULL
 ORDER BY line_no;
 
 -- name: ListSalesOrders :many
-SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, row_version
+SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, quotation_id, row_version
 FROM so.sales_order
 WHERE deleted_at IS NULL
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
@@ -111,6 +111,55 @@ LIMIT $1 OFFSET $2;
 SELECT count(*)
 FROM so.delivery
 WHERE deleted_at IS NULL;
+
+-- name: CreateSalesQuotation :one
+INSERT INTO so.sales_quotation (
+    organization_id, quotation_no, customer_id, quotation_date, valid_until,
+    currency_code, total_amount, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, 'Open', $8)
+RETURNING id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version;
+
+-- name: CreateSalesQuotationLine :exec
+INSERT INTO so.sales_quotation_line (
+    organization_id, quotation_id, line_no, item_id, order_qty, unit_price, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: GetSalesQuotation :one
+SELECT id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+FROM so.sales_quotation
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: GetSalesQuotationForUpdate :one
+SELECT id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+FROM so.sales_quotation
+WHERE id = $1 AND deleted_at IS NULL
+FOR UPDATE;
+
+-- name: ListSalesQuotationLines :many
+SELECT id, organization_id, quotation_id, line_no, item_id, order_qty, unit_price, row_version
+FROM so.sales_quotation_line
+WHERE quotation_id = $1 AND deleted_at IS NULL
+ORDER BY line_no;
+
+-- name: ListSalesQuotations :many
+SELECT id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+FROM so.sales_quotation
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR lower(status) = lower(sqlc.narg(status)))
+ORDER BY quotation_date DESC, quotation_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountSalesQuotations :one
+SELECT count(*)
+FROM so.sales_quotation
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR lower(status) = lower(sqlc.narg(status)));
+
+-- name: MarkSalesQuotationConverted :one
+UPDATE so.sales_quotation
+SET status = 'Converted', sales_order_id = $2, updated_by = $3
+WHERE id = $1 AND status <> 'Converted' AND deleted_at IS NULL
+RETURNING id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version;
 
 -- name: InsertOutbox :exec
 INSERT INTO so.outbox (aggregate_type, aggregate_id, event_type, payload, organization_id, correlation_id)

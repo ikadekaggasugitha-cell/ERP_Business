@@ -11,14 +11,15 @@ type lineReq struct {
 }
 
 type createReq struct {
-	InvoiceNo       string    `json:"invoiceNo"`
-	VendorID        string    `json:"vendorId"`
-	InvoiceDate     string    `json:"invoiceDate"`
-	DueDate         string    `json:"dueDate"`
-	CurrencyCode    string    `json:"currencyCode"`
-	TotalAmount     string    `json:"totalAmount"`
-	GoodsReceiptRef string    `json:"goodsReceiptRef,omitempty"`
-	Lines           []lineReq `json:"lines"`
+	InvoiceNo        string    `json:"invoiceNo"`
+	VendorID         string    `json:"vendorId"`
+	InvoiceDate      string    `json:"invoiceDate"`
+	DueDate          string    `json:"dueDate"`
+	CurrencyCode     string    `json:"currencyCode"`
+	TotalAmount      string    `json:"totalAmount"`
+	GoodsReceiptRef  string    `json:"goodsReceiptRef,omitempty"`
+	PurchaseOrderRef string    `json:"purchaseOrderRef,omitempty"`
+	Lines            []lineReq `json:"lines"`
 }
 
 type updateReq struct {
@@ -53,6 +54,9 @@ type invoiceDTO struct {
 	CurrencyCode      string    `json:"currencyCode,omitempty"`
 	TotalAmount       string    `json:"totalAmount,omitempty"`
 	OutstandingAmount string    `json:"outstandingAmount,omitempty"`
+	GoodsReceiptRef   *string   `json:"goodsReceiptRef,omitempty"`
+	PurchaseOrderRef  *string   `json:"purchaseOrderRef,omitempty"`
+	GlJournalRef      *string   `json:"glJournalRef,omitempty"`
 	Status            string    `json:"status"`
 	RowVersion        int32     `json:"rowVersion"`
 	Lines             []lineDTO `json:"lines,omitempty"`

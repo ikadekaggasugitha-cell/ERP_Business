@@ -153,7 +153,7 @@ export function AuditDiffDrawer({
                     {diffEntries.map((entry) => (
                       <tr key={entry.key} className={DIFF_ROW_STYLE[entry.status]}>
                         <td className="px-3 py-2 font-semibold">{entry.key}</td>
-                        <td className="px-3 py-2 text-[10px] font-bold">
+                        <td className="px-3 py-2 text-xs font-bold">
                           {DIFF_BADGE[entry.status]}
                         </td>
                         <td className="max-w-[220px] break-all px-3 py-2">{entry.beforeText}</td>

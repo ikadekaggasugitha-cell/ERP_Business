@@ -238,12 +238,12 @@ export function InventoryPositionsTab({
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height={240} minWidth={220}>
               <BarChart data={inventoryMetrics.warehouseSeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.45} />
-                <XAxis dataKey="warehouseCode" tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} width={52} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" opacity={0.7} />
+                <XAxis dataKey="warehouseCode" tick={{ fontSize: 12, fill: 'var(--erp-ink-muted)' }} />
+                <YAxis tick={{ fontSize: 12, fill: 'var(--erp-ink-muted)' }} width={52} />
                 <Tooltip content={<InventoryReportTooltip locale={locale} />} />
-                <Bar dataKey="chartOnHand" fill="#0284c7" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="chartAvailable" fill="#0f766e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="chartOnHand" fill="var(--erp-chart-asset)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="chartAvailable" fill="var(--erp-chart-revenue)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

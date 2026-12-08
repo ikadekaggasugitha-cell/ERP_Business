@@ -66,11 +66,11 @@ export function JournalLinesEditor({
             <h3 className="text-xs font-bold text-ink">
               {isId ? 'Baris Entri Jurnal' : 'Journal Entry Lines'}
             </h3>
-            <span className="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
+            <span className="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-ink-2">
               {fields.length} {isId ? 'Baris' : 'Lines'}
             </span>
             {showNoPostableAccountsWarning ? (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+              <p className="text-xs text-amber-600 dark:text-amber-400">
                 {isId
                   ? 'Tidak ada akun dengan allowPosting=true ditemukan di Bagan Akun.'
                   : 'No postable accounts (allowPosting=true) found in Chart of Accounts.'}
@@ -186,7 +186,7 @@ export function JournalLinesEditor({
                         {...register(`lines.${index}.description`)}
                       />
                     </FormField>
-                    <p className="mt-1 text-right font-mono text-[10px] text-ink-muted truncate">
+                    <p className="mt-1 text-right font-mono text-xs text-ink-muted truncate">
                       ≈ {formatCurrency(lineFunctional, 'IDR', locale)}
                     </p>
                   </div>
@@ -241,7 +241,7 @@ export function JournalLinesEditor({
                   : 'Enter balanced debit and credit amounts across at least 2 lines.'}
           </span>
         </div>
-        <span className="font-mono text-[11px] font-semibold">
+        <span className="font-mono text-xs font-semibold">
           {totals.canSubmit ? 'Fixed-Point Verified' : 'ADR-014 Decimal'}
         </span>
       </div>

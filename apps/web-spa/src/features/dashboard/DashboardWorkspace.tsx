@@ -272,7 +272,7 @@ export function DashboardWorkspace() {
               {isId ? 'Ringkasan Eksekutif' : 'Overview Dashboard'}
             </h1>
             {activeOrg ? (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 text-[11px] font-mono font-semibold text-accent">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 text-xs font-mono font-semibold text-accent">
                 <span>{activeOrg.code}</span>
                 <span className="opacity-75">{baseCurrency}</span>
               </span>
@@ -326,14 +326,14 @@ export function DashboardWorkspace() {
           const content = (
             <div className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="rounded bg-accent-soft border border-accent-border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent shrink-0">
+                <span className="rounded bg-accent-soft border border-accent-border px-1.5 py-0.5 font-mono text-xs font-semibold text-accent shrink-0">
                   {svc.code}
                 </span>
                 <span className="text-xs font-medium text-ink truncate">{svc.label}</span>
               </div>
               <span
                 className={cn(
-                  'rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold shrink-0',
+                  'rounded-md border px-1.5 py-0.5 text-xs font-semibold shrink-0',
                   svc.state === 'ok' && 'border-ok-border bg-ok-soft text-ok',
                   svc.state === 'syncing' && 'border-info-border bg-info-soft text-info',
                   svc.state === 'error' && 'border-bad-border bg-bad-soft text-bad',

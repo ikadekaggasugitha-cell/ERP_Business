@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
+import { DocumentFlowGraph } from '../../components/ui/DocumentFlowGraph';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -130,6 +131,15 @@ export function PurchaseOrderDetailDrawer({
               </p>
             </div>
           </div>
+
+          <DocumentFlowGraph
+            flow="P2P"
+            docType="PO"
+            docId={poDetailQuery.data.id}
+            docRef={poDetailQuery.data.poNo}
+            locale={locale}
+            onNavigate={() => onClose()}
+          />
 
           <div>
             <h3 className="mb-2 text-xs font-medium text-ink-muted">
@@ -265,6 +275,14 @@ export function RequisitionDetailDrawer({
               </p>
             </div>
           </div>
+          <DocumentFlowGraph
+            flow="P2P"
+            docType="PR"
+            docId={prDetailQuery.data.id}
+            docRef={prDetailQuery.data.prNo}
+            locale={locale}
+            onNavigate={() => onClose()}
+          />
           <div className="divide-y divide-border rounded-lg border border-border">
             {prDetailQuery.data.lines.map((l) => (
               <div key={l.id} className="flex justify-between px-3 py-2 text-xs">

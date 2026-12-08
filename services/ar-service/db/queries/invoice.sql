@@ -1,9 +1,9 @@
 -- name: CreateInvoice :one
 INSERT INTO ar.ar_invoice (
     organization_id, invoice_no, customer_id, invoice_date, due_date,
-    currency_code, total_amount, outstanding_amount, sales_order_ref, created_by
+    currency_code, total_amount, outstanding_amount, sales_order_ref, delivery_ref, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
 RETURNING id, invoice_date, status, row_version;
 
@@ -25,7 +25,8 @@ LIMIT 1;
 
 -- name: ListInvoices :many
 SELECT id, invoice_no, customer_id, invoice_date, due_date, status,
-       currency_code, total_amount, outstanding_amount, row_version
+       currency_code, total_amount, outstanding_amount,
+       sales_order_ref, delivery_ref, gl_journal_ref, row_version
 FROM ar.ar_invoice
 WHERE deleted_at IS NULL
   AND (sqlc.arg(status)::text = '' OR status = sqlc.arg(status)::text)

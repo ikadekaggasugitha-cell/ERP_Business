@@ -50,18 +50,22 @@ CREATE TABLE cons.elimination_rule (
 );
 
 CREATE TABLE cons.consolidation_run (
-    id                       uuid         NOT NULL DEFAULT gen_random_uuid(),
-    organization_id          uuid         NOT NULL,
-    consolidation_group_id   uuid         NOT NULL,
-    fiscal_period_ref        uuid         NOT NULL,
-    status                   varchar(20)  NOT NULL DEFAULT 'Draft',
-    version                  integer      NOT NULL DEFAULT 1,
-    created_at               timestamptz  NOT NULL DEFAULT now(),
-    created_by               uuid         NOT NULL,
-    updated_at               timestamptz  NOT NULL DEFAULT now(),
+    id                       uuid           NOT NULL DEFAULT gen_random_uuid(),
+    organization_id          uuid           NOT NULL,
+    consolidation_group_id   uuid           NOT NULL,
+    fiscal_period_ref        uuid           NOT NULL,
+    status                   varchar(20)    NOT NULL DEFAULT 'Draft',
+    version                  integer        NOT NULL DEFAULT 1,
+    ic_elimination_total     numeric(20,4)  NOT NULL DEFAULT 0,
+    nci_equity_total         numeric(20,4)  NOT NULL DEFAULT 0,
+    nci_net_income_total     numeric(20,4)  NOT NULL DEFAULT 0,
+    cta_reserve_total        numeric(20,4)  NOT NULL DEFAULT 0,
+    created_at               timestamptz    NOT NULL DEFAULT now(),
+    created_by               uuid           NOT NULL,
+    updated_at               timestamptz    NOT NULL DEFAULT now(),
     updated_by               uuid,
     deleted_at               timestamptz,
-    row_version              integer      NOT NULL DEFAULT 1,
+    row_version              integer        NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
 

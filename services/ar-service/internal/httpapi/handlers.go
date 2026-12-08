@@ -72,6 +72,7 @@ type createReq struct {
 	TotalAmount   string    `json:"totalAmount"`
 	TaxAmount     string    `json:"taxAmount,omitempty"`
 	SalesOrderRef string    `json:"salesOrderRef,omitempty"`
+	DeliveryRef   string    `json:"deliveryRef,omitempty"`
 	Lines         []lineReq `json:"lines"`
 }
 
@@ -92,6 +93,9 @@ type invoiceDTO struct {
 	CurrencyCode      string    `json:"currencyCode,omitempty"`
 	TotalAmount       string    `json:"totalAmount,omitempty"`
 	OutstandingAmount string    `json:"outstandingAmount,omitempty"`
+	SalesOrderRef     *string   `json:"salesOrderRef,omitempty"`
+	DeliveryRef       *string   `json:"deliveryRef,omitempty"`
+	GlJournalRef      *string   `json:"glJournalRef,omitempty"`
 	Status            string    `json:"status"`
 	RowVersion        int32     `json:"rowVersion"`
 	Lines             []lineDTO `json:"lines,omitempty"`

@@ -40,6 +40,7 @@ type soDetailResp struct {
 	CurrencyCode   string       `json:"currencyCode"`
 	TotalAmount    string       `json:"totalAmount"`
 	Status         string       `json:"status"`
+	QuotationID    string       `json:"quotationId,omitempty"`
 	CorrelationID  string       `json:"correlationId"`
 	RowVersion     int32        `json:"rowVersion"`
 	Lines          []soLineResp `json:"lines"`
@@ -58,6 +59,10 @@ func toSalesOrderResp(d repository.SalesOrderDetail) soDetailResp {
 			RowVersion:   l.RowVersion,
 		})
 	}
+	var qIDStr string
+	if d.Header.QuotationID != nil {
+		qIDStr = d.Header.QuotationID.String()
+	}
 	return soDetailResp{
 		ID:             d.Header.ID.String(),
 		OrganizationID: d.Header.OrganizationID.String(),
@@ -67,6 +72,7 @@ func toSalesOrderResp(d repository.SalesOrderDetail) soDetailResp {
 		CurrencyCode:   d.Header.CurrencyCode,
 		TotalAmount:    platform.FormatNumeric(d.Header.TotalAmount, 4),
 		Status:         d.Header.Status,
+		QuotationID:    qIDStr,
 		CorrelationID:  d.Header.CorrelationID.String(),
 		RowVersion:     d.Header.RowVersion,
 		Lines:          lines,

@@ -189,7 +189,7 @@ function SettingsWorkspaceInner() {
               {isId ? 'Inspektor Izin & Peran Sesi' : 'Session Permissions Inspector'}
             </h2>
             {adminTierLabel && (
-              <span className="rounded-md border border-ok-border bg-ok-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-ok">
+              <span className="rounded-md border border-ok-border bg-ok-soft px-2 py-0.5 font-mono text-xs font-semibold text-ok">
                 {adminTierLabel}
               </span>
             )}

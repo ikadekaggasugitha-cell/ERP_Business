@@ -176,6 +176,7 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 	mux.HandleFunc("GET /api/v1/auth/me", handleMe(rt))
 	mux.HandleFunc("POST /api/v1/auth/stream-ticket", handleStreamTicket(rt))
 	mux.HandleFunc("GET /api/v1/stream/events", handleSSE(hub, rt, allowAnon))
+	mux.HandleFunc("GET /api/v1/document-flow", handleDocumentFlow(router, rt, jwtSecret, allowAnon))
 
 	mux.HandleFunc("/api/v1/", func(w http.ResponseWriter, r *http.Request) {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(30 * time.Second))
@@ -192,96 +193,100 @@ func newGatewayMux(router *proxy.Router, hub *sse.Hub, jwtSecret []byte, devAuth
 			return
 		}
 
-		// Strip client-supplied privileged headers before authentication.
-		r.Header.Del("X-User-Id")
-		r.Header.Del("X-Roles")
-		r.Header.Del("X-Permissions")
-		r.Header.Del("X-Org-Scope")
-		r.Header.Del("X-Admin-Tier")
-		r.Header.Del("X-Gateway-Signature")
-		r.Header.Del("X-Gateway-Timestamp")
-
-		corrID := strings.TrimSpace(r.Header.Get("X-Correlation-Id"))
-		if _, err := uuid.Parse(corrID); err != nil {
-			corrID = uuid.NewString()
-			r.Header.Set("X-Correlation-Id", corrID)
-		}
-
-		isReadMethod := r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions
-
-		claims, err := extractClaimsWithRuntime(r, rt, "access")
-		if err != nil {
-			if !allowAnon {
-				writeErr(w, http.StatusUnauthorized, "UNAUTHORIZED", "Valid Bearer token or session required", corrID)
-				return
-			}
-			// Explicit dev-only fallback when DEV_AUTH_ALLOW_ANON=true.
-			// SECURITY FIX: Anonymous users NEVER receive system org access, even on reads.
-			orgID := validUUIDOrDefault(r.Header.Get("X-Organization-Id"), defaultOrgID)
-			if orgID == systemOrgID {
-				orgID = defaultOrgID
-			}
-			scope := orgID
-			// Anonymous requests remain restricted to their tenant only; no system org ever added.
-			r.Header.Set("X-Organization-Id", scope)
-			r.Header.Set("X-Org-Scope", scope)
-			r.Header.Set("X-User-Id", defaultUID)
-			r.Header.Set("X-Roles", "TENANT_USER")
-			r.Header.Set("X-Admin-Tier", strconv.Itoa(httpx.AdminTierNone))
-			r.Header.Set("X-Permissions", strings.Join(permissionsForRoles([]string{"TENANT_USER"}), ","))
-			httpx.SignGatewayRequest(r, gatewayHMACSecret(jwtSecret))
-			rp.ServeHTTP(w, r)
+		if !authorizeAndSignGatewayRequest(w, r, rt, jwtSecret, allowAnon) {
 			return
 		}
-
-		if !isReadMethod && isDemoViewerRoles(claims.Roles) {
-			writeErr(w, http.StatusForbidden, "DEMO_READ_ONLY", "Akun demo hanya memiliki akses lihat (read-only). Aksi tambah, ubah, dan hapus dinonaktifkan.", corrID)
-			return
-		}
-
-		requestedOrg := strings.TrimSpace(r.Header.Get("X-Organization-Id"))
-		if requestedOrg == "" {
-			requestedOrg = claims.OrgID
-		}
-		if _, err := uuid.Parse(requestedOrg); err != nil {
-			writeErr(w, http.StatusBadRequest, "INVALID_ORG_ID", "X-Organization-Id must be a valid UUID", corrID)
-			return
-		}
-		if requestedOrg == systemOrgID {
-			writeErr(w, http.StatusForbidden, "ORG_SCOPE_DENIED", "System organization cannot be selected as active tenant", corrID)
-			return
-		}
-		if !slices.Contains(claims.OrgScope, requestedOrg) && !slices.Contains(claims.Roles, "SYSTEM_ADMIN") {
-			writeErr(w, http.StatusForbidden, "ORG_SCOPE_DENIED", "Requested organization is outside caller scope", corrID)
-			return
-		}
-
-		scopeList := []string{requestedOrg}
-		for _, id := range claims.OrgScope {
-			if id != requestedOrg && id != systemOrgID {
-				scopeList = append(scopeList, id)
-			}
-		}
-		if isReadMethod && !slices.Contains(scopeList, systemOrgID) {
-			scopeList = append(scopeList, systemOrgID)
-		}
-
-		effectivePerms := slices.Clone(claims.Permissions)
-		for _, rpPerm := range permissionsForRoles(claims.Roles) {
-			if !slices.Contains(effectivePerms, rpPerm) {
-				effectivePerms = append(effectivePerms, rpPerm)
-			}
-		}
-
-		adminTier := httpx.AdminTierForRoles(claims.Roles)
-		r.Header.Set("X-Organization-Id", strings.Join(scopeList, ","))
-		r.Header.Set("X-Org-Scope", strings.Join(scopeList, ","))
-		r.Header.Set("X-User-Id", claims.Subject)
-		r.Header.Set("X-Roles", strings.Join(claims.Roles, ","))
-		r.Header.Set("X-Admin-Tier", strconv.Itoa(adminTier))
-		r.Header.Set("X-Permissions", strings.Join(effectivePerms, ","))
-		httpx.SignGatewayRequest(r, gatewayHMACSecret(jwtSecret))
 		rp.ServeHTTP(w, r)
 	})
 	return mux
+}
+
+// authorizeAndSignGatewayRequest strips untrusted headers, validates JWT/session/anon auth
+// and organization scope, injects trusted identity headers, and signs the downstream request.
+func authorizeAndSignGatewayRequest(w http.ResponseWriter, r *http.Request, rt *authRuntime, jwtSecret []byte, allowAnon bool) bool {
+	r.Header.Del("X-User-Id")
+	r.Header.Del("X-Roles")
+	r.Header.Del("X-Permissions")
+	r.Header.Del("X-Org-Scope")
+	r.Header.Del("X-Admin-Tier")
+	r.Header.Del("X-Gateway-Signature")
+	r.Header.Del("X-Gateway-Timestamp")
+
+	corrID := strings.TrimSpace(r.Header.Get("X-Correlation-Id"))
+	if _, err := uuid.Parse(corrID); err != nil {
+		corrID = uuid.NewString()
+		r.Header.Set("X-Correlation-Id", corrID)
+	}
+
+	isReadMethod := r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions
+
+	claims, err := extractClaimsWithRuntime(r, rt, "access")
+	if err != nil {
+		if !allowAnon {
+			writeErr(w, http.StatusUnauthorized, "UNAUTHORIZED", "Valid Bearer token or session required", corrID)
+			return false
+		}
+		orgID := validUUIDOrDefault(r.Header.Get("X-Organization-Id"), defaultOrgID)
+		if orgID == systemOrgID {
+			orgID = defaultOrgID
+		}
+		scope := orgID
+		r.Header.Set("X-Organization-Id", scope)
+		r.Header.Set("X-Org-Scope", scope)
+		r.Header.Set("X-User-Id", defaultUID)
+		r.Header.Set("X-Roles", "TENANT_USER")
+		r.Header.Set("X-Admin-Tier", strconv.Itoa(httpx.AdminTierNone))
+		r.Header.Set("X-Permissions", strings.Join(permissionsForRoles([]string{"TENANT_USER"}), ","))
+		httpx.SignGatewayRequest(r, gatewayHMACSecret(jwtSecret))
+		return true
+	}
+
+	if !isReadMethod && isDemoViewerRoles(claims.Roles) {
+		writeErr(w, http.StatusForbidden, "DEMO_READ_ONLY", "Akun demo hanya memiliki akses lihat (read-only). Aksi tambah, ubah, dan hapus dinonaktifkan.", corrID)
+		return false
+	}
+
+	requestedOrg := strings.TrimSpace(r.Header.Get("X-Organization-Id"))
+	if requestedOrg == "" {
+		requestedOrg = claims.OrgID
+	}
+	if _, err := uuid.Parse(requestedOrg); err != nil {
+		writeErr(w, http.StatusBadRequest, "INVALID_ORG_ID", "X-Organization-Id must be a valid UUID", corrID)
+		return false
+	}
+	if requestedOrg == systemOrgID {
+		writeErr(w, http.StatusForbidden, "ORG_SCOPE_DENIED", "System organization cannot be selected as active tenant", corrID)
+		return false
+	}
+	if !slices.Contains(claims.OrgScope, requestedOrg) && !slices.Contains(claims.Roles, "SYSTEM_ADMIN") {
+		writeErr(w, http.StatusForbidden, "ORG_SCOPE_DENIED", "Requested organization is outside caller scope", corrID)
+		return false
+	}
+
+	scopeList := []string{requestedOrg}
+	for _, id := range claims.OrgScope {
+		if id != requestedOrg && id != systemOrgID {
+			scopeList = append(scopeList, id)
+		}
+	}
+	if isReadMethod && !slices.Contains(scopeList, systemOrgID) {
+		scopeList = append(scopeList, systemOrgID)
+	}
+
+	effectivePerms := slices.Clone(claims.Permissions)
+	for _, rpPerm := range permissionsForRoles(claims.Roles) {
+		if !slices.Contains(effectivePerms, rpPerm) {
+			effectivePerms = append(effectivePerms, rpPerm)
+		}
+	}
+
+	adminTier := httpx.AdminTierForRoles(claims.Roles)
+	r.Header.Set("X-Organization-Id", strings.Join(scopeList, ","))
+	r.Header.Set("X-Org-Scope", strings.Join(scopeList, ","))
+	r.Header.Set("X-User-Id", claims.Subject)
+	r.Header.Set("X-Roles", strings.Join(claims.Roles, ","))
+	r.Header.Set("X-Admin-Tier", strconv.Itoa(adminTier))
+	r.Header.Set("X-Permissions", strings.Join(effectivePerms, ","))
+	httpx.SignGatewayRequest(r, gatewayHMACSecret(jwtSecret))
+	return true
 }

@@ -32,7 +32,7 @@ export function QuickActionsSyncPanel({
           <h2 className="text-[13px] font-semibold text-ink">
             {isId ? 'Aksi Cepat & Pintasan Modul' : 'Quick Actions & Module Shortcuts'}
           </h2>
-          <span className="font-mono text-[10px] text-ink-muted">OVP</span>
+          <span className="font-mono text-xs text-ink-muted">OVP</span>
         </div>
         <div className="divide-y divide-border-subtle">
           <button
@@ -48,13 +48,13 @@ export function QuickActionsSyncPanel({
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Entri Jurnal GL' : 'GL Journal Entry'}
                 </p>
-                <p className="text-[11px] text-ink-muted truncate">
+                <p className="text-xs text-ink-muted truncate">
                   {isId ? 'Posting jurnal multi-valas' : 'Multi-currency journal posting'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">FI-GL</span>
+              <span className="font-mono text-xs text-ink-muted">FI-GL</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -72,13 +72,13 @@ export function QuickActionsSyncPanel({
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Bagan Akun & Fiskal' : 'Chart of Accounts'}
                 </p>
-                <p className="text-[11px] text-ink-muted truncate">
+                <p className="text-xs text-ink-muted truncate">
                   {isId ? 'Struktur akun & tutup buku' : 'Account tree & fiscal periods'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">FI-GL-MD</span>
+              <span className="font-mono text-xs text-ink-muted">FI-GL-MD</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -96,13 +96,13 @@ export function QuickActionsSyncPanel({
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Mata Uang & Kurs' : 'Currency & FX Rates'}
                 </p>
-                <p className="text-[11px] text-ink-muted font-mono truncate">
+                <p className="text-xs text-ink-muted font-mono truncate">
                   {activeCurrencyCodes.join(', ')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono text-[10px] text-ink-muted">FI-FX</span>
+              <span className="font-mono text-xs text-ink-muted">FI-FX</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -120,13 +120,13 @@ export function QuickActionsSyncPanel({
                 <p className="text-xs font-medium text-ink truncate">
                   {isId ? 'Laporan BI & Ekspor' : 'BI Reporting & Exports'}
                 </p>
-                <p className="text-[11px] text-ink-muted truncate">
+                <p className="text-xs text-ink-muted truncate">
                   {isId ? 'Neraca, Laba Rugi, Neraca Saldo' : 'Balance Sheet, P&L, Trial Balance'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
+          <span className="font-mono text-xs text-ink-muted">FIN-REP</span>
               <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
             </div>
           </button>
@@ -138,7 +138,7 @@ export function QuickActionsSyncPanel({
           <h3 className="text-[13px] font-semibold text-ink">
             {isId ? 'Status Sinkronisasi & BI' : 'Synchronization & BI Status'}
           </h3>
-              <span className="font-mono text-[10px] text-ink-muted">FIN-REP</span>
+              <span className="font-mono text-xs text-ink-muted">FIN-REP</span>
         </div>
 
         <dl className="divide-y divide-border-subtle px-4 text-xs">

@@ -61,6 +61,21 @@ SET status = $3, net_book_value = $4, updated_by = $5
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
 RETURNING row_version;
 
+-- name: UpdateFixedAssetTransfer :one
+UPDATE fa.fixed_asset
+SET financial_organization_ref = $3,
+    cost_center_ref = COALESCE($4, cost_center_ref),
+    updated_by = $5
+WHERE id = $1 AND row_version = $2 AND status <> 'Disposed' AND deleted_at IS NULL
+RETURNING row_version;
+
+-- name: UpdateFixedAssetRevaluation :one
+UPDATE fa.fixed_asset
+SET net_book_value = $3,
+    updated_by = $4
+WHERE id = $1 AND row_version = $2 AND status = 'Active' AND deleted_at IS NULL
+RETURNING row_version;
+
 -- name: DeleteFixedAssetDraft :execrows
 UPDATE fa.fixed_asset SET deleted_at = now(), updated_by = $3
 WHERE id = $1 AND row_version = $2 AND status = 'Draft' AND deleted_at IS NULL;

@@ -103,7 +103,7 @@ export function MobileBottomNav() {
             to={item.to as '/'}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded px-1 py-1 text-[10.5px] font-medium transition-colors',
+              'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded px-1 py-1 text-xs font-medium transition-colors',
               active ? 'text-cool font-semibold' : 'text-ink-muted hover:text-ink'
             )}
           >
@@ -117,7 +117,7 @@ export function MobileBottomNav() {
         type="button"
         onClick={() => setMobileDrawerOpen(true)}
         aria-label={t('app.openMenu')}
-        className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded px-1 py-1 text-[10.5px] font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors"
+        className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded px-1 py-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors"
       >
         <Menu className="h-4 w-4 shrink-0" />
         <span>{t('app.menu')}</span>

@@ -33,6 +33,7 @@ CREATE TABLE trs.payment (
     payment_date     date          NOT NULL,
     status           varchar(20)   NOT NULL DEFAULT 'Draft',
     external_ref     varchar(100),
+    gl_journal_ref   varchar(50),
     correlation_id   uuid          NOT NULL,
     created_at       timestamptz   NOT NULL DEFAULT now(),
     created_by       uuid          NOT NULL,

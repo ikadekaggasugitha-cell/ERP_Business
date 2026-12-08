@@ -125,7 +125,7 @@ export function ApInvoiceLinesEditor({
                     {accountOptions.length > 0 && (
                       <button
                         type="button"
-                        className="text-[11px] font-medium text-brand-700 hover:underline"
+                        className="text-xs font-medium text-brand-700 hover:underline"
                         onClick={() =>
                           setManualAccountLines((prev) => ({ ...prev, [idx]: !useManualAcc }))
                         }

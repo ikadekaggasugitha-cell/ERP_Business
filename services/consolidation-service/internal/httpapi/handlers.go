@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"sync"
 
 	"github.com/google/uuid"
 
@@ -27,28 +26,19 @@ type Store interface {
 	ListRuns(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]consdb.ConsConsolidationRun, int64, error)
 	PostEliminations(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, entries []consdb.CreateEliminationEntryParams, actor uuid.UUID) (int32, error)
 	PostAdjustments(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, adjs []consdb.CreateConsolidationAdjustmentParams, actor uuid.UUID) (int32, error)
+	SaveRunSummary(ctx context.Context, scope []uuid.UUID, arg consdb.UpdateConsolidationRunSummaryParams) (int32, error)
 	FinalizeRunAndEmit(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, actor, corr uuid.UUID) (int32, error)
-}
-
-type generatedConsSummary struct {
-	ICElimTotal string
-	NCIEquity   string
-	NCINetInc   string
-	CTAReserve  string
 }
 
 type Server struct {
 	repo Store
 	idem *httpx.IdemStore
-	mu   sync.RWMutex
-	gen  map[uuid.UUID]generatedConsSummary
 }
 
 func NewServer(repo Store) *Server {
 	return &Server{
 		repo: repo,
 		idem: httpx.NewIdemStore(),
-		gen:  make(map[uuid.UUID]generatedConsSummary),
 	}
 }
 

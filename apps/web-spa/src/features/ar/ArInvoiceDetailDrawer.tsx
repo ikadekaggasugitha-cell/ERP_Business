@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { DocumentFlowGraph } from '@/components/ui/DocumentFlowGraph';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatCurrency, formatDate, type SupportedLocale } from '@/lib/decimal';
@@ -175,7 +176,7 @@ export function ArInvoiceDetailDrawer({
               <p className="mt-1 font-medium text-ink">
                 {partyById.get(activeDetail.customerId)?.name ?? activeDetail.customerId}
               </p>
-              <p className="font-mono text-[11px] text-ink-muted">{activeDetail.customerId}</p>
+              <p className="font-mono text-xs text-ink-muted">{activeDetail.customerId}</p>
             </div>
             <div>
               <p className="text-xs font-medium text-ink-muted">Invoice Date</p>
@@ -210,6 +211,15 @@ export function ArInvoiceDetailDrawer({
               </p>
             </div>
           </div>
+
+          <DocumentFlowGraph
+            flow="O2C"
+            docType="AR"
+            docId={activeDetail.id}
+            docRef={activeDetail.invoiceNo}
+            locale={numberLocale}
+            onNavigate={() => onClose()}
+          />
 
           <div>
             <h3 className="mb-2 text-sm font-semibold text-ink">Revenue Lines</h3>

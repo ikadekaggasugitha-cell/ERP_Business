@@ -115,16 +115,24 @@ type GlProcessedEvent struct {
 }
 
 type GlRecurringJournalTemplate struct {
-	ID             uuid.UUID          `json:"id"`
-	OrganizationID uuid.UUID          `json:"organization_id"`
-	Code           string             `json:"code"`
-	Frequency      string             `json:"frequency"`
-	NextRunDate    pgtype.Date        `json:"next_run_date"`
-	TemplateLines  []byte             `json:"template_lines"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	CreatedBy      uuid.UUID          `json:"created_by"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy      *uuid.UUID         `json:"updated_by"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion     int32              `json:"row_version"`
+	ID                      uuid.UUID          `json:"id"`
+	OrganizationID          uuid.UUID          `json:"organization_id"`
+	Code                    string             `json:"code"`
+	Name                    string             `json:"name"`
+	Frequency               string             `json:"frequency"`
+	NextRunDate             pgtype.Date        `json:"next_run_date"`
+	FinancialOrganizationID *uuid.UUID         `json:"financial_organization_id"`
+	LedgerID                *uuid.UUID         `json:"ledger_id"`
+	FiscalPeriodID          *uuid.UUID         `json:"fiscal_period_id"`
+	CurrencyCode            string             `json:"currency_code"`
+	ExchangeRate            pgtype.Numeric     `json:"exchange_rate"`
+	TotalDebit              pgtype.Numeric     `json:"total_debit"`
+	TotalCredit             pgtype.Numeric     `json:"total_credit"`
+	TemplateLines           []byte             `json:"template_lines"`
+	CreatedAt               pgtype.Timestamptz `json:"created_at"`
+	CreatedBy               uuid.UUID          `json:"created_by"`
+	UpdatedAt               pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy               *uuid.UUID         `json:"updated_by"`
+	DeletedAt               pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion              int32              `json:"row_version"`
 }

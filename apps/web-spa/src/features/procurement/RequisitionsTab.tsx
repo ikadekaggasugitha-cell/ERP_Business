@@ -152,7 +152,7 @@ export function RequisitionsTab({
               Approve
             </Button>
           ) : (
-            <span className="text-[11px] text-ink-muted">{row.status}</span>
+            <span className="text-xs text-ink-muted">{row.status}</span>
           )}
         </div>
       ),

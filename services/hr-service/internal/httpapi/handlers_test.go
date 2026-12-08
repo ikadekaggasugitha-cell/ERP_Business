@@ -6,9 +6,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/hr-service/internal/hrdb"
 	"github.com/sinergiinvestasiproperti/erp/services/hr-service/internal/repository"
@@ -17,9 +21,11 @@ import (
 )
 
 type memHRStore struct {
-	employees map[uuid.UUID]repository.EmployeeDTO
-	byHash    map[string]uuid.UUID
-	key       []byte
+	employees   map[uuid.UUID]repository.EmployeeDTO
+	byHash      map[string]uuid.UUID
+	leaves      []repository.LeaveRequestDTO
+	attendances []repository.AttendanceLogDTO
+	key         []byte
 }
 
 func newMemHRStore() *memHRStore {
@@ -151,6 +157,102 @@ func (m *memHRStore) CreateCompensation(_ context.Context, _ []uuid.UUID, in hrd
 
 func (m *memHRStore) ListCompensationsByEmployee(_ context.Context, _ []uuid.UUID, _ uuid.UUID) ([]hrdb.ListCompensationsByEmployeeRow, error) {
 	return nil, nil
+}
+
+func (m *memHRStore) CreateLeaveRequest(_ context.Context, _ []uuid.UUID, in hrdb.CreateLeaveRequestParams) (repository.LeaveRequestDTO, error) {
+	reason := ""
+	if in.Reason != nil {
+		reason = *in.Reason
+	}
+	rec := repository.LeaveRequestDTO{
+		ID:             uuid.New(),
+		OrganizationID: in.OrganizationID,
+		EmployeeID:     in.EmployeeID,
+		LeaveType:      in.LeaveType,
+		StartDate:      platform.FormatDate(in.StartDate),
+		EndDate:        platform.FormatDate(in.EndDate),
+		DaysCount:      int(in.DaysCount),
+		Reason:         reason,
+		Status:         "Pending",
+		CreatedBy:      in.CreatedBy,
+		CreatedAt:      time.Now().UTC().Format(time.RFC3339),
+	}
+	m.leaves = append(m.leaves, rec)
+	return rec, nil
+}
+
+func (m *memHRStore) ListLeaveRequests(_ context.Context, scope []uuid.UUID, empID *uuid.UUID, status *string) ([]repository.LeaveRequestDTO, error) {
+	out := make([]repository.LeaveRequestDTO, 0)
+	for _, lv := range m.leaves {
+		if !slices.Contains(scope, lv.OrganizationID) {
+			continue
+		}
+		if empID != nil && lv.EmployeeID != *empID {
+			continue
+		}
+		if status != nil && !strings.EqualFold(lv.Status, *status) {
+			continue
+		}
+		out = append(out, lv)
+	}
+	return out, nil
+}
+
+func (m *memHRStore) ApproveLeaveRequest(_ context.Context, scope []uuid.UUID, id, approver uuid.UUID, isSystemAdmin bool) (repository.LeaveRequestDTO, error) {
+	for i := range m.leaves {
+		if m.leaves[i].ID == id && slices.Contains(scope, m.leaves[i].OrganizationID) {
+			if m.leaves[i].Status != "Pending" {
+				return repository.LeaveRequestDTO{}, httpx.Conflict("INVALID_STATE", "leave request tidak berstatus Pending")
+			}
+			if m.leaves[i].CreatedBy == approver && !isSystemAdmin {
+				return repository.LeaveRequestDTO{}, httpx.Forbidden("pembuat pengajuan cuti tidak dapat menyetujui pengajuannya sendiri (SoD)")
+			}
+			m.leaves[i].Status = "Approved"
+			m.leaves[i].ApprovedBy = &approver
+			return m.leaves[i], nil
+		}
+	}
+	return repository.LeaveRequestDTO{}, httpx.NotFound("leave request tidak ditemukan")
+}
+
+func (m *memHRStore) CreateAttendanceLog(_ context.Context, _ []uuid.UUID, in hrdb.CreateAttendanceLogParams) (repository.AttendanceLogDTO, error) {
+	rec := repository.AttendanceLogDTO{
+		ID:             uuid.New(),
+		OrganizationID: in.OrganizationID,
+		EmployeeID:     in.EmployeeID,
+		LogDate:        platform.FormatDate(in.LogDate),
+		Status:         in.Status,
+		CreatedBy:      in.CreatedBy,
+	}
+	if in.ClockIn != nil {
+		rec.ClockIn = *in.ClockIn
+	}
+	if in.ClockOut != nil {
+		rec.ClockOut = *in.ClockOut
+	}
+	if in.Notes != nil {
+		rec.Notes = *in.Notes
+	}
+	m.attendances = append(m.attendances, rec)
+	return rec, nil
+}
+
+func (m *memHRStore) ListAttendanceLogs(_ context.Context, scope []uuid.UUID, empID *uuid.UUID, logDate pgtype.Date) ([]repository.AttendanceLogDTO, error) {
+	out := make([]repository.AttendanceLogDTO, 0)
+	dateStr := platform.FormatDate(logDate)
+	for _, a := range m.attendances {
+		if !slices.Contains(scope, a.OrganizationID) {
+			continue
+		}
+		if empID != nil && a.EmployeeID != *empID {
+			continue
+		}
+		if logDate.Valid && a.LogDate != dateStr {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out, nil
 }
 
 func doHRReq(t *testing.T, h http.Handler, method, path, body, perm, ifMatch string) *httptest.ResponseRecorder {

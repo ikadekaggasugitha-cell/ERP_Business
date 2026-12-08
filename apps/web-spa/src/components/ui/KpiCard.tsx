@@ -66,7 +66,7 @@ export function KpiCard({
           {label}
         </span>
         {serviceId ? (
-          <span className="font-mono text-[10px] text-ink-muted shrink-0">
+          <span className="font-mono text-xs text-ink-muted shrink-0">
             {serviceId}
           </span>
         ) : icon ? (
@@ -76,7 +76,7 @@ export function KpiCard({
         ) : null}
       </div>
 
-      <div className="mt-2 text-[17px] sm:text-[18px] 2xl:text-[20px] font-semibold tracking-tight text-ink tabular-nums truncate">
+      <div className="mt-2 text-[22px] sm:text-2xl font-bold tracking-tight text-ink tabular-nums truncate">
         {value}
       </div>
 
@@ -86,7 +86,7 @@ export function KpiCard({
             {badge ? (
               <span
                 className={cn(
-                  'inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0',
+                  'inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
                   BADGE_TONE_CLASSES[badgeTone]
                 )}
               >
@@ -113,12 +113,12 @@ export function KpiCard({
               </span>
             ) : null}
             {subtitle ? (
-              <span className="text-[11px] text-ink-muted truncate">{subtitle}</span>
+              <span className="text-xs text-ink-muted truncate">{subtitle}</span>
             ) : null}
           </div>
 
           {freshness ? (
-            <span className="text-[11px] text-ink-muted shrink-0 font-mono">
+            <span className="text-xs text-ink-muted shrink-0 font-mono">
               {freshness}
             </span>
           ) : null}

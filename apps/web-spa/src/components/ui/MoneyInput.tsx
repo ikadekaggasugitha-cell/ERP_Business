@@ -76,7 +76,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     return (
       <div className="relative flex items-center w-full">
         {currency ? (
-          <span className="pointer-events-none absolute left-2 inline-flex items-center px-1.5 py-0.5 rounded border border-border bg-surface-muted text-[10.5px] font-semibold font-mono text-ink-2">
+          <span className="pointer-events-none absolute left-2 inline-flex items-center px-1.5 py-0.5 rounded border border-border bg-surface-muted text-xs font-semibold font-mono text-ink-2">
             {currency}
           </span>
         ) : null}

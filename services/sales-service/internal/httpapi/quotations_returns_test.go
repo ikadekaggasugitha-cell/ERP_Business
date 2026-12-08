@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/sinergiinvestasiproperti/erp/services/sales-service/internal/repository"
 )
 
 func TestSalesQuotationsConvertAndReturn(t *testing.T) {
@@ -50,7 +51,7 @@ func TestSalesQuotationsConvertAndReturn(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create quotation expected 201, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	var sq salesQuotationDTO
+	var sq repository.SalesQuotationDTO
 	_ = json.Unmarshal(rec.Body.Bytes(), &sq)
 	if sq.TotalAmount != "1000000.0000" || sq.Status != "Open" {
 		t.Fatalf("unexpected quotation: %+v", sq)
@@ -68,8 +69,8 @@ func TestSalesQuotationsConvertAndReturn(t *testing.T) {
 		t.Fatalf("convert quotation expected 201, got %d (%s)", recConv.Code, recConv.Body.String())
 	}
 	var convResp struct {
-		Quotation  salesQuotationDTO `json:"quotation"`
-		SalesOrder soDetailResp      `json:"salesOrder"`
+		Quotation  repository.SalesQuotationDTO `json:"quotation"`
+		SalesOrder soDetailResp                 `json:"salesOrder"`
 	}
 	_ = json.Unmarshal(recConv.Body.Bytes(), &convResp)
 	if convResp.Quotation.Status != "Converted" || convResp.SalesOrder.SoNo != "SO-FROM-SQ1" {

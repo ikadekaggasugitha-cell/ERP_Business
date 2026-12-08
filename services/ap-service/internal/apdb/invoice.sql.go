@@ -60,9 +60,9 @@ func (q *Queries) CountInvoices(ctx context.Context, status string) (int64, erro
 const createInvoice = `-- name: CreateInvoice :one
 INSERT INTO ap.ap_invoice (
     organization_id, invoice_no, vendor_id, invoice_date, due_date,
-    currency_code, total_amount, outstanding_amount, goods_receipt_ref, created_by
+    currency_code, total_amount, outstanding_amount, goods_receipt_ref, purchase_order_ref, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
 RETURNING id, invoice_date, status, row_version
 `
@@ -77,6 +77,7 @@ type CreateInvoiceParams struct {
 	TotalAmount       pgtype.Numeric `json:"total_amount"`
 	OutstandingAmount pgtype.Numeric `json:"outstanding_amount"`
 	GoodsReceiptRef   *string        `json:"goods_receipt_ref"`
+	PurchaseOrderRef  *string        `json:"purchase_order_ref"`
 	CreatedBy         uuid.UUID      `json:"created_by"`
 }
 
@@ -98,6 +99,7 @@ func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (C
 		arg.TotalAmount,
 		arg.OutstandingAmount,
 		arg.GoodsReceiptRef,
+		arg.PurchaseOrderRef,
 		arg.CreatedBy,
 	)
 	var i CreateInvoiceRow
@@ -271,7 +273,7 @@ func (q *Queries) DrainOutbox(ctx context.Context, limit int32) ([]DrainOutboxRo
 }
 
 const getInvoice = `-- name: GetInvoice :one
-SELECT id, organization_id, invoice_no, vendor_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, goods_receipt_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ap.ap_invoice
+SELECT id, organization_id, invoice_no, vendor_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, goods_receipt_ref, purchase_order_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ap.ap_invoice
 WHERE id = $1 AND invoice_date = $2 AND deleted_at IS NULL
 `
 
@@ -295,6 +297,7 @@ func (q *Queries) GetInvoice(ctx context.Context, arg GetInvoiceParams) (ApApInv
 		&i.OutstandingAmount,
 		&i.Status,
 		&i.GoodsReceiptRef,
+		&i.PurchaseOrderRef,
 		&i.GlJournalRef,
 		&i.CreatedAt,
 		&i.CreatedBy,
@@ -307,7 +310,7 @@ func (q *Queries) GetInvoice(ctx context.Context, arg GetInvoiceParams) (ApApInv
 }
 
 const getInvoiceByID = `-- name: GetInvoiceByID :one
-SELECT id, organization_id, invoice_no, vendor_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, goods_receipt_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ap.ap_invoice
+SELECT id, organization_id, invoice_no, vendor_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, goods_receipt_ref, purchase_order_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ap.ap_invoice
 WHERE id = $1 AND deleted_at IS NULL
 LIMIT 1
 `
@@ -327,6 +330,7 @@ func (q *Queries) GetInvoiceByID(ctx context.Context, id uuid.UUID) (ApApInvoice
 		&i.OutstandingAmount,
 		&i.Status,
 		&i.GoodsReceiptRef,
+		&i.PurchaseOrderRef,
 		&i.GlJournalRef,
 		&i.CreatedAt,
 		&i.CreatedBy,
@@ -339,7 +343,7 @@ func (q *Queries) GetInvoiceByID(ctx context.Context, id uuid.UUID) (ApApInvoice
 }
 
 const getInvoiceByRef = `-- name: GetInvoiceByRef :one
-SELECT id, organization_id, invoice_no, vendor_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, goods_receipt_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ap.ap_invoice
+SELECT id, organization_id, invoice_no, vendor_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, goods_receipt_ref, purchase_order_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ap.ap_invoice
 WHERE organization_id = $1 AND deleted_at IS NULL
   AND (id::text = $2::text OR invoice_no = $2::text)
 ORDER BY invoice_date DESC
@@ -366,6 +370,7 @@ func (q *Queries) GetInvoiceByRef(ctx context.Context, arg GetInvoiceByRefParams
 		&i.OutstandingAmount,
 		&i.Status,
 		&i.GoodsReceiptRef,
+		&i.PurchaseOrderRef,
 		&i.GlJournalRef,
 		&i.CreatedAt,
 		&i.CreatedBy,
@@ -493,7 +498,8 @@ func (q *Queries) ListInvoiceLines(ctx context.Context, arg ListInvoiceLinesPara
 
 const listInvoices = `-- name: ListInvoices :many
 SELECT id, invoice_no, vendor_id, invoice_date, due_date, status,
-       currency_code, total_amount, outstanding_amount, row_version
+       currency_code, total_amount, outstanding_amount,
+       goods_receipt_ref, purchase_order_ref, gl_journal_ref, row_version
 FROM ap.ap_invoice
 WHERE deleted_at IS NULL
   AND ($3::text = '' OR status = $3::text)
@@ -517,6 +523,9 @@ type ListInvoicesRow struct {
 	CurrencyCode      string         `json:"currency_code"`
 	TotalAmount       pgtype.Numeric `json:"total_amount"`
 	OutstandingAmount pgtype.Numeric `json:"outstanding_amount"`
+	GoodsReceiptRef   *string        `json:"goods_receipt_ref"`
+	PurchaseOrderRef  *string        `json:"purchase_order_ref"`
+	GlJournalRef      *string        `json:"gl_journal_ref"`
 	RowVersion        int32          `json:"row_version"`
 }
 
@@ -539,6 +548,9 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]L
 			&i.CurrencyCode,
 			&i.TotalAmount,
 			&i.OutstandingAmount,
+			&i.GoodsReceiptRef,
+			&i.PurchaseOrderRef,
+			&i.GlJournalRef,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

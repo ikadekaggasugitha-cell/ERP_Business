@@ -36,6 +36,7 @@ type CreateSOInput struct {
 	OrderDate      pgtype.Date
 	CurrencyCode   string
 	TotalAmount    pgtype.Numeric
+	QuotationID    *uuid.UUID
 	Lines          []CreateSOLineInput
 	CorrelationID  uuid.UUID
 	CreatedBy      uuid.UUID
@@ -78,6 +79,7 @@ func (r *SalesOrderRepository) CreateWithLines(ctx context.Context, scope []uuid
 			OrderDate:      in.OrderDate,
 			CurrencyCode:   in.CurrencyCode,
 			TotalAmount:    in.TotalAmount,
+			QuotationID:    in.QuotationID,
 			CorrelationID:  in.CorrelationID,
 			CreatedBy:      in.CreatedBy,
 		})

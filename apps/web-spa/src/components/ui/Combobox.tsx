@@ -183,7 +183,7 @@ export function Combobox({
                     <div className="min-w-0">
                       <div className="truncate">{opt.label}</div>
                       {opt.subtitle ? (
-                        <div className="text-[11px] text-ink-muted truncate">
+                        <div className="text-xs text-ink-muted truncate">
                           {opt.subtitle}
                         </div>
                       ) : null}

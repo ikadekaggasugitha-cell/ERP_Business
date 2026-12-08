@@ -4,12 +4,12 @@ import (
 	"context"
 	"math/big"
 	"net/http"
-	"sync"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/fixedasset-service/internal/fadb"
+	"github.com/sinergiinvestasiproperti/erp/services/fixedasset-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
@@ -27,24 +27,21 @@ type Store interface {
 	CapitalizeAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, txDate pgtype.Date, actor, corr uuid.UUID) (int32, error)
 	DepreciateAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, fiscalPeriodRef uuid.UUID, runDate pgtype.Date, unitsProduced, totalEstimatedUnits *big.Rat, actor, corr uuid.UUID) (fadb.CreateDepreciationEntryRow, string, string, int32, error)
 	DisposeAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, proceeds pgtype.Numeric, txDate pgtype.Date, notes *string, actor, corr uuid.UUID) (int32, string, error)
+	TransferAssetAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, targetFinOrg uuid.UUID, targetCostCenter *uuid.UUID, txDate pgtype.Date, reason string, actor, corr uuid.UUID) (repository.AssetTransferResult, error)
+	RevalueAssetAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, fairValue pgtype.Numeric, txDate pgtype.Date, reason string, actor, corr uuid.UUID) (repository.AssetRevaluationResult, error)
 	ListDepreciationEntries(ctx context.Context, scope []uuid.UUID, assetID uuid.UUID) ([]fadb.FaDepreciationEntry, error)
 	ListTransactions(ctx context.Context, scope []uuid.UUID, assetID uuid.UUID) ([]fadb.FaAssetTransaction, error)
 }
 
 type Server struct {
-	repo         Store
-	idem         *httpx.IdemStore
-	mu           sync.RWMutex
-	transfers    map[uuid.UUID][]map[string]any
-	revaluations map[uuid.UUID][]map[string]any
+	repo Store
+	idem *httpx.IdemStore
 }
 
 func NewServer(repo Store) *Server {
 	return &Server{
-		repo:         repo,
-		idem:         httpx.NewIdemStore(),
-		transfers:    make(map[uuid.UUID][]map[string]any),
-		revaluations: make(map[uuid.UUID][]map[string]any),
+		repo: repo,
+		idem: httpx.NewIdemStore(),
 	}
 }
 

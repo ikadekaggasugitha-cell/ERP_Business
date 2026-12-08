@@ -21,6 +21,7 @@ type ApApInvoice struct {
 	OutstandingAmount pgtype.Numeric     `json:"outstanding_amount"`
 	Status            string             `json:"status"`
 	GoodsReceiptRef   *string            `json:"goods_receipt_ref"`
+	PurchaseOrderRef  *string            `json:"purchase_order_ref"`
 	GlJournalRef      *string            `json:"gl_journal_ref"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	CreatedBy         uuid.UUID          `json:"created_by"`

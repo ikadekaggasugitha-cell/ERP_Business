@@ -1,5 +1,6 @@
 export type AppLocale = 'id' | 'en';
 export type AppTheme = 'light' | 'dark';
+export type AppDensity = 'compact' | 'cozy';
 export type PortalMode = 'backoffice' | 'admin' | 'reporting';
 
 export interface ApiFieldError {

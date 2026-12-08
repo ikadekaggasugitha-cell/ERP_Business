@@ -21,6 +21,7 @@ type fakeStore struct {
 	entry         gldb.GlJournalEntry
 	lines         []gldb.ListJournalLinesRow
 	updatedLines  []gldb.CreateJournalLineParams
+	recurring     []gldb.ListRecurringTemplatesRow
 	totDebit      string
 	totCredit     string
 	totFuncDebit  string
@@ -91,6 +92,29 @@ func (f *fakeStore) ReverseEntryAndEmit(_ context.Context, _ []uuid.UUID, orig g
 }
 func (f *fakeStore) ListAccountBalances(context.Context, []uuid.UUID, uuid.UUID, uuid.UUID, int32, int32) ([]gldb.ListAccountBalancesRow, int64, error) {
 	return nil, 0, nil
+}
+func (f *fakeStore) CreateRecurringTemplate(_ context.Context, _ []uuid.UUID, in gldb.CreateRecurringTemplateParams) (gldb.CreateRecurringTemplateRow, error) {
+	id := uuid.New()
+	now := pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true}
+	f.recurring = append(f.recurring, gldb.ListRecurringTemplatesRow{
+		ID: id, OrganizationID: in.OrganizationID, Code: in.Code, Name: in.Name,
+		Frequency: in.Frequency, NextRunDate: in.NextRunDate,
+		FinancialOrganizationID: in.FinancialOrganizationID, LedgerID: in.LedgerID, FiscalPeriodID: in.FiscalPeriodID,
+		CurrencyCode: in.CurrencyCode, ExchangeRate: in.ExchangeRate,
+		TotalDebit: in.TotalDebit, TotalCredit: in.TotalCredit,
+		TemplateLines: in.TemplateLines, CreatedAt: now, RowVersion: 1,
+	})
+	return gldb.CreateRecurringTemplateRow{
+		ID: id, OrganizationID: in.OrganizationID, Code: in.Code, Name: in.Name,
+		Frequency: in.Frequency, NextRunDate: in.NextRunDate,
+		FinancialOrganizationID: in.FinancialOrganizationID, LedgerID: in.LedgerID, FiscalPeriodID: in.FiscalPeriodID,
+		CurrencyCode: in.CurrencyCode, ExchangeRate: in.ExchangeRate,
+		TotalDebit: in.TotalDebit, TotalCredit: in.TotalCredit,
+		TemplateLines: in.TemplateLines, CreatedAt: now, RowVersion: 1,
+	}, nil
+}
+func (f *fakeStore) ListRecurringTemplates(context.Context, []uuid.UUID, int32, int32) ([]gldb.ListRecurringTemplatesRow, int64, error) {
+	return f.recurring, int64(len(f.recurring)), nil
 }
 
 func TestCreateRejectsInvalidNumericAndPostEnforcesBR556(t *testing.T) {

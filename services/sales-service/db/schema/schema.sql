@@ -13,6 +13,7 @@ CREATE TABLE so.sales_order (
     currency_code   varchar(3)    NOT NULL,
     total_amount    numeric(20,4) NOT NULL DEFAULT 0,
     status          varchar(20)   NOT NULL DEFAULT 'Draft',
+    quotation_id    uuid,
     correlation_id  uuid          NOT NULL,
     created_at      timestamptz   NOT NULL DEFAULT now(),
     created_by      uuid          NOT NULL,
@@ -67,6 +68,43 @@ CREATE TABLE so.delivery_line (
     line_no         integer       NOT NULL,
     item_id         uuid          NOT NULL,
     delivered_qty   numeric(20,4) NOT NULL DEFAULT 0,
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE so.sales_quotation (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    quotation_no    varchar(50)   NOT NULL,
+    customer_id     uuid          NOT NULL,
+    quotation_date  date          NOT NULL,
+    valid_until     date,
+    currency_code   varchar(3)    NOT NULL DEFAULT 'IDR',
+    total_amount    numeric(20,4) NOT NULL DEFAULT 0,
+    status          varchar(20)   NOT NULL DEFAULT 'Open',
+    sales_order_id  uuid,
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE so.sales_quotation_line (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    quotation_id    uuid          NOT NULL,
+    line_no         integer       NOT NULL,
+    item_id         uuid          NOT NULL,
+    order_qty       numeric(20,4) NOT NULL DEFAULT 0,
+    unit_price      numeric(20,4) NOT NULL DEFAULT 0,
     created_at      timestamptz   NOT NULL DEFAULT now(),
     created_by      uuid          NOT NULL,
     updated_at      timestamptz   NOT NULL DEFAULT now(),

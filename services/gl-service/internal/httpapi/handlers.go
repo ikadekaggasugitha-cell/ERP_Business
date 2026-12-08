@@ -6,7 +6,6 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"sync"
 
 	"github.com/google/uuid"
 
@@ -24,20 +23,19 @@ type Store interface {
 	PostAndEmit(ctx context.Context, scope []uuid.UUID, entry gldb.GlJournalEntry, rowVer int32, actor uuid.UUID) (int64, error)
 	ReverseEntryAndEmit(ctx context.Context, scope []uuid.UUID, orig gldb.GlJournalEntry, rowVer int32, actor, corrID uuid.UUID) (gldb.CreateJournalEntryRow, int64, error)
 	ListAccountBalances(ctx context.Context, scope []uuid.UUID, ledgerID, periodID uuid.UUID, limit, offset int32) ([]gldb.ListAccountBalancesRow, int64, error)
+	CreateRecurringTemplate(ctx context.Context, scope []uuid.UUID, in gldb.CreateRecurringTemplateParams) (gldb.CreateRecurringTemplateRow, error)
+	ListRecurringTemplates(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]gldb.ListRecurringTemplatesRow, int64, error)
 }
 
 type Server struct {
-	repo      Store
-	idem      *httpx.IdemStore
-	recMu     sync.RWMutex
-	recurring map[uuid.UUID][]recurringTemplateDTO
+	repo Store
+	idem *httpx.IdemStore
 }
 
 func NewServer(repo Store) *Server {
 	return &Server{
-		repo:      repo,
-		idem:      httpx.NewIdemStore(),
-		recurring: make(map[uuid.UUID][]recurringTemplateDTO),
+		repo: repo,
+		idem: httpx.NewIdemStore(),
 	}
 }
 

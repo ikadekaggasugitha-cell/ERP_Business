@@ -9,6 +9,7 @@ export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 export interface AppDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSave?: () => void;
   title: string;
   description?: string;
   size?: DialogSize;
@@ -28,6 +29,7 @@ const SIZE_MAP: Record<DialogSize, string> = {
 export function AppDialog({
   open,
   onOpenChange,
+  onSave,
   title,
   description,
   size = 'lg',
@@ -37,6 +39,31 @@ export function AppDialog({
 }: AppDialogProps) {
   const { t } = useTranslation();
   const hasDescription = Boolean(description?.trim());
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (onSave) {
+          onSave();
+          return;
+        }
+        const root = containerRef.current;
+        if (!root) return;
+        const form = root.querySelector('form');
+        if (form) {
+          form.requestSubmit();
+          return;
+        }
+        const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]:not(:disabled)');
+        submitBtn?.click();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onSave]);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -48,6 +75,7 @@ export function AppDialog({
             {...(!hasDescription ? { 'aria-describedby': undefined } : {})}
           >
             <div
+              ref={containerRef}
               className={cn(
                 'animate-erp-dialog-in relative w-full rounded-md border border-border bg-surface text-ink shadow-[var(--shadow-dialog)] focus:outline-none',
                 'flex flex-col max-h-[88vh]',

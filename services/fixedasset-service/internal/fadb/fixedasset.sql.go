@@ -723,3 +723,60 @@ func (q *Queries) UpdateFixedAssetDraft(ctx context.Context, arg UpdateFixedAsse
 	err := row.Scan(&row_version)
 	return row_version, err
 }
+
+const updateFixedAssetRevaluation = `-- name: UpdateFixedAssetRevaluation :one
+UPDATE fa.fixed_asset
+SET net_book_value = $3,
+    updated_by = $4
+WHERE id = $1 AND row_version = $2 AND status = 'Active' AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type UpdateFixedAssetRevaluationParams struct {
+	ID           uuid.UUID      `json:"id"`
+	RowVersion   int32          `json:"row_version"`
+	NetBookValue pgtype.Numeric `json:"net_book_value"`
+	UpdatedBy    *uuid.UUID     `json:"updated_by"`
+}
+
+func (q *Queries) UpdateFixedAssetRevaluation(ctx context.Context, arg UpdateFixedAssetRevaluationParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateFixedAssetRevaluation,
+		arg.ID,
+		arg.RowVersion,
+		arg.NetBookValue,
+		arg.UpdatedBy,
+	)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
+}
+
+const updateFixedAssetTransfer = `-- name: UpdateFixedAssetTransfer :one
+UPDATE fa.fixed_asset
+SET financial_organization_ref = $3,
+    cost_center_ref = COALESCE($4, cost_center_ref),
+    updated_by = $5
+WHERE id = $1 AND row_version = $2 AND status <> 'Disposed' AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type UpdateFixedAssetTransferParams struct {
+	ID                       uuid.UUID  `json:"id"`
+	RowVersion               int32      `json:"row_version"`
+	FinancialOrganizationRef uuid.UUID  `json:"financial_organization_ref"`
+	CostCenterRef            *uuid.UUID `json:"cost_center_ref"`
+	UpdatedBy                *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) UpdateFixedAssetTransfer(ctx context.Context, arg UpdateFixedAssetTransferParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateFixedAssetTransfer,
+		arg.ID,
+		arg.RowVersion,
+		arg.FinancialOrganizationRef,
+		arg.CostCenterRef,
+		arg.UpdatedBy,
+	)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
+}

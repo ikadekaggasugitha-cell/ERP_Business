@@ -163,3 +163,18 @@ func (r *Router) Match(apiPath string) (*httputil.ReverseProxy, bool) {
 	}
 	return nil, false
 }
+
+// TargetAndTransport returns the configured upstream target URL and HTTP RoundTripper
+// for a service key (e.g. "PROCUREMENT_SERVICE_URL").
+func (r *Router) TargetAndTransport(serviceEnvKey string) (*url.URL, http.RoundTripper, bool) {
+	for _, rule := range r.rules {
+		if rule.Service == serviceEnvKey {
+			tr := http.DefaultTransport
+			if rule.Proxy != nil && rule.Proxy.Transport != nil {
+				tr = rule.Proxy.Transport
+			}
+			return rule.Target, tr, true
+		}
+	}
+	return nil, nil, false
+}

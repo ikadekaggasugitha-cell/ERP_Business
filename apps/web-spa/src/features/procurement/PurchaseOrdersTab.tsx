@@ -188,7 +188,7 @@ export function PurchaseOrdersTab({
               Receive
             </Button>
           ) : (
-            <span className="text-[11px] text-ink-muted">View only</span>
+            <span className="text-xs text-ink-muted">View only</span>
           )}
         </div>
       ),

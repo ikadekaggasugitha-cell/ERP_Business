@@ -170,3 +170,32 @@ DO UPDATE SET status = EXCLUDED.status, updated_at = now();
 SELECT status
 FROM gl.fiscal_period_status
 WHERE organization_id = $1 AND period_id = $2;
+
+-- name: CreateRecurringTemplate :one
+INSERT INTO gl.recurring_journal_template (
+    organization_id, code, name, frequency, next_run_date,
+    financial_organization_id, ledger_id, fiscal_period_id,
+    currency_code, exchange_rate, total_debit, total_credit,
+    template_lines, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+)
+RETURNING id, organization_id, code, name, frequency, next_run_date,
+          financial_organization_id, ledger_id, fiscal_period_id,
+          currency_code, exchange_rate, total_debit, total_credit,
+          template_lines, created_at, row_version;
+
+-- name: ListRecurringTemplates :many
+SELECT id, organization_id, code, name, frequency, next_run_date,
+       financial_organization_id, ledger_id, fiscal_period_id,
+       currency_code, exchange_rate, total_debit, total_credit,
+       template_lines, created_at, row_version
+FROM gl.recurring_journal_template
+WHERE deleted_at IS NULL
+ORDER BY created_at DESC, code ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountRecurringTemplates :one
+SELECT count(*)
+FROM gl.recurring_journal_template
+WHERE deleted_at IS NULL;

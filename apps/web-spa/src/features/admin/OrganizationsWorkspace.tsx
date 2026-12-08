@@ -176,12 +176,12 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
                 <span className="font-medium text-[var(--text-primary)]">{node.name}</span>
                 <StatusBadge status={node.status} />
                 {typeInfo && (
-                  <span className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+                  <span className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]">
                     {typeInfo.name}
                   </span>
                 )}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+              <div className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">
                 path: {node.path} · effective {formatDate(node.effectiveFrom)}
               </div>
             </div>

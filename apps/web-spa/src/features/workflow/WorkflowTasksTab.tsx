@@ -65,7 +65,7 @@ export function WorkflowTasksTab({
             <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">
               {row.documentRef}
             </div>
-            <div className="font-mono text-[11px] text-[var(--text-muted)]">
+            <div className="font-mono text-xs text-[var(--text-muted)]">
               inst: {row.instanceId.slice(0, 8)}
             </div>
           </div>

@@ -2,12 +2,13 @@ package httpapi
 
 import (
 	"net/http"
-	"slices"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/sinergiinvestasiproperti/erp/services/hr-service/internal/hrdb"
+	"github.com/sinergiinvestasiproperti/erp/services/hr-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
@@ -17,24 +18,25 @@ func (h *Handler) handleListLeaveRequests(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	empFilter := strings.TrimSpace(r.URL.Query().Get("employeeId"))
-	statusFilter := strings.TrimSpace(r.URL.Query().Get("status"))
-
-	h.mu.RLock()
-	out := make([]leaveRequestRecord, 0, len(h.leaves))
-	for _, lv := range h.leaves {
-		if !slices.Contains(scope, lv.OrganizationID) {
-			continue
+	var empPtr *uuid.UUID
+	if raw := strings.TrimSpace(r.URL.Query().Get("employeeId")); raw != "" {
+		parsed, err := httpx.ParseUUIDParam("employeeId", raw)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
 		}
-		if empFilter != "" && lv.EmployeeID.String() != empFilter {
-			continue
-		}
-		if statusFilter != "" && !strings.EqualFold(lv.Status, statusFilter) {
-			continue
-		}
-		out = append(out, lv)
+		empPtr = &parsed
 	}
-	h.mu.RUnlock()
+	var statusPtr *string
+	if raw := strings.TrimSpace(r.URL.Query().Get("status")); raw != "" {
+		statusPtr = &raw
+	}
+
+	out, err := h.store.ListLeaveRequests(r.Context(), scope, empPtr, statusPtr)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
 		Data: out,
@@ -86,24 +88,23 @@ func (h *Handler) handleCreateLeaveRequest(w http.ResponseWriter, r *http.Reques
 		httpx.WriteError(w, r, httpx.Unprocessable("INVALID_DATE_RANGE", "endDate tidak boleh lebih awal dari startDate"))
 		return
 	}
-	days := int(endDate.Time.Sub(startDate.Time).Hours()/24) + 1
+	days := int32(endDate.Time.Sub(startDate.Time).Hours()/24) + 1
+	reason := strings.TrimSpace(req.Reason)
 
-	rec := leaveRequestRecord{
-		ID:             uuid.New(),
+	rec, err := h.store.CreateLeaveRequest(r.Context(), scope, hrdb.CreateLeaveRequestParams{
 		OrganizationID: scope[0],
 		EmployeeID:     empID,
 		LeaveType:      leaveType,
-		StartDate:      platform.FormatDate(startDate),
-		EndDate:        platform.FormatDate(endDate),
+		StartDate:      startDate,
+		EndDate:        endDate,
 		DaysCount:      days,
-		Reason:         strings.TrimSpace(req.Reason),
-		Status:         "Pending",
+		Reason:         repository.OptStr(reason),
 		CreatedBy:      user,
-		CreatedAt:      time.Now().UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
 	}
-	h.mu.Lock()
-	h.leaves = append(h.leaves, rec)
-	h.mu.Unlock()
 
 	httpx.SaveIDResponse(w, h.idem, scope, idemKey, reqHash, http.StatusCreated, 1, rec)
 }
@@ -119,25 +120,12 @@ func (h *Handler) handleApproveLeaveRequest(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	for i := range h.leaves {
-		if h.leaves[i].ID == id && slices.Contains(scope, h.leaves[i].OrganizationID) {
-			if h.leaves[i].Status != "Pending" {
-				httpx.WriteError(w, r, httpx.Conflict("INVALID_STATE", "leave request tidak berstatus Pending"))
-				return
-			}
-			if h.leaves[i].CreatedBy == user && !httpx.HasRole(r.Context(), "SYSTEM_ADMIN") {
-				httpx.WriteError(w, r, httpx.Forbidden("pembuat pengajuan cuti tidak dapat menyetujui pengajuannya sendiri (SoD)"))
-				return
-			}
-			h.leaves[i].Status = "Approved"
-			h.leaves[i].ApprovedBy = &user
-			httpx.WriteJSON(w, http.StatusOK, h.leaves[i])
-			return
-		}
+	rec, err := h.store.ApproveLeaveRequest(r.Context(), scope, id, user, httpx.HasRole(r.Context(), "SYSTEM_ADMIN"))
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
 	}
-	httpx.WriteError(w, r, httpx.NotFound("leave request tidak ditemukan"))
+	httpx.WriteJSON(w, http.StatusOK, rec)
 }
 
 func (h *Handler) handleListAttendanceLogs(w http.ResponseWriter, r *http.Request) {
@@ -145,24 +133,30 @@ func (h *Handler) handleListAttendanceLogs(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	empFilter := strings.TrimSpace(r.URL.Query().Get("employeeId"))
-	dateFilter := strings.TrimSpace(r.URL.Query().Get("date"))
-
-	h.mu.RLock()
-	out := make([]attendanceLogRecord, 0, len(h.attendances))
-	for _, a := range h.attendances {
-		if !slices.Contains(scope, a.OrganizationID) {
-			continue
+	var empPtr *uuid.UUID
+	if raw := strings.TrimSpace(r.URL.Query().Get("employeeId")); raw != "" {
+		parsed, err := httpx.ParseUUIDParam("employeeId", raw)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
 		}
-		if empFilter != "" && a.EmployeeID.String() != empFilter {
-			continue
-		}
-		if dateFilter != "" && a.LogDate != dateFilter {
-			continue
-		}
-		out = append(out, a)
+		empPtr = &parsed
 	}
-	h.mu.RUnlock()
+	var logDate pgtype.Date
+	if raw := strings.TrimSpace(r.URL.Query().Get("date")); raw != "" {
+		parsed, err := platform.ParseDate(raw)
+		if err != nil {
+			httpx.WriteError(w, r, httpx.BadRequest("date harus YYYY-MM-DD"))
+			return
+		}
+		logDate = parsed
+	}
+
+	out, err := h.store.ListAttendanceLogs(r.Context(), scope, empPtr, logDate)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
 		Data: out,
@@ -207,20 +201,20 @@ func (h *Handler) handleCreateAttendanceLog(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	rec := attendanceLogRecord{
-		ID:             uuid.New(),
+	rec, err := h.store.CreateAttendanceLog(r.Context(), scope, hrdb.CreateAttendanceLogParams{
 		OrganizationID: scope[0],
 		EmployeeID:     empID,
-		LogDate:        platform.FormatDate(logDate),
+		LogDate:        logDate,
 		Status:         status,
-		ClockIn:        strings.TrimSpace(req.ClockIn),
-		ClockOut:       strings.TrimSpace(req.ClockOut),
-		Notes:          strings.TrimSpace(req.Notes),
+		ClockIn:        repository.OptStr(strings.TrimSpace(req.ClockIn)),
+		ClockOut:       repository.OptStr(strings.TrimSpace(req.ClockOut)),
+		Notes:          repository.OptStr(strings.TrimSpace(req.Notes)),
 		CreatedBy:      user,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
 	}
-	h.mu.Lock()
-	h.attendances = append(h.attendances, rec)
-	h.mu.Unlock()
 
 	httpx.SaveIDResponse(w, h.idem, scope, idemKey, reqHash, http.StatusCreated, 1, rec)
 }

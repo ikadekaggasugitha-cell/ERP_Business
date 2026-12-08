@@ -47,7 +47,7 @@ function GlReportTooltip({
       <p className="mt-1 font-money font-bold text-ink">
         {formatCurrency(item.closingTotal, currency, locale)}
       </p>
-      <p className="text-[11px] text-ink-muted">{item.count} accounts</p>
+      <p className="text-xs text-ink-muted">{item.count} accounts</p>
     </div>
   );
 }
@@ -224,9 +224,9 @@ export function GlSnapshotsTab({
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height={240} minWidth={220}>
               <BarChart data={glMetrics.series}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.45} />
-                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} width={56} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" opacity={0.7} />
+                <XAxis dataKey="category" tick={{ fontSize: 12, fill: 'var(--erp-ink-muted)' }} />
+                <YAxis tick={{ fontSize: 12, fill: 'var(--erp-ink-muted)' }} width={56} />
                 <Tooltip content={<GlReportTooltip currency={baseCurrency} locale={locale} />} />
                 <Bar dataKey="chartValue" radius={[6, 6, 0, 0]} maxBarSize={48}>
                   {glMetrics.series.map((e) => (

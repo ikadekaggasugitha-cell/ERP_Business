@@ -45,6 +45,19 @@ func (q *Queries) CountJournalEntries(ctx context.Context) (int64, error) {
 	return total, err
 }
 
+const countRecurringTemplates = `-- name: CountRecurringTemplates :one
+SELECT count(*)
+FROM gl.recurring_journal_template
+WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountRecurringTemplates(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countRecurringTemplates)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createJournalEntry = `-- name: CreateJournalEntry :one
 INSERT INTO gl.journal_entry (
     organization_id, journal_no, financial_organization_id, ledger_id, fiscal_period_id,
@@ -143,6 +156,96 @@ func (q *Queries) CreateJournalLine(ctx context.Context, arg CreateJournalLinePa
 		arg.CreatedBy,
 	)
 	return err
+}
+
+const createRecurringTemplate = `-- name: CreateRecurringTemplate :one
+INSERT INTO gl.recurring_journal_template (
+    organization_id, code, name, frequency, next_run_date,
+    financial_organization_id, ledger_id, fiscal_period_id,
+    currency_code, exchange_rate, total_debit, total_credit,
+    template_lines, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+)
+RETURNING id, organization_id, code, name, frequency, next_run_date,
+          financial_organization_id, ledger_id, fiscal_period_id,
+          currency_code, exchange_rate, total_debit, total_credit,
+          template_lines, created_at, row_version
+`
+
+type CreateRecurringTemplateParams struct {
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	Code                    string         `json:"code"`
+	Name                    string         `json:"name"`
+	Frequency               string         `json:"frequency"`
+	NextRunDate             pgtype.Date    `json:"next_run_date"`
+	FinancialOrganizationID *uuid.UUID     `json:"financial_organization_id"`
+	LedgerID                *uuid.UUID     `json:"ledger_id"`
+	FiscalPeriodID          *uuid.UUID     `json:"fiscal_period_id"`
+	CurrencyCode            string         `json:"currency_code"`
+	ExchangeRate            pgtype.Numeric `json:"exchange_rate"`
+	TotalDebit              pgtype.Numeric `json:"total_debit"`
+	TotalCredit             pgtype.Numeric `json:"total_credit"`
+	TemplateLines           []byte         `json:"template_lines"`
+	CreatedBy               uuid.UUID      `json:"created_by"`
+}
+
+type CreateRecurringTemplateRow struct {
+	ID                      uuid.UUID          `json:"id"`
+	OrganizationID          uuid.UUID          `json:"organization_id"`
+	Code                    string             `json:"code"`
+	Name                    string             `json:"name"`
+	Frequency               string             `json:"frequency"`
+	NextRunDate             pgtype.Date        `json:"next_run_date"`
+	FinancialOrganizationID *uuid.UUID         `json:"financial_organization_id"`
+	LedgerID                *uuid.UUID         `json:"ledger_id"`
+	FiscalPeriodID          *uuid.UUID         `json:"fiscal_period_id"`
+	CurrencyCode            string             `json:"currency_code"`
+	ExchangeRate            pgtype.Numeric     `json:"exchange_rate"`
+	TotalDebit              pgtype.Numeric     `json:"total_debit"`
+	TotalCredit             pgtype.Numeric     `json:"total_credit"`
+	TemplateLines           []byte             `json:"template_lines"`
+	CreatedAt               pgtype.Timestamptz `json:"created_at"`
+	RowVersion              int32              `json:"row_version"`
+}
+
+func (q *Queries) CreateRecurringTemplate(ctx context.Context, arg CreateRecurringTemplateParams) (CreateRecurringTemplateRow, error) {
+	row := q.db.QueryRow(ctx, createRecurringTemplate,
+		arg.OrganizationID,
+		arg.Code,
+		arg.Name,
+		arg.Frequency,
+		arg.NextRunDate,
+		arg.FinancialOrganizationID,
+		arg.LedgerID,
+		arg.FiscalPeriodID,
+		arg.CurrencyCode,
+		arg.ExchangeRate,
+		arg.TotalDebit,
+		arg.TotalCredit,
+		arg.TemplateLines,
+		arg.CreatedBy,
+	)
+	var i CreateRecurringTemplateRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.Code,
+		&i.Name,
+		&i.Frequency,
+		&i.NextRunDate,
+		&i.FinancialOrganizationID,
+		&i.LedgerID,
+		&i.FiscalPeriodID,
+		&i.CurrencyCode,
+		&i.ExchangeRate,
+		&i.TotalDebit,
+		&i.TotalCredit,
+		&i.TemplateLines,
+		&i.CreatedAt,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const deleteJournalLines = `-- name: DeleteJournalLines :exec
@@ -652,6 +755,78 @@ func (q *Queries) ListJournalLines(ctx context.Context, arg ListJournalLinesPara
 			&i.CreditAmount,
 			&i.FunctionalAmount,
 			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRecurringTemplates = `-- name: ListRecurringTemplates :many
+SELECT id, organization_id, code, name, frequency, next_run_date,
+       financial_organization_id, ledger_id, fiscal_period_id,
+       currency_code, exchange_rate, total_debit, total_credit,
+       template_lines, created_at, row_version
+FROM gl.recurring_journal_template
+WHERE deleted_at IS NULL
+ORDER BY created_at DESC, code ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListRecurringTemplatesParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListRecurringTemplatesRow struct {
+	ID                      uuid.UUID          `json:"id"`
+	OrganizationID          uuid.UUID          `json:"organization_id"`
+	Code                    string             `json:"code"`
+	Name                    string             `json:"name"`
+	Frequency               string             `json:"frequency"`
+	NextRunDate             pgtype.Date        `json:"next_run_date"`
+	FinancialOrganizationID *uuid.UUID         `json:"financial_organization_id"`
+	LedgerID                *uuid.UUID         `json:"ledger_id"`
+	FiscalPeriodID          *uuid.UUID         `json:"fiscal_period_id"`
+	CurrencyCode            string             `json:"currency_code"`
+	ExchangeRate            pgtype.Numeric     `json:"exchange_rate"`
+	TotalDebit              pgtype.Numeric     `json:"total_debit"`
+	TotalCredit             pgtype.Numeric     `json:"total_credit"`
+	TemplateLines           []byte             `json:"template_lines"`
+	CreatedAt               pgtype.Timestamptz `json:"created_at"`
+	RowVersion              int32              `json:"row_version"`
+}
+
+func (q *Queries) ListRecurringTemplates(ctx context.Context, arg ListRecurringTemplatesParams) ([]ListRecurringTemplatesRow, error) {
+	rows, err := q.db.Query(ctx, listRecurringTemplates, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRecurringTemplatesRow
+	for rows.Next() {
+		var i ListRecurringTemplatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Code,
+			&i.Name,
+			&i.Frequency,
+			&i.NextRunDate,
+			&i.FinancialOrganizationID,
+			&i.LedgerID,
+			&i.FiscalPeriodID,
+			&i.CurrencyCode,
+			&i.ExchangeRate,
+			&i.TotalDebit,
+			&i.TotalCredit,
+			&i.TemplateLines,
+			&i.CreatedAt,
+			&i.RowVersion,
 		); err != nil {
 			return nil, err
 		}

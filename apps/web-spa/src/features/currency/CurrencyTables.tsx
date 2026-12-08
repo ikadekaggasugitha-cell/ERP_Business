@@ -53,7 +53,7 @@ export function CurrenciesTab({
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-bold text-ink">{row.code}</span>
           {CORE_ISO_CODES.has(row.code) && (
-            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">
+            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-semibold text-ink-2">
               ISO
             </span>
           )}

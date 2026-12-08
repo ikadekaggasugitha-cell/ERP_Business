@@ -193,7 +193,7 @@ export function JournalsWorkspace({
             <span title={row.journalNo} className="font-mono font-bold text-accent">
               {shortenEmbeddedUuids(row.journalNo)}
             </span>
-            <p className="text-[11px] text-ink-muted truncate">
+            <p className="text-xs text-ink-muted truncate">
               {ledgersById.get(row.ledgerId)?.code ?? row.journalSource}
             </p>
           </div>

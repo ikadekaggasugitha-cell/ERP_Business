@@ -22,6 +22,7 @@ import (
 type memSalesStore struct {
 	orders     map[uuid.UUID]repository.SalesOrderDetail
 	deliveries map[uuid.UUID]repository.DeliveryDetail
+	quotations map[uuid.UUID]repository.SalesQuotationDTO
 	confirmWH  *uuid.UUID
 }
 
@@ -29,6 +30,7 @@ func newMemSalesStore() *memSalesStore {
 	return &memSalesStore{
 		orders:     make(map[uuid.UUID]repository.SalesOrderDetail),
 		deliveries: make(map[uuid.UUID]repository.DeliveryDetail),
+		quotations: make(map[uuid.UUID]repository.SalesQuotationDTO),
 	}
 }
 
@@ -235,6 +237,95 @@ func (m *memSalesStore) ListDeliveriesWithCount(_ context.Context, _ []uuid.UUID
 		})
 	}
 	return out, int64(len(out)), nil
+}
+
+func (m *memSalesStore) CreateQuotation(_ context.Context, _ []uuid.UUID, in repository.CreateQuotationInput) (repository.SalesQuotationDTO, error) {
+	id := uuid.New()
+	lines := make([]repository.SalesQuotationLineDTO, 0, len(in.Lines))
+	for _, l := range in.Lines {
+		lines = append(lines, repository.SalesQuotationLineDTO{
+			LineNo:    l.LineNo,
+			ItemID:    l.ItemID.String(),
+			OrderQty:  platform.FormatNumeric(l.OrderQty, 4),
+			UnitPrice: platform.FormatNumeric(l.UnitPrice, 4),
+		})
+	}
+	validStr := ""
+	if in.ValidUntil.Valid {
+		validStr = platform.FormatDate(in.ValidUntil)
+	}
+	dto := repository.SalesQuotationDTO{
+		ID:             id.String(),
+		OrganizationID: in.OrganizationID.String(),
+		QuotationNo:    in.QuotationNo,
+		CustomerID:     in.CustomerID.String(),
+		QuotationDate:  platform.FormatDate(in.QuotationDate),
+		ValidUntil:     validStr,
+		CurrencyCode:   in.CurrencyCode,
+		TotalAmount:    platform.FormatNumeric(in.TotalAmount, 4),
+		Status:         "Open",
+		Lines:          lines,
+		RowVersion:     1,
+	}
+	m.quotations[id] = dto
+	return dto, nil
+}
+
+func (m *memSalesStore) ListQuotationsWithCount(_ context.Context, _ []uuid.UUID, status *string, _, _ int32) ([]repository.SalesQuotationDTO, int64, error) {
+	out := make([]repository.SalesQuotationDTO, 0)
+	for _, q := range m.quotations {
+		if status != nil && !strings.EqualFold(q.Status, *status) {
+			continue
+		}
+		out = append(out, q)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (m *memSalesStore) ConvertQuotationToOrder(ctx context.Context, scope []uuid.UUID, quotationID uuid.UUID, soNo string, orderDate pgtype.Date, actor, corrID uuid.UUID) (repository.SalesQuotationDTO, repository.SalesOrderDetail, error) {
+	q, ok := m.quotations[quotationID]
+	if !ok {
+		return repository.SalesQuotationDTO{}, repository.SalesOrderDetail{}, httpx.NotFound("sales quotation tidak ditemukan")
+	}
+	if q.Status == "Converted" {
+		return repository.SalesQuotationDTO{}, repository.SalesOrderDetail{}, httpx.Conflict("ALREADY_CONVERTED", "sales quotation sudah dikonversi menjadi sales order")
+	}
+	qOrg, _ := uuid.Parse(q.OrganizationID)
+	custID, _ := uuid.Parse(q.CustomerID)
+	finalSoNo := soNo
+	if finalSoNo == "" {
+		finalSoNo = "SO-" + q.QuotationNo
+	}
+	totNum, _ := platform.ParseNumeric(q.TotalAmount)
+	soLines := make([]repository.CreateSOLineInput, 0, len(q.Lines))
+	for _, l := range q.Lines {
+		itemID, _ := uuid.Parse(l.ItemID)
+		qNum, _ := platform.ParseNumeric(l.OrderQty)
+		pNum, _ := platform.ParseNumeric(l.UnitPrice)
+		soLines = append(soLines, repository.CreateSOLineInput{
+			LineNo: l.LineNo, ItemID: itemID, OrderQty: qNum, UnitPrice: pNum,
+		})
+	}
+	soDetail, err := m.CreateWithLines(ctx, scope, repository.CreateSOInput{
+		OrganizationID: qOrg,
+		SoNo:           finalSoNo,
+		CustomerID:     custID,
+		OrderDate:      orderDate,
+		CurrencyCode:   q.CurrencyCode,
+		TotalAmount:    totNum,
+		QuotationID:    &quotationID,
+		Lines:          soLines,
+		CorrelationID:  corrID,
+		CreatedBy:      actor,
+	})
+	if err != nil {
+		return repository.SalesQuotationDTO{}, repository.SalesOrderDetail{}, err
+	}
+	q.Status = "Converted"
+	q.SalesOrderID = soDetail.Header.ID.String()
+	q.RowVersion++
+	m.quotations[quotationID] = q
+	return q, soDetail, nil
 }
 
 func doSalesReq(t *testing.T, h http.Handler, method, path, body, perm, ifMatch string) *httptest.ResponseRecorder {

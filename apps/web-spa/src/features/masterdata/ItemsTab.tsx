@@ -123,7 +123,7 @@ export function ItemsTab({
               </Button>
             </>
           ) : (
-            <span className="text-[11px] text-ink-muted">Read only</span>
+            <span className="text-xs text-ink-muted">Read only</span>
           )}
         </div>
       ),

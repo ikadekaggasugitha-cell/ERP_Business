@@ -148,9 +148,9 @@ func (q *Queries) CreateBankStatementLine(ctx context.Context, arg CreateBankSta
 const createPayment = `-- name: CreatePayment :one
 INSERT INTO trs.payment (
     organization_id, payment_no, payment_type, bank_account_id, party_id,
-    amount, payment_date, external_ref, correlation_id, created_by
+    amount, payment_date, external_ref, gl_journal_ref, correlation_id, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
 RETURNING id, status, row_version
 `
@@ -164,6 +164,7 @@ type CreatePaymentParams struct {
 	Amount         pgtype.Numeric `json:"amount"`
 	PaymentDate    pgtype.Date    `json:"payment_date"`
 	ExternalRef    *string        `json:"external_ref"`
+	GlJournalRef   *string        `json:"gl_journal_ref"`
 	CorrelationID  uuid.UUID      `json:"correlation_id"`
 	CreatedBy      uuid.UUID      `json:"created_by"`
 }
@@ -186,6 +187,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (C
 		arg.Amount,
 		arg.PaymentDate,
 		arg.ExternalRef,
+		arg.GlJournalRef,
 		arg.CorrelationID,
 		arg.CreatedBy,
 	)
@@ -353,7 +355,7 @@ func (q *Queries) GetBankAccount(ctx context.Context, id uuid.UUID) (TrsBankAcco
 
 const getPayment = `-- name: GetPayment :one
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id,
-       amount, payment_date, status, external_ref, correlation_id,
+       amount, payment_date, status, external_ref, gl_journal_ref, correlation_id,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM trs.payment
 WHERE id = $1 AND deleted_at IS NULL
@@ -373,6 +375,7 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (TrsPayment, err
 		&i.PaymentDate,
 		&i.Status,
 		&i.ExternalRef,
+		&i.GlJournalRef,
 		&i.CorrelationID,
 		&i.CreatedAt,
 		&i.CreatedBy,
@@ -583,7 +586,7 @@ func (q *Queries) ListPaymentAllocations(ctx context.Context, paymentID uuid.UUI
 
 const listPayments = `-- name: ListPayments :many
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id, amount,
-       payment_date, status, external_ref, row_version
+       payment_date, status, external_ref, gl_journal_ref, row_version
 FROM trs.payment
 WHERE deleted_at IS NULL
   AND ($3::text IS NULL OR status = $3::text)
@@ -610,6 +613,7 @@ type ListPaymentsRow struct {
 	PaymentDate    pgtype.Date    `json:"payment_date"`
 	Status         string         `json:"status"`
 	ExternalRef    *string        `json:"external_ref"`
+	GlJournalRef   *string        `json:"gl_journal_ref"`
 	RowVersion     int32          `json:"row_version"`
 }
 
@@ -639,6 +643,7 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 			&i.PaymentDate,
 			&i.Status,
 			&i.ExternalRef,
+			&i.GlJournalRef,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

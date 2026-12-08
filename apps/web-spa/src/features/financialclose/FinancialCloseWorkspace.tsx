@@ -250,7 +250,7 @@ export function FinancialCloseWorkspace() {
                   <p className="font-semibold">
                     {task.taskOrder}. {task.taskName}
                   </p>
-                  <p className="text-[11px] text-ink-muted">{task.isMandatory ? 'Mandatory' : 'Optional'}</p>
+                  <p className="text-xs text-ink-muted">{task.isMandatory ? 'Mandatory' : 'Optional'}</p>
                 </div>
                 {task.status === 'Completed' ? (
                   <StatusBadge status="COMPLETED" label="Completed" />

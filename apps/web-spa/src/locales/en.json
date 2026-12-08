@@ -33,6 +33,9 @@
     "closeDialog": "Close dialog",
     "closePanel": "Close panel",
     "switchLanguage": "Switch language ID/EN",
+    "toggleDensity": "Toggle content density",
+    "densityCompact": "Compact",
+    "densityCozy": "Cozy",
     "menu": "Menu",
     "demoShort": "Demo"
   },
@@ -206,6 +209,15 @@
     "switchToDark": "Switch to Dark Mode",
     "switchToId": "Switch Language to Indonesian (ID)",
     "switchToEn": "Switch Language to English (EN)",
+    "switchDensityCompact": "Switch to Compact Density",
+    "switchDensityCozy": "Switch to Cozy Density",
     "switchPortalPrefix": "Switch Portal"
+  },
+  "documentFlow": {
+    "title": "End-to-End Document Flow",
+    "loading": "Loading cross-module document chain...",
+    "error": "Failed to load document flow.",
+    "empty": "No linked documents found for this transaction chain.",
+    "current": "Current"
   }
 }

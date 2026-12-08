@@ -33,6 +33,9 @@
     "closeDialog": "Tutup dialog",
     "closePanel": "Tutup panel",
     "switchLanguage": "Ganti bahasa ID/EN",
+    "toggleDensity": "Ubah kepadatan tabel",
+    "densityCompact": "Compact",
+    "densityCozy": "Cozy",
     "menu": "Menu",
     "demoShort": "Demo"
   },
@@ -206,6 +209,15 @@
     "switchToDark": "Aktifkan Mode Gelap",
     "switchToId": "Ubah Bahasa ke Indonesia (ID)",
     "switchToEn": "Ubah Bahasa ke English (EN)",
+    "switchDensityCompact": "Gunakan Tampilan Compact (Padat)",
+    "switchDensityCozy": "Gunakan Tampilan Cozy (Lega)",
     "switchPortalPrefix": "Buka Portal"
+  },
+  "documentFlow": {
+    "title": "Alur Dokumen Terintegrasi (Document Flow)",
+    "loading": "Memuat rantai dokumen lintas modul...",
+    "error": "Gagal memuat alur dokumen.",
+    "empty": "Belum ada dokumen terhubung dalam rantai transaksi ini.",
+    "current": "Dokumen Aktif"
   }
 }

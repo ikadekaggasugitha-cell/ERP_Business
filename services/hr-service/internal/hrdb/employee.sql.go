@@ -12,6 +12,55 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const approveLeaveRequest = `-- name: ApproveLeaveRequest :one
+UPDATE hr.leave_request
+SET status = 'Approved', approved_by = $2, updated_by = $2
+WHERE id = $1 AND status = 'Pending' AND deleted_at IS NULL
+RETURNING id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
+`
+
+type ApproveLeaveRequestParams struct {
+	ID         uuid.UUID  `json:"id"`
+	ApprovedBy *uuid.UUID `json:"approved_by"`
+}
+
+type ApproveLeaveRequestRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	LeaveType      string             `json:"leave_type"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	DaysCount      int32              `json:"days_count"`
+	Reason         *string            `json:"reason"`
+	Status         string             `json:"status"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) ApproveLeaveRequest(ctx context.Context, arg ApproveLeaveRequestParams) (ApproveLeaveRequestRow, error) {
+	row := q.db.QueryRow(ctx, approveLeaveRequest, arg.ID, arg.ApprovedBy)
+	var i ApproveLeaveRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.EmployeeID,
+		&i.LeaveType,
+		&i.StartDate,
+		&i.EndDate,
+		&i.DaysCount,
+		&i.Reason,
+		&i.Status,
+		&i.CreatedBy,
+		&i.ApprovedBy,
+		&i.CreatedAt,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const countActiveEmploymentsByEmployee = `-- name: CountActiveEmploymentsByEmployee :one
 SELECT count(*)::bigint
 FROM hr.employment
@@ -52,6 +101,66 @@ func (q *Queries) CountPositions(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createAttendanceLog = `-- name: CreateAttendanceLog :one
+INSERT INTO hr.attendance_log (
+    organization_id, employee_id, log_date, status, clock_in, clock_out, notes, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8
+)
+RETURNING id, organization_id, employee_id, log_date, status, clock_in, clock_out, notes, created_by, row_version
+`
+
+type CreateAttendanceLogParams struct {
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	EmployeeID     uuid.UUID   `json:"employee_id"`
+	LogDate        pgtype.Date `json:"log_date"`
+	Status         string      `json:"status"`
+	ClockIn        *string     `json:"clock_in"`
+	ClockOut       *string     `json:"clock_out"`
+	Notes          *string     `json:"notes"`
+	CreatedBy      uuid.UUID   `json:"created_by"`
+}
+
+type CreateAttendanceLogRow struct {
+	ID             uuid.UUID   `json:"id"`
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	EmployeeID     uuid.UUID   `json:"employee_id"`
+	LogDate        pgtype.Date `json:"log_date"`
+	Status         string      `json:"status"`
+	ClockIn        *string     `json:"clock_in"`
+	ClockOut       *string     `json:"clock_out"`
+	Notes          *string     `json:"notes"`
+	CreatedBy      uuid.UUID   `json:"created_by"`
+	RowVersion     int32       `json:"row_version"`
+}
+
+func (q *Queries) CreateAttendanceLog(ctx context.Context, arg CreateAttendanceLogParams) (CreateAttendanceLogRow, error) {
+	row := q.db.QueryRow(ctx, createAttendanceLog,
+		arg.OrganizationID,
+		arg.EmployeeID,
+		arg.LogDate,
+		arg.Status,
+		arg.ClockIn,
+		arg.ClockOut,
+		arg.Notes,
+		arg.CreatedBy,
+	)
+	var i CreateAttendanceLogRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.EmployeeID,
+		&i.LogDate,
+		&i.Status,
+		&i.ClockIn,
+		&i.ClockOut,
+		&i.Notes,
+		&i.CreatedBy,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const createCompensation = `-- name: CreateCompensation :one
@@ -245,6 +354,73 @@ func (q *Queries) CreateEmployment(ctx context.Context, arg CreateEmploymentPara
 		&i.EmploymentType,
 		&i.EffectiveFrom,
 		&i.EffectiveTo,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createLeaveRequest = `-- name: CreateLeaveRequest :one
+INSERT INTO hr.leave_request (
+    organization_id, employee_id, leave_type, start_date, end_date,
+    days_count, reason, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, 'Pending', $8
+)
+RETURNING id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
+`
+
+type CreateLeaveRequestParams struct {
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	EmployeeID     uuid.UUID   `json:"employee_id"`
+	LeaveType      string      `json:"leave_type"`
+	StartDate      pgtype.Date `json:"start_date"`
+	EndDate        pgtype.Date `json:"end_date"`
+	DaysCount      int32       `json:"days_count"`
+	Reason         *string     `json:"reason"`
+	CreatedBy      uuid.UUID   `json:"created_by"`
+}
+
+type CreateLeaveRequestRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	LeaveType      string             `json:"leave_type"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	DaysCount      int32              `json:"days_count"`
+	Reason         *string            `json:"reason"`
+	Status         string             `json:"status"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) CreateLeaveRequest(ctx context.Context, arg CreateLeaveRequestParams) (CreateLeaveRequestRow, error) {
+	row := q.db.QueryRow(ctx, createLeaveRequest,
+		arg.OrganizationID,
+		arg.EmployeeID,
+		arg.LeaveType,
+		arg.StartDate,
+		arg.EndDate,
+		arg.DaysCount,
+		arg.Reason,
+		arg.CreatedBy,
+	)
+	var i CreateLeaveRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.EmployeeID,
+		&i.LeaveType,
+		&i.StartDate,
+		&i.EndDate,
+		&i.DaysCount,
+		&i.Reason,
+		&i.Status,
+		&i.CreatedBy,
+		&i.ApprovedBy,
+		&i.CreatedAt,
 		&i.RowVersion,
 	)
 	return i, err
@@ -452,6 +628,49 @@ func (q *Queries) GetEmployeeByNationalIDHash(ctx context.Context, nationalIDHas
 	return i, err
 }
 
+const getLeaveRequest = `-- name: GetLeaveRequest :one
+SELECT id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
+FROM hr.leave_request
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetLeaveRequestRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	LeaveType      string             `json:"leave_type"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	DaysCount      int32              `json:"days_count"`
+	Reason         *string            `json:"reason"`
+	Status         string             `json:"status"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) GetLeaveRequest(ctx context.Context, id uuid.UUID) (GetLeaveRequestRow, error) {
+	row := q.db.QueryRow(ctx, getLeaveRequest, id)
+	var i GetLeaveRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.EmployeeID,
+		&i.LeaveType,
+		&i.StartDate,
+		&i.EndDate,
+		&i.DaysCount,
+		&i.Reason,
+		&i.Status,
+		&i.CreatedBy,
+		&i.ApprovedBy,
+		&i.CreatedAt,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const insertOutbox = `-- name: InsertOutbox :exec
 INSERT INTO hr.outbox (aggregate_type, aggregate_id, event_type, payload, organization_id, correlation_id)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -476,6 +695,64 @@ func (q *Queries) InsertOutbox(ctx context.Context, arg InsertOutboxParams) erro
 		arg.CorrelationID,
 	)
 	return err
+}
+
+const listAttendanceLogs = `-- name: ListAttendanceLogs :many
+SELECT id, organization_id, employee_id, log_date, status, clock_in, clock_out, notes, created_by, row_version
+FROM hr.attendance_log
+WHERE deleted_at IS NULL
+  AND ($1::uuid IS NULL OR employee_id = $1)
+  AND ($2::date IS NULL OR log_date = $2)
+ORDER BY log_date DESC, created_at DESC
+`
+
+type ListAttendanceLogsParams struct {
+	EmployeeID *uuid.UUID  `json:"employee_id"`
+	LogDate    pgtype.Date `json:"log_date"`
+}
+
+type ListAttendanceLogsRow struct {
+	ID             uuid.UUID   `json:"id"`
+	OrganizationID uuid.UUID   `json:"organization_id"`
+	EmployeeID     uuid.UUID   `json:"employee_id"`
+	LogDate        pgtype.Date `json:"log_date"`
+	Status         string      `json:"status"`
+	ClockIn        *string     `json:"clock_in"`
+	ClockOut       *string     `json:"clock_out"`
+	Notes          *string     `json:"notes"`
+	CreatedBy      uuid.UUID   `json:"created_by"`
+	RowVersion     int32       `json:"row_version"`
+}
+
+func (q *Queries) ListAttendanceLogs(ctx context.Context, arg ListAttendanceLogsParams) ([]ListAttendanceLogsRow, error) {
+	rows, err := q.db.Query(ctx, listAttendanceLogs, arg.EmployeeID, arg.LogDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAttendanceLogsRow
+	for rows.Next() {
+		var i ListAttendanceLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.EmployeeID,
+			&i.LogDate,
+			&i.Status,
+			&i.ClockIn,
+			&i.ClockOut,
+			&i.Notes,
+			&i.CreatedBy,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCompensationsByEmployee = `-- name: ListCompensationsByEmployee :many
@@ -627,6 +904,70 @@ func (q *Queries) ListEmploymentsByEmployee(ctx context.Context, employeeID uuid
 			&i.EmploymentType,
 			&i.EffectiveFrom,
 			&i.EffectiveTo,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLeaveRequests = `-- name: ListLeaveRequests :many
+SELECT id, organization_id, employee_id, leave_type, start_date, end_date, days_count, reason, status, created_by, approved_by, created_at, row_version
+FROM hr.leave_request
+WHERE deleted_at IS NULL
+  AND ($1::uuid IS NULL OR employee_id = $1)
+  AND ($2::text IS NULL OR lower(status) = lower($2))
+ORDER BY created_at DESC
+`
+
+type ListLeaveRequestsParams struct {
+	EmployeeID *uuid.UUID `json:"employee_id"`
+	Status     *string    `json:"status"`
+}
+
+type ListLeaveRequestsRow struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	LeaveType      string             `json:"leave_type"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	DaysCount      int32              `json:"days_count"`
+	Reason         *string            `json:"reason"`
+	Status         string             `json:"status"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+func (q *Queries) ListLeaveRequests(ctx context.Context, arg ListLeaveRequestsParams) ([]ListLeaveRequestsRow, error) {
+	rows, err := q.db.Query(ctx, listLeaveRequests, arg.EmployeeID, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLeaveRequestsRow
+	for rows.Next() {
+		var i ListLeaveRequestsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.EmployeeID,
+			&i.LeaveType,
+			&i.StartDate,
+			&i.EndDate,
+			&i.DaysCount,
+			&i.Reason,
+			&i.Status,
+			&i.CreatedBy,
+			&i.ApprovedBy,
+			&i.CreatedAt,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

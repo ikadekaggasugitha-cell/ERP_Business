@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
+import { useUiStore } from '../../store/ui-store';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
@@ -58,6 +59,7 @@ export interface VirtualizedTableProps<T> {
   columns: ColumnDef<T>[];
   rowHeight?: number;
   tableHeight?: number | string;
+  stickyFirstColumn?: boolean;
   onRowClick?: (row: T) => void;
   isLoading?: boolean;
   isFetching?: boolean;
@@ -96,8 +98,9 @@ function useIsSmallViewport(): boolean {
 export function VirtualizedTable<T>({
   data,
   columns,
-  rowHeight = 42,
+  rowHeight,
   tableHeight = 'calc(100vh - 280px)',
+  stickyFirstColumn,
   onRowClick,
   isLoading = false,
   isFetching = false,
@@ -116,6 +119,12 @@ export function VirtualizedTable<T>({
   className,
 }: VirtualizedTableProps<T>) {
   const { t } = useTranslation();
+  const density = useUiStore((s) => s.density);
+  const resolvedRowHeight = rowHeight ?? (density === 'cozy' ? 44 : 34);
+  const useStickyCol = stickyFirstColumn ?? columns.length >= 6;
+  const useZebra = columns.length > 6;
+  const minTableWidth = useStickyCol ? `${Math.max(columns.length * 135, 780)}px` : undefined;
+
   const parentRef = React.useRef<HTMLDivElement>(null);
   const [focusedIndex, setFocusedIndex] = React.useState<number>(-1);
   const isMobile = useIsSmallViewport();
@@ -123,7 +132,7 @@ export function VirtualizedTable<T>({
   const rowVirtualizer = useVirtualizer({
     count: data.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => rowHeight,
+    estimateSize: () => resolvedRowHeight,
     overscan: 8,
     initialRect: { width: 960, height: 480 },
     observeElementRect: (instance, cb) =>
@@ -134,6 +143,10 @@ export function VirtualizedTable<T>({
         });
       }),
   });
+
+  React.useEffect(() => {
+    rowVirtualizer.measure();
+  }, [resolvedRowHeight, rowVirtualizer]);
 
   const handleSortClick = (col: ColumnDef<T>) => {
     if (!col.sortKey || !onSortChange) return;
@@ -283,127 +296,151 @@ export function VirtualizedTable<T>({
           aria-colcount={columns.length}
           tabIndex={0}
           onKeyDown={handleGridKeyDown}
-          className="focus:outline-none"
+          className="focus:outline-none overflow-x-auto"
         >
-          {/* Sticky Table Header */}
-          <div
-                    role="row"
-            className="flex bg-surface-alt border-b border-border text-xs font-medium text-ink-muted py-2 px-3.5"
-          >
-            {columns.map((col, index) => {
-              const isSorted = Boolean(col.sortKey && sort?.key === col.sortKey);
-              const alignClass =
-                col.align === 'right'
-                  ? 'justify-end text-right'
-                  : col.align === 'center'
-                    ? 'justify-center text-center'
-                    : 'justify-start text-left';
-
-              return (
-                <div
-                  key={index}
-                  role="columnheader"
-                  aria-sort={
-                    isSorted
-                      ? sort?.direction === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : undefined
-                  }
-                  className={cn('shrink-0 px-2 flex items-center truncate', alignClass, col.className)}
-                  style={{ width: col.width || `${100 / columns.length}%` }}
-                >
-                  {col.sortKey && onSortChange ? (
-                    <button
-                      type="button"
-                      onClick={() => handleSortClick(col)}
-                      className="inline-flex items-center gap-1 hover:text-ink cursor-pointer transition-colors"
-                    >
-                    <span className="truncate">{col.header}</span>
-                      {isSorted ? (
-                        sort?.direction === 'asc' ? (
-                          <ArrowUp className="h-3.5 w-3.5 text-cool shrink-0" />
-                        ) : (
-                          <ArrowDown className="h-3.5 w-3.5 text-cool shrink-0" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="h-3 w-3 opacity-45 shrink-0" />
-                      )}
-                    </button>
-                  ) : (
-                      <span className="truncate">{col.header}</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Virtual Scroll Body */}
-          <div
-            ref={parentRef}
-            className="overflow-auto relative"
-            style={{ height: tableHeight }}
-          >
+          <div style={{ minWidth: minTableWidth }} className="w-full">
+            {/* Sticky Table Header */}
             <div
-              style={{
-                height: `${rowVirtualizer.getTotalSize()}px`,
-                width: '100%',
-                position: 'relative',
-              }}
+              role="row"
+              className="flex bg-surface-alt border-b border-border text-xs font-semibold text-ink-2 py-2 px-3.5"
             >
-              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                const row = data[virtualRow.index];
-                if (!row) return null;
-                const rowKey = resolveRowKey(row, virtualRow.index);
-                const isFocused = focusedIndex === virtualRow.index;
-                const isSelected =
-                  selectedRowId !== null &&
-                  selectedRowId !== undefined &&
-                  String(rowKey) === selectedRowId;
+              {columns.map((col, index) => {
+                const isSorted = Boolean(col.sortKey && sort?.key === col.sortKey);
+                const isStickyHeader = useStickyCol && index === 0;
+                const alignClass =
+                  col.align === 'right'
+                    ? 'justify-end text-right'
+                    : col.align === 'center'
+                      ? 'justify-center text-center'
+                      : 'justify-start text-left';
+
                 return (
                   <div
-                    key={rowKey}
-            role="row"
-                    aria-rowindex={virtualRow.index + 1}
-                    aria-selected={isSelected || undefined}
-                    onClick={() => {
-                      setFocusedIndex(virtualRow.index);
-                      onRowClick?.(row);
-                    }}
+                    key={index}
+                    role="columnheader"
+                    aria-sort={
+                      isSorted
+                        ? sort?.direction === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : undefined
+                    }
                     className={cn(
-                      'flex items-center px-3.5 border-b border-border-subtle text-[13px] text-ink transition-colors',
-                      onRowClick && 'cursor-pointer hover:bg-surface-alt',
-                      isFocused && 'bg-surface-alt',
-                      isSelected && 'bg-cool-soft/65 font-medium',
-                      rowClassName?.(row)
+                      'shrink-0 px-2 flex items-center truncate',
+                      isStickyHeader && 'sticky left-0 z-10 bg-surface-alt border-r border-border-subtle',
+                      alignClass,
+                      col.className
                     )}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: `${virtualRow.size}px`,
-                      transform: `translateY(${virtualRow.start}px)`,
-                    }}
+                    style={{ width: col.width || `${100 / columns.length}%` }}
                   >
-                    {columns.map((col, colIndex) => (
-                      <div
-                        key={colIndex}
-                        role="gridcell"
-                        className={cn(
-                          'shrink-0 px-2 truncate',
-                          col.align === 'right' && 'text-right',
-                          col.align === 'center' && 'text-center',
-                          col.className
-                        )}
-                        style={{ width: col.width || `${100 / columns.length}%` }}
+                    {col.sortKey && onSortChange ? (
+                      <button
+                        type="button"
+                        onClick={() => handleSortClick(col)}
+                        className="inline-flex items-center gap-1 hover:text-ink cursor-pointer transition-colors"
                       >
-                        {renderCellContent(row, col)}
-                      </div>
-                    ))}
+                        <span className="truncate">{col.header}</span>
+                        {isSorted ? (
+                          sort?.direction === 'asc' ? (
+                            <ArrowUp className="h-3.5 w-3.5 text-cool shrink-0" />
+                          ) : (
+                            <ArrowDown className="h-3.5 w-3.5 text-cool shrink-0" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="h-3 w-3 opacity-45 shrink-0" />
+                        )}
+                      </button>
+                    ) : (
+                      <span className="truncate">{col.header}</span>
+                    )}
                   </div>
                 );
               })}
+            </div>
+
+            {/* Virtual Scroll Body */}
+            <div
+              ref={parentRef}
+              className="overflow-y-auto overflow-x-hidden relative"
+              style={{ height: tableHeight }}
+            >
+              <div
+                style={{
+                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  width: '100%',
+                  position: 'relative',
+                }}
+              >
+                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                  const row = data[virtualRow.index];
+                  if (!row) return null;
+                  const rowKey = resolveRowKey(row, virtualRow.index);
+                  const isFocused = focusedIndex === virtualRow.index;
+                  const isZebra = useZebra && virtualRow.index % 2 === 1;
+                  const isSelected =
+                    selectedRowId !== null &&
+                    selectedRowId !== undefined &&
+                    String(rowKey) === selectedRowId;
+                  return (
+                    <div
+                      key={rowKey}
+                      role="row"
+                      aria-rowindex={virtualRow.index + 1}
+                      aria-selected={isSelected || undefined}
+                      onClick={() => {
+                        setFocusedIndex(virtualRow.index);
+                        onRowClick?.(row);
+                      }}
+                      className={cn(
+                        'group flex items-center px-3.5 border-b border-border-subtle text-[13px] text-ink transition-colors hover:bg-bg-hover',
+                        onRowClick && 'cursor-pointer',
+                        isZebra && 'bg-bg-subtle/60',
+                        isFocused && 'bg-bg-hover',
+                        isSelected && 'bg-bg-selected font-medium',
+                        rowClassName?.(row)
+                      )}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: `${virtualRow.size}px`,
+                        transform: `translateY(${virtualRow.start}px)`,
+                      }}
+                    >
+                      {columns.map((col, colIndex) => {
+                        const isStickyCell = useStickyCol && colIndex === 0;
+                        return (
+                          <div
+                            key={colIndex}
+                            role="gridcell"
+                            className={cn(
+                              'shrink-0 px-2 truncate',
+                              isStickyCell &&
+                                cn(
+                                  'sticky left-0 z-10 h-full flex items-center border-r border-border-subtle transition-colors group-hover:bg-bg-hover',
+                                  isSelected
+                                    ? 'bg-bg-selected'
+                                    : isFocused
+                                      ? 'bg-bg-hover'
+                                      : isZebra
+                                        ? 'bg-bg-subtle'
+                                        : 'bg-surface'
+                                ),
+                              col.align === 'right' && 'text-right',
+                              col.align === 'center' && 'text-center',
+                              col.className
+                            )}
+                            style={{ width: col.width || `${100 / columns.length}%` }}
+                          >
+                            {renderCellContent(row, col)}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

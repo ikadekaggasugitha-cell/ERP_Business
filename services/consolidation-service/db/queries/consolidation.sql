@@ -79,6 +79,16 @@ SET status = $3, updated_by = $4
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
 RETURNING row_version;
 
+-- name: UpdateConsolidationRunSummary :one
+UPDATE cons.consolidation_run
+SET ic_elimination_total = $2,
+    nci_equity_total = $3,
+    nci_net_income_total = $4,
+    cta_reserve_total = $5,
+    updated_by = $6
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING row_version;
+
 -- name: CreateEliminationEntry :one
 INSERT INTO cons.elimination_entry (
     organization_id, consolidation_run_id, elimination_rule_id, account_ref, debit_amount, credit_amount, description, created_by

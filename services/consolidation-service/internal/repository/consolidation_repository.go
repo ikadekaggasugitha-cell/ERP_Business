@@ -248,6 +248,19 @@ func (r *ConsolidationRepository) ListRuns(ctx context.Context, scope []uuid.UUI
 	return rows, total, err
 }
 
+func (r *ConsolidationRepository) SaveRunSummary(ctx context.Context, scope []uuid.UUID, arg consdb.UpdateConsolidationRunSummaryParams) (int32, error) {
+	var ver int32
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
+		v, e := r.q.WithTx(tx).UpdateConsolidationRunSummary(ctx, arg)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return httpx.NotFound("consolidation run not found")
+		}
+		ver = v
+		return e
+	})
+	return ver, httpx.MapDBError(err, "")
+}
+
 func (r *ConsolidationRepository) PostEliminations(ctx context.Context, scope []uuid.UUID, runID uuid.UUID, rowVer int32, entries []consdb.CreateEliminationEntryParams, actor uuid.UUID) (int32, error) {
 	var next int32
 	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {

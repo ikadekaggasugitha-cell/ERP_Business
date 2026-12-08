@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -44,6 +45,13 @@ type recurringTemplateDTO struct {
 	Lines                   []lineReq `json:"lines"`
 	CreatedAt               string    `json:"createdAt"`
 	GeneratedEntry          *entryDTO `json:"generatedEntry,omitempty"`
+}
+
+func uuidPtrStr(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
 }
 
 func (s *Server) createRecurringTemplate(w http.ResponseWriter, r *http.Request) {
@@ -105,22 +113,62 @@ func (s *Server) createRecurringTemplate(w http.ResponseWriter, r *http.Request)
 	}
 
 	totDr, totCr := sumLineParams(lines)
+	drNum, _ := platform.ParseNumeric(totDr)
+	crNum, _ := platform.ParseNumeric(totCr)
 	ccy := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
-	tpl := recurringTemplateDTO{
-		ID:                      uuid.NewString(),
-		OrganizationID:          scope[0].String(),
+	linesJSON, err := json.Marshal(req.Lines)
+	if err != nil {
+		httpx.WriteError(w, r, httpx.BadRequest("lines tidak valid"))
+		return
+	}
+
+	var nextRunDate pgtype.Date
+	if strings.TrimSpace(req.PostingDate) != "" {
+		if d, perr := platform.ParseDate(req.PostingDate); perr == nil {
+			nextRunDate = d
+		}
+	}
+
+	saved, err := s.repo.CreateRecurringTemplate(r.Context(), scope, gldb.CreateRecurringTemplateParams{
+		OrganizationID:          scope[0],
 		Code:                    code,
 		Name:                    name,
-		Cadence:                 cadence,
-		FinancialOrganizationID: finOrg.String(),
-		LedgerID:                ledger.String(),
-		FiscalPeriodID:          period.String(),
+		Frequency:               cadence,
+		NextRunDate:             nextRunDate,
+		FinancialOrganizationID: &finOrg,
+		LedgerID:                &ledger,
+		FiscalPeriodID:          &period,
 		CurrencyCode:            ccy,
-		ExchangeRate:            formatExchangeRate(exRate),
+		ExchangeRate:            exRate,
+		TotalDebit:              drNum,
+		TotalCredit:             crNum,
+		TemplateLines:           linesJSON,
+		CreatedBy:               user,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, httpx.MapDBError(err, "kode recurring template sudah ada"))
+		return
+	}
+
+	createdAtStr := ""
+	if saved.CreatedAt.Valid {
+		createdAtStr = saved.CreatedAt.Time.UTC().Format(time.RFC3339)
+	}
+	tpl := recurringTemplateDTO{
+		ID:                      saved.ID.String(),
+		OrganizationID:          saved.OrganizationID.String(),
+		Code:                    saved.Code,
+		Name:                    saved.Name,
+		Cadence:                 saved.Frequency,
+		FinancialOrganizationID: uuidPtrStr(saved.FinancialOrganizationID),
+		LedgerID:                uuidPtrStr(saved.LedgerID),
+		FiscalPeriodID:          uuidPtrStr(saved.FiscalPeriodID),
+		CurrencyCode:            saved.CurrencyCode,
+		ExchangeRate:            formatExchangeRate(saved.ExchangeRate),
 		TotalDebit:              totDr,
 		TotalCredit:             totCr,
 		Lines:                   req.Lines,
-		CreatedAt:               time.Now().UTC().Format(time.RFC3339),
+		CreatedAt:               createdAtStr,
 	}
 
 	if req.GenerateDraft {
@@ -170,11 +218,7 @@ func (s *Server) createRecurringTemplate(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	s.recMu.Lock()
-	s.recurring[scope[0]] = append(s.recurring[scope[0]], tpl)
-	s.recMu.Unlock()
-
-	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusCreated, 1, tpl)
+	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusCreated, saved.RowVersion, tpl)
 }
 
 func (s *Server) listRecurringTemplates(w http.ResponseWriter, r *http.Request) {
@@ -187,19 +231,42 @@ func (s *Server) listRecurringTemplates(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, r, httpx.Forbidden("izin gl.read dibutuhkan"))
 		return
 	}
-	page, size, _, _ := httpx.PaginateParams(r)
+	page, size, limit, offset := httpx.PaginateParams(r)
 
-	s.recMu.RLock()
-	out := make([]recurringTemplateDTO, 0)
-	for _, orgID := range scope {
-		if items, ok := s.recurring[orgID]; ok {
-			out = append(out, items...)
-		}
+	rows, total, err := s.repo.ListRecurringTemplates(r.Context(), scope, limit, offset)
+	if err != nil {
+		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
+		return
 	}
-	s.recMu.RUnlock()
+
+	out := make([]recurringTemplateDTO, 0, len(rows))
+	for _, row := range rows {
+		var lines []lineReq
+		_ = json.Unmarshal(row.TemplateLines, &lines)
+		createdAtStr := ""
+		if row.CreatedAt.Valid {
+			createdAtStr = row.CreatedAt.Time.UTC().Format(time.RFC3339)
+		}
+		out = append(out, recurringTemplateDTO{
+			ID:                      row.ID.String(),
+			OrganizationID:          row.OrganizationID.String(),
+			Code:                    row.Code,
+			Name:                    row.Name,
+			Cadence:                 row.Frequency,
+			FinancialOrganizationID: uuidPtrStr(row.FinancialOrganizationID),
+			LedgerID:                uuidPtrStr(row.LedgerID),
+			FiscalPeriodID:          uuidPtrStr(row.FiscalPeriodID),
+			CurrencyCode:            row.CurrencyCode,
+			ExchangeRate:            formatExchangeRate(row.ExchangeRate),
+			TotalDebit:              platform.FormatNumeric(row.TotalDebit, 4),
+			TotalCredit:             platform.FormatNumeric(row.TotalCredit, 4),
+			Lines:                   lines,
+			CreatedAt:               createdAtStr,
+		})
+	}
 
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
 		Data: out,
-		Page: httpx.NewPageMeta(int(page), int(size), len(out)),
+		Page: httpx.NewPageMeta(int(page), int(size), int(total)),
 	})
 }

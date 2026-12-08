@@ -374,7 +374,7 @@ func (q *Queries) GetConsolidationGroup(ctx context.Context, id uuid.UUID) (Cons
 }
 
 const getConsolidationRun = `-- name: GetConsolidationRun :one
-SELECT id, organization_id, consolidation_group_id, fiscal_period_ref, status, version, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM cons.consolidation_run WHERE id = $1 AND deleted_at IS NULL
+SELECT id, organization_id, consolidation_group_id, fiscal_period_ref, status, version, ic_elimination_total, nci_equity_total, nci_net_income_total, cta_reserve_total, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM cons.consolidation_run WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetConsolidationRun(ctx context.Context, id uuid.UUID) (ConsConsolidationRun, error) {
@@ -387,6 +387,10 @@ func (q *Queries) GetConsolidationRun(ctx context.Context, id uuid.UUID) (ConsCo
 		&i.FiscalPeriodRef,
 		&i.Status,
 		&i.Version,
+		&i.IcEliminationTotal,
+		&i.NciEquityTotal,
+		&i.NciNetIncomeTotal,
+		&i.CtaReserveTotal,
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.UpdatedAt,
@@ -544,7 +548,7 @@ func (q *Queries) ListConsolidationMembers(ctx context.Context, consolidationGro
 }
 
 const listConsolidationRuns = `-- name: ListConsolidationRuns :many
-SELECT id, organization_id, consolidation_group_id, fiscal_period_ref, status, version, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM cons.consolidation_run
+SELECT id, organization_id, consolidation_group_id, fiscal_period_ref, status, version, ic_elimination_total, nci_equity_total, nci_net_income_total, cta_reserve_total, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM cons.consolidation_run
 WHERE deleted_at IS NULL
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
@@ -571,6 +575,10 @@ func (q *Queries) ListConsolidationRuns(ctx context.Context, arg ListConsolidati
 			&i.FiscalPeriodRef,
 			&i.Status,
 			&i.Version,
+			&i.IcEliminationTotal,
+			&i.NciEquityTotal,
+			&i.NciNetIncomeTotal,
+			&i.CtaReserveTotal,
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.UpdatedAt,
@@ -739,6 +747,40 @@ func (q *Queries) UpdateConsolidationGroup(ctx context.Context, arg UpdateConsol
 		arg.Name,
 		arg.ParentGroupID,
 		arg.PresentationCurrencyCode,
+		arg.UpdatedBy,
+	)
+	var row_version int32
+	err := row.Scan(&row_version)
+	return row_version, err
+}
+
+const updateConsolidationRunSummary = `-- name: UpdateConsolidationRunSummary :one
+UPDATE cons.consolidation_run
+SET ic_elimination_total = $2,
+    nci_equity_total = $3,
+    nci_net_income_total = $4,
+    cta_reserve_total = $5,
+    updated_by = $6
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING row_version
+`
+
+type UpdateConsolidationRunSummaryParams struct {
+	ID                 uuid.UUID      `json:"id"`
+	IcEliminationTotal pgtype.Numeric `json:"ic_elimination_total"`
+	NciEquityTotal     pgtype.Numeric `json:"nci_equity_total"`
+	NciNetIncomeTotal  pgtype.Numeric `json:"nci_net_income_total"`
+	CtaReserveTotal    pgtype.Numeric `json:"cta_reserve_total"`
+	UpdatedBy          *uuid.UUID     `json:"updated_by"`
+}
+
+func (q *Queries) UpdateConsolidationRunSummary(ctx context.Context, arg UpdateConsolidationRunSummaryParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateConsolidationRunSummary,
+		arg.ID,
+		arg.IcEliminationTotal,
+		arg.NciEquityTotal,
+		arg.NciNetIncomeTotal,
+		arg.CtaReserveTotal,
 		arg.UpdatedBy,
 	)
 	var row_version int32

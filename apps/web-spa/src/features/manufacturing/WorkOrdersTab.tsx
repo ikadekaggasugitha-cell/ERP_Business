@@ -190,7 +190,7 @@ export function WorkOrdersTab({
               Complete
             </Button>
           ) : (
-            <span className="text-[11px] text-ink-muted">Closed</span>
+            <span className="text-xs text-ink-muted">Closed</span>
           )}
         </div>
       ),

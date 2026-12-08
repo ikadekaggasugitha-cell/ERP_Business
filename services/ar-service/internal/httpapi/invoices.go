@@ -66,6 +66,10 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	if ref := strings.TrimSpace(req.SalesOrderRef); ref != "" {
 		soRef = &ref
 	}
+	var delRef *string
+	if ref := strings.TrimSpace(req.DeliveryRef); ref != "" {
+		delRef = &ref
+	}
 
 	currency := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
 	if len(currency) != 3 {
@@ -82,6 +86,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		TotalAmount:       totalNum,
 		OutstandingAmount: totalNum,
 		SalesOrderRef:     soRef,
+		DeliveryRef:       delRef,
 		CreatedBy:         user,
 	}
 	payloadMap := map[string]any{
@@ -111,15 +116,17 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dto := invoiceDTO{
-		ID:           created.ID.String(),
-		InvoiceNo:    entry.InvoiceNo,
-		CustomerID:   customerID.String(),
-		InvoiceDate:  platform.FormatDate(created.InvoiceDate),
-		DueDate:      platform.FormatDate(dueDate),
-		CurrencyCode: currency,
-		TotalAmount:  platform.FormatNumeric(totalNum, 4),
-		Status:       created.Status,
-		RowVersion:   created.RowVersion,
+		ID:            created.ID.String(),
+		InvoiceNo:     entry.InvoiceNo,
+		CustomerID:    customerID.String(),
+		InvoiceDate:   platform.FormatDate(created.InvoiceDate),
+		DueDate:       platform.FormatDate(dueDate),
+		CurrencyCode:  currency,
+		TotalAmount:   platform.FormatNumeric(totalNum, 4),
+		SalesOrderRef: soRef,
+		DeliveryRef:   delRef,
+		Status:        created.Status,
+		RowVersion:    created.RowVersion,
 	}
 	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusCreated, created.RowVersion, dto)
 }
@@ -158,6 +165,9 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 		CurrencyCode:      inv.CurrencyCode,
 		TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 		OutstandingAmount: platform.FormatNumeric(inv.OutstandingAmount, 4),
+		SalesOrderRef:     inv.SalesOrderRef,
+		DeliveryRef:       inv.DeliveryRef,
+		GlJournalRef:      inv.GlJournalRef,
 		Status:            inv.Status,
 		RowVersion:        inv.RowVersion,
 		Lines:             lineDTOs,
@@ -187,6 +197,9 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 			CurrencyCode:      inv.CurrencyCode,
 			TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 			OutstandingAmount: platform.FormatNumeric(inv.OutstandingAmount, 4),
+			SalesOrderRef:     inv.SalesOrderRef,
+			DeliveryRef:       inv.DeliveryRef,
+			GlJournalRef:      inv.GlJournalRef,
 			Status:            inv.Status,
 			RowVersion:        inv.RowVersion,
 		})

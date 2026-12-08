@@ -75,7 +75,7 @@ export function TaxInvoicesTab({
         return code ? (
           <div>
             <p className="text-xs font-semibold text-ink">{code.code}</p>
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-xs text-ink-muted">
               {code.taxType} · {code.rate}%
             </p>
           </div>

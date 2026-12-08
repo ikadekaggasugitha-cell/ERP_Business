@@ -9,6 +9,7 @@ export type DrawerSize = 'md' | 'lg' | 'xl';
 export interface SideDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSave?: () => void;
   title: string;
   titleBadge?: React.ReactNode;
   description?: string;
@@ -27,6 +28,7 @@ const DRAWER_WIDTH: Record<DrawerSize, string> = {
 export function SideDrawer({
   open,
   onOpenChange,
+  onSave,
   title,
   titleBadge,
   description,
@@ -37,6 +39,31 @@ export function SideDrawer({
 }: SideDrawerProps) {
   const { t } = useTranslation();
   const hasDescription = Boolean(description?.trim());
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (onSave) {
+          onSave();
+          return;
+        }
+        const root = containerRef.current;
+        if (!root) return;
+        const form = root.querySelector('form');
+        if (form) {
+          form.requestSubmit();
+          return;
+        }
+        const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]:not(:disabled)');
+        submitBtn?.click();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onSave]);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -47,6 +74,7 @@ export function SideDrawer({
           {...(!hasDescription ? { 'aria-describedby': undefined } : {})}
         >
           <div
+            ref={containerRef}
             className={cn(
               'animate-erp-drawer-in fixed z-50 flex flex-col border border-border bg-surface text-ink shadow-[var(--shadow-drawer)] focus:outline-none',
               'inset-x-0 bottom-0 max-h-[90vh] rounded-t-md',

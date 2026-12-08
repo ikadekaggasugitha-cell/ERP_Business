@@ -126,7 +126,7 @@ export function PermissionMatrixTab({
                       {perms.filter((p) => grantedSet.has(p.id)).length} / {perms.length}
                     </span>
                     {mode === 'custom' && (
-                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
                         Custom
                       </span>
                     )}
@@ -175,7 +175,7 @@ export function PermissionMatrixTab({
                           <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">
                             {perm.code}
                           </div>
-                          <div className="text-[11px] text-[var(--text-muted)]">
+                          <div className="text-xs text-[var(--text-muted)]">
                             action: {perm.action}
                           </div>
                         </div>

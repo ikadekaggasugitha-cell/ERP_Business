@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import i18n from '../lib/i18n';
 import { emitErpEvent } from '../lib/event-bus';
-import type { AppLocale, AppTheme, PortalMode } from '../types';
+import type { AppDensity, AppLocale, AppTheme, PortalMode } from '../types';
 
 export interface UiNotification {
   id: string;
@@ -50,6 +50,11 @@ export function applyLocaleToDom(locale: AppLocale): void {
   }
 }
 
+export function applyDensityToDom(density: AppDensity): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.density = density;
+}
+
 interface UiState {
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
@@ -62,6 +67,9 @@ interface UiState {
   theme: AppTheme;
   setTheme: (theme: AppTheme) => void;
   toggleTheme: () => void;
+  density: AppDensity;
+  setDensity: (density: AppDensity) => void;
+  toggleDensity: () => void;
   locale: AppLocale;
   setLocale: (locale: AppLocale) => void;
   portal: PortalMode;
@@ -78,10 +86,12 @@ interface UiState {
 }
 
 const initialTheme = readStorage<AppTheme>('erp_theme', ['light', 'dark'], 'light');
+const initialDensity = readStorage<AppDensity>('erp_density', ['compact', 'cozy'], 'compact');
 const initialLocale = readStorage<AppLocale>('erp_locale', ['id', 'en'], 'id');
 const initialPortal = readStorage<PortalMode>('erp_portal', ['backoffice', 'admin', 'reporting'], 'backoffice');
 
 applyThemeToDom(initialTheme);
+applyDensityToDom(initialDensity);
 applyLocaleToDom(initialLocale);
 
 export const useUiStore = create<UiState>((set, get) => ({
@@ -106,6 +116,17 @@ export const useUiStore = create<UiState>((set, get) => ({
   toggleTheme: () => {
     const next: AppTheme = get().theme === 'dark' ? 'light' : 'dark';
     get().setTheme(next);
+  },
+
+  density: initialDensity,
+  setDensity: (density) => {
+    writeStorage('erp_density', density);
+    applyDensityToDom(density);
+    set({ density });
+  },
+  toggleDensity: () => {
+    const next: AppDensity = get().density === 'compact' ? 'cozy' : 'compact';
+    get().setDensity(next);
   },
 
   locale: initialLocale,

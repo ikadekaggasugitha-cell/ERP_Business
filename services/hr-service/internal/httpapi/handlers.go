@@ -3,9 +3,9 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"sync"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/hr-service/internal/hrdb"
 	"github.com/sinergiinvestasiproperti/erp/services/hr-service/internal/repository"
@@ -26,14 +26,16 @@ type Store interface {
 	ListEmploymentsByEmployee(ctx context.Context, scope []uuid.UUID, employeeID uuid.UUID) ([]hrdb.ListEmploymentsByEmployeeRow, error)
 	CreateCompensation(ctx context.Context, scope []uuid.UUID, in hrdb.CreateCompensationParams) (hrdb.CreateCompensationRow, error)
 	ListCompensationsByEmployee(ctx context.Context, scope []uuid.UUID, employeeID uuid.UUID) ([]hrdb.ListCompensationsByEmployeeRow, error)
+	CreateLeaveRequest(ctx context.Context, scope []uuid.UUID, in hrdb.CreateLeaveRequestParams) (repository.LeaveRequestDTO, error)
+	ListLeaveRequests(ctx context.Context, scope []uuid.UUID, empID *uuid.UUID, status *string) ([]repository.LeaveRequestDTO, error)
+	ApproveLeaveRequest(ctx context.Context, scope []uuid.UUID, id, approver uuid.UUID, isSystemAdmin bool) (repository.LeaveRequestDTO, error)
+	CreateAttendanceLog(ctx context.Context, scope []uuid.UUID, in hrdb.CreateAttendanceLogParams) (repository.AttendanceLogDTO, error)
+	ListAttendanceLogs(ctx context.Context, scope []uuid.UUID, empID *uuid.UUID, logDate pgtype.Date) ([]repository.AttendanceLogDTO, error)
 }
 
 type Handler struct {
-	store       Store
-	idem        *httpx.IdemStore
-	mu          sync.RWMutex
-	leaves      []leaveRequestRecord
-	attendances []attendanceLogRecord
+	store Store
+	idem  *httpx.IdemStore
 }
 
 func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessCheck) http.Handler {

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,7 @@ import { MoneyInput } from '../../src/components/ui/MoneyInput';
 import { SideDrawer } from '../../src/components/ui/SideDrawer';
 import { StatusBadge } from '../../src/components/ui/StatusBadge';
 import i18n from '../../src/lib/i18n';
+import { useUiStore } from '../../src/store/ui-store';
 
 function wrapWithProviders(ui: React.ReactNode) {
   return render(<I18nextProvider i18n={i18n}>{ui}</I18nextProvider>);
@@ -292,5 +293,76 @@ describe('4-Pillar UI Components', () => {
       </I18nextProvider>
     );
     expect(screen.getByText('Diposting')).toBeInTheDocument();
+  });
+
+  it('StatusBadge renders semantic icon by default for color independence', () => {
+    const { container } = wrapWithProviders(
+      <StatusBadge status="APPROVED" />
+    );
+    expect(screen.getByText('Disetujui')).toBeInTheDocument();
+    expect(container.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+  });
+
+  it('useUiStore persists density and VirtualizedTable applies compact vs cozy row height', () => {
+    act(() => {
+      useUiStore.getState().setDensity('cozy');
+    });
+    expect(document.documentElement.dataset.density).toBe('cozy');
+
+    const { rerender } = wrapWithProviders(
+      <VirtualizedTable
+        data={[
+          { id: '1', c1: 'A', c2: 'B', c3: 'C', c4: 'D', c5: 'E', c6: 'F', c7: 'G' },
+          { id: '2', c1: 'H', c2: 'I', c3: 'J', c4: 'K', c5: 'L', c6: 'M', c7: 'N' },
+        ]}
+        columns={[
+          { header: 'C1', accessorKey: 'c1' },
+          { header: 'C2', accessorKey: 'c2' },
+          { header: 'C3', accessorKey: 'c3' },
+          { header: 'C4', accessorKey: 'c4' },
+          { header: 'C5', accessorKey: 'c5' },
+          { header: 'C6', accessorKey: 'c6' },
+          { header: 'C7', accessorKey: 'c7' },
+        ]}
+      />
+    );
+    const cozyRow = screen.getByText('A').closest('[role="row"]') as HTMLElement;
+    expect(cozyRow.style.height).toBe('44px');
+
+    act(() => {
+      useUiStore.getState().setDensity('compact');
+    });
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <VirtualizedTable
+          data={[
+            { id: '1', c1: 'A', c2: 'B', c3: 'C', c4: 'D', c5: 'E', c6: 'F', c7: 'G' },
+            { id: '2', c1: 'H', c2: 'I', c3: 'J', c4: 'K', c5: 'L', c6: 'M', c7: 'N' },
+          ]}
+          columns={[
+            { header: 'C1', accessorKey: 'c1' },
+            { header: 'C2', accessorKey: 'c2' },
+            { header: 'C3', accessorKey: 'c3' },
+            { header: 'C4', accessorKey: 'c4' },
+            { header: 'C5', accessorKey: 'c5' },
+            { header: 'C6', accessorKey: 'c6' },
+            { header: 'C7', accessorKey: 'c7' },
+          ]}
+        />
+      </I18nextProvider>
+    );
+    const compactRow = screen.getByText('A').closest('[role="row"]') as HTMLElement;
+    expect(compactRow.style.height).toBe('34px');
+  });
+
+  it('AppDialog triggers onSave or submits form on Ctrl+S', () => {
+    const onSave = vi.fn();
+    wrapWithProviders(
+      <AppDialog open={true} onOpenChange={vi.fn()} onSave={onSave} title="Shortcut Dialog">
+        <div>Form Body</div>
+      </AppDialog>
+    );
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });

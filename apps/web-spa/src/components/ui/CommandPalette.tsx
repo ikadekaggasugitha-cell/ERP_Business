@@ -11,6 +11,8 @@ import {
   ArrowRight,
   Compass,
   Layers,
+  Rows2,
+  Rows3,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +33,8 @@ export function CommandPalette() {
     setCommandPaletteOpen,
     theme,
     setTheme,
+    density,
+    toggleDensity,
     locale,
     setLocale,
     setPortal,
@@ -94,7 +98,7 @@ export function CommandPalette() {
                 placeholder={t('commandPalette.placeholder')}
                 className="w-full bg-transparent text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
               />
-              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-surface-alt px-1.5 py-0.5 text-[10px] font-mono text-ink-muted">
+              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-surface-alt px-1.5 py-0.5 text-xs font-mono text-ink-muted">
                 ESC
               </kbd>
             </div>
@@ -106,21 +110,26 @@ export function CommandPalette() {
 
               <Command.Group
                 heading={t('commandPalette.groupNavigation')}
-                className="px-2 py-1 text-[11px] font-medium text-ink-muted"
+                className="px-2 py-1 text-xs font-medium text-ink-muted"
               >
                 {permittedModules.map((mod) => (
                   <Command.Item
                     key={mod.id}
-                    value={`${t(mod.labelKey, mod.defaultLabel)} ${mod.serviceId} ${mod.keywords.join(' ')}`}
+                    value={`${t(mod.labelKey, mod.defaultLabel)} ${mod.serviceId} ${mod.tcode ?? ''} ${mod.keywords.join(' ')}`}
                     onSelect={() => navigateModule(mod.to, mod.portal)}
-                    className="flex items-center justify-between rounded border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-ink cursor-pointer aria-selected:border-border aria-selected:bg-surface-alt"
+                    className="flex items-center justify-between rounded border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-ink cursor-pointer aria-selected:border-border aria-selected:bg-bg-hover"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Compass className="h-3.5 w-3.5 text-ink-muted shrink-0" aria-hidden="true" />
                       <span className="truncate font-medium">
                         {t(mod.labelKey, mod.defaultLabel)}
                       </span>
-                      <span className="rounded-[3px] border border-border bg-surface-alt px-1.5 py-0.5 text-[10.5px] font-mono text-ink-muted">
+                      {mod.tcode ? (
+                        <span className="rounded-[3px] border border-accent-border bg-accent-soft px-1.5 py-0.5 text-xs font-mono font-semibold text-accent">
+                          {mod.tcode}
+                        </span>
+                      ) : null}
+                      <span className="rounded-[3px] border border-border bg-surface-alt px-1.5 py-0.5 text-xs font-mono text-ink-muted">
                         {mod.serviceId}
                       </span>
                     </div>
@@ -133,7 +142,7 @@ export function CommandPalette() {
 
               <Command.Group
                 heading={t('commandPalette.groupQuickActions')}
-                className="px-2 py-1 text-[11px] font-medium text-ink-muted"
+                className="px-2 py-1 text-xs font-medium text-ink-muted"
               >
                 <Command.Item
                   value="toggle theme light dark mode tema terang gelap"
@@ -166,6 +175,23 @@ export function CommandPalette() {
                     {locale === 'id'
                       ? t('commandPalette.switchToEn')
                       : t('commandPalette.switchToId')}
+                  </span>
+                </Command.Item>
+
+                <Command.Item
+                  value="toggle density compact cozy table spacing kepadatan tabel"
+                  onSelect={() => runAndClose(() => toggleDensity())}
+                  className="flex items-center gap-2.5 rounded px-2.5 py-1.5 text-[13px] text-ink cursor-pointer aria-selected:bg-bg-hover"
+                >
+                  {density === 'compact' ? (
+                    <Rows2 className="h-3.5 w-3.5 text-cool" />
+                  ) : (
+                    <Rows3 className="h-3.5 w-3.5 text-cool" />
+                  )}
+                  <span>
+                    {density === 'compact'
+                      ? t('commandPalette.switchDensityCozy')
+                      : t('commandPalette.switchDensityCompact')}
                   </span>
                 </Command.Item>
 
@@ -206,7 +232,7 @@ export function CommandPalette() {
                       </span>
                     </div>
                     {activeOrg?.id === org.id ? (
-                      <span className="text-[11px] font-medium text-ok">
+                      <span className="text-xs font-medium text-ok">
                         Active
                       </span>
                     ) : null}
@@ -215,7 +241,7 @@ export function CommandPalette() {
               </Command.Group>
             </Command.List>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border bg-surface-alt px-3.5 py-2 text-[11px] text-ink-muted">
+            <div className="flex items-center justify-between gap-2 border-t border-border bg-surface-alt px-3.5 py-2 text-xs text-ink-muted">
               <span>{t('commandPalette.footerNavHint')}</span>
               <span className="font-medium text-ink">
                 Portal: {t(`portals.${portal}Short`)}

@@ -62,7 +62,7 @@ export function TrialBalanceTab({
         cell: (r) => (
           <div>
             <span className="font-medium">{r.accountName}</span>
-            <p className="text-[11px] text-ink-muted">{r.accountType}</p>
+            <p className="text-xs text-ink-muted">{r.accountType}</p>
           </div>
         ),
       },

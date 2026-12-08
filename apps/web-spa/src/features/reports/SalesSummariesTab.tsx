@@ -43,7 +43,7 @@ function SalesReportTooltip({
       <p className="mt-1 font-money font-bold text-emerald-700 dark:text-emerald-400">
         {formatCurrency(item.revenue, currency, locale)}
       </p>
-      <p className="text-[11px] text-ink-muted">
+      <p className="text-xs text-ink-muted">
         {item.orders} {locale === 'id' ? 'pesanan' : 'orders'}
       </p>
     </div>
@@ -240,16 +240,16 @@ export function SalesSummariesTab({
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height={240} minWidth={220}>
               <AreaChart data={salesMetrics.monthlySeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.45} />
-                <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} width={56} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" opacity={0.7} />
+                <XAxis dataKey="period" tick={{ fontSize: 12, fill: 'var(--erp-ink-muted)' }} />
+                <YAxis tick={{ fontSize: 12, fill: 'var(--erp-ink-muted)' }} width={56} />
                 <Tooltip content={<SalesReportTooltip currency={baseCurrency} locale={locale} />} />
                 <Area
                   type="monotone"
                   dataKey="chartRevenue"
-                  stroke="#0f766e"
+                  stroke="var(--erp-chart-revenue)"
                   strokeWidth={2}
-                  fill="#14b8a6"
+                  fill="var(--erp-chart-revenue)"
                   fillOpacity={0.2}
                 />
               </AreaChart>

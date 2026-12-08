@@ -32,6 +32,7 @@ type paymentReq struct {
 	Amount         string     `json:"amount"`
 	PaymentDate    string     `json:"paymentDate"`
 	ExternalRef    *string    `json:"externalRef"`
+	GlJournalRef   *string    `json:"glJournalRef,omitempty"`
 	Allocations    []allocReq `json:"allocations"`
 }
 
@@ -66,6 +67,7 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 		Amount:         payAmt,
 		PaymentDate:    payDate,
 		ExternalRef:    req.ExternalRef,
+		GlJournalRef:   req.GlJournalRef,
 		CorrelationID:  httpx.CorrelationUUID(r),
 		CreatedBy:      actor,
 	}, allocParams)
@@ -78,10 +80,11 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.SaveIDResponse(w, s.idem, scope, key, hash, http.StatusCreated, res.RowVersion, map[string]any{
-		"id":         res.ID,
-		"paymentNo":  strings.TrimSpace(req.PaymentNo),
-		"status":     res.Status,
-		"rowVersion": res.RowVersion,
+		"id":           res.ID,
+		"paymentNo":    strings.TrimSpace(req.PaymentNo),
+		"glJournalRef": req.GlJournalRef,
+		"status":       res.Status,
+		"rowVersion":   res.RowVersion,
 	})
 }
 
@@ -127,6 +130,7 @@ func (s *Server) listPayments(w http.ResponseWriter, r *http.Request) {
 			"paymentDate":    platform.FormatDate(p.PaymentDate),
 			"status":         p.Status,
 			"externalRef":    p.ExternalRef,
+			"glJournalRef":   p.GlJournalRef,
 			"rowVersion":     p.RowVersion,
 		})
 	}
@@ -175,6 +179,7 @@ func (s *Server) getPayment(w http.ResponseWriter, r *http.Request) {
 		"paymentDate":    platform.FormatDate(p.PaymentDate),
 		"status":         p.Status,
 		"externalRef":    p.ExternalRef,
+		"glJournalRef":   p.GlJournalRef,
 		"correlationId":  p.CorrelationID,
 		"rowVersion":     p.RowVersion,
 		"allocations":    allocOut,

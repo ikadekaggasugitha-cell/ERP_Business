@@ -160,7 +160,7 @@ export function AccountsTreeTab({
               {row.name}
             </span>
             {row.accountClass ? (
-              <p className="text-[11px] text-ink-muted">{row.accountClass}</p>
+              <p className="text-xs text-ink-muted">{row.accountClass}</p>
             ) : null}
           </div>
         ),
@@ -180,7 +180,7 @@ export function AccountsTreeTab({
         header: isId ? 'Kontrol & Posting' : 'Flags & Posting',
         width: '220px',
         cell: (row) => (
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span
               className={`rounded-md px-1.5 py-0.5 font-medium ${
                 row.allowPosting

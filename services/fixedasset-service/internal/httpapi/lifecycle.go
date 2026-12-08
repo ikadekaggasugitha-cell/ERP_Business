@@ -276,51 +276,26 @@ func (s *Server) transferAsset(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("targetOrganizationId must be a valid tenant UUID"))
 		return
 	}
-	transferDate := time.Now().UTC().Format("2006-01-02")
+	txDate := pgtype.Date{Time: time.Now().UTC(), Valid: true}
 	if strings.TrimSpace(req.TransferDate) != "" {
-		if _, perr := platform.ParseDate(req.TransferDate); perr != nil {
+		d, perr := platform.ParseDate(req.TransferDate)
+		if perr != nil {
 			httpx.WriteError(w, r, httpx.BadRequest("transferDate must be YYYY-MM-DD"))
 			return
 		}
-		transferDate = strings.TrimSpace(req.TransferDate)
+		txDate = d
 	}
 
-	asset, err := s.repo.GetAsset(r.Context(), scope, id)
+	rec, err := s.repo.TransferAssetAndEmit(
+		r.Context(), scope, id, rowVer, req.TargetOrganizationID, req.TargetCostCenterRef,
+		txDate, strings.TrimSpace(req.Reason), user, httpx.CorrelationUUID(r),
+	)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	if asset.Status == "Disposed" {
-		httpx.WriteError(w, r, httpx.Unprocessable("ASSET_DISPOSED", "disposed assets cannot be transferred"))
-		return
-	}
-	if asset.OrganizationID == req.TargetOrganizationID {
-		httpx.WriteError(w, r, httpx.Unprocessable("SAME_ORGANIZATION", "targetOrganizationId must differ from current organization"))
-		return
-	}
-	if asset.RowVersion != rowVer {
-		httpx.WriteError(w, r, httpx.Conflict("STALE_ROW_VERSION", "rowVersion mismatch"))
-		return
-	}
 
-	nextVer := rowVer + 1
-	rec := map[string]any{
-		"assetId":             asset.ID,
-		"assetNo":             asset.AssetNo,
-		"fromOrganizationId":  asset.OrganizationID,
-		"toOrganizationId":    req.TargetOrganizationID,
-		"targetCostCenterRef": req.TargetCostCenterRef,
-		"transferDate":        transferDate,
-		"netBookValue":        platform.FormatNumeric(asset.NetBookValue, 4),
-		"reason":              strings.TrimSpace(req.Reason),
-		"transferredBy":       user,
-		"rowVersion":          nextVer,
-	}
-	s.mu.Lock()
-	s.transfers[asset.ID] = append(s.transfers[asset.ID], rec)
-	s.mu.Unlock()
-
-	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusOK, nextVer, rec)
+	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusOK, rec.RowVersion, rec)
 }
 
 func (s *Server) revalueAsset(w http.ResponseWriter, r *http.Request) {
@@ -359,57 +334,23 @@ func (s *Server) revalueAsset(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.Unprocessable("INVALID_FAIR_VALUE", "fairValue must be >= 0"))
 		return
 	}
-	revalDate := time.Now().UTC().Format("2006-01-02")
+	txDate := pgtype.Date{Time: time.Now().UTC(), Valid: true}
 	if strings.TrimSpace(req.RevaluationDate) != "" {
-		if _, perr := platform.ParseDate(req.RevaluationDate); perr != nil {
+		d, perr := platform.ParseDate(req.RevaluationDate)
+		if perr != nil {
 			httpx.WriteError(w, r, httpx.BadRequest("revaluationDate must be YYYY-MM-DD"))
 			return
 		}
-		revalDate = strings.TrimSpace(req.RevaluationDate)
+		txDate = d
 	}
 
-	asset, err := s.repo.GetAsset(r.Context(), scope, id)
+	rec, err := s.repo.RevalueAssetAndEmit(
+		r.Context(), scope, id, rowVer, fvNum, txDate, strings.TrimSpace(req.Reason), user, httpx.CorrelationUUID(r),
+	)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	if asset.Status != "Active" {
-		httpx.WriteError(w, r, httpx.Unprocessable("INVALID_STATUS", "only Active assets can be revalued or impaired"))
-		return
-	}
-	if asset.RowVersion != rowVer {
-		httpx.WriteError(w, r, httpx.Conflict("STALE_ROW_VERSION", "rowVersion mismatch"))
-		return
-	}
 
-	prevNBV := platform.NumericToRat(asset.NetBookValue)
-	if prevNBV == nil {
-		prevNBV = new(big.Rat)
-	}
-	delta := new(big.Rat).Sub(fvRat, prevNBV)
-	revalType := "NoChange"
-	if delta.Sign() > 0 {
-		revalType = "RevaluationSurplus"
-	} else if delta.Sign() < 0 {
-		revalType = "ImpairmentLoss"
-	}
-
-	nextVer := rowVer + 1
-	rec := map[string]any{
-		"assetId":              asset.ID,
-		"assetNo":              asset.AssetNo,
-		"previousNetBookValue": prevNBV.FloatString(4),
-		"newFairValue":         fvRat.FloatString(4),
-		"revaluationDelta":     delta.FloatString(4),
-		"revaluationType":      revalType,
-		"revaluationDate":      revalDate,
-		"reason":               strings.TrimSpace(req.Reason),
-		"revaluedBy":           user,
-		"rowVersion":           nextVer,
-	}
-	s.mu.Lock()
-	s.revaluations[asset.ID] = append(s.revaluations[asset.ID], rec)
-	s.mu.Unlock()
-
-	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusOK, nextVer, rec)
+	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusOK, rec.RowVersion, rec)
 }

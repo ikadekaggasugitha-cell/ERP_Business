@@ -21,7 +21,11 @@ const TYPE_ICON: Record<UiNotification['type'], React.ReactNode> = {
   info: <Info className="h-4 w-4 text-info shrink-0" aria-hidden="true" />,
 };
 
-export function NotificationPopover() {
+export interface NotificationPopoverProps {
+  inverted?: boolean;
+}
+
+export function NotificationPopover({ inverted = false }: NotificationPopoverProps) {
   const { t } = useTranslation();
   const { notifications, locale, markAsRead, markAllAsRead, clearNotifications } =
     useUiStore();
@@ -33,11 +37,16 @@ export function NotificationPopover() {
         <button
           type="button"
           aria-label={t('app.notifications')}
-          className="relative inline-flex h-8 w-8 items-center justify-center rounded text-ink-2 hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
+          className={cn(
+            'relative inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer transition-colors',
+            inverted
+              ? 'text-shell-muted hover:bg-shell-surface-hover hover:text-shell-ink'
+              : 'text-ink-2 hover:bg-surface-muted hover:text-ink'
+          )}
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 ? (
-            <span className="absolute right-0.5 top-0.5 inline-flex min-w-4 h-4 items-center justify-center rounded-[3px] bg-cool px-1 text-[10px] font-semibold text-accent-ink leading-none">
+            <span className="absolute right-0.5 top-0.5 inline-flex min-w-4 h-4 items-center justify-center rounded-[3px] bg-accent px-1 text-xs font-semibold text-accent-ink leading-none">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           ) : null}
@@ -54,7 +63,7 @@ export function NotificationPopover() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-ink">{t('app.notifications')}</span>
               {unreadCount > 0 ? (
-                <span className="rounded-[3px] border border-bad-border bg-bad-soft px-1.5 py-0.5 text-[11px] font-medium text-bad">
+                <span className="rounded-[3px] border border-bad-border bg-bad-soft px-1.5 py-0.5 text-xs font-medium text-bad">
                   {t('app.newCount', { count: unreadCount })}
                 </span>
               ) : null}
@@ -96,8 +105,8 @@ export function NotificationPopover() {
                   type="button"
                   onClick={() => markAsRead(item.id)}
                   className={cn(
-                    'flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer hover:bg-surface-alt',
-                    !item.read && 'bg-info-soft/50'
+                    'flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer hover:bg-bg-hover',
+                    !item.read && 'bg-info-soft/50 border-l-2 border-l-info'
                   )}
                 >
                   <div className="mt-0.5">{TYPE_ICON[item.type]}</div>
@@ -106,13 +115,8 @@ export function NotificationPopover() {
                       <span className="text-xs font-semibold text-ink truncate">
                         {item.title}
                       </span>
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[11px] font-mono text-ink-muted">
-                          {formatDateTime(item.timestamp, locale)}
-                        </span>
-                        {!item.read ? (
-                          <span className="h-1.5 w-1.5 rounded-full bg-info" />
-                        ) : null}
+                      <span className="text-xs font-mono text-ink-muted shrink-0">
+                        {formatDateTime(item.timestamp, locale)}
                       </span>
                     </div>
                     <p className="text-xs text-ink-2 leading-snug">{item.message}</p>

@@ -95,7 +95,7 @@ export function PaymentsTab({
         return bank ? (
           <div>
             <p className="text-xs font-semibold text-ink">{bank.code}</p>
-            <p className="text-[11px] text-ink-muted">{bank.bankName}</p>
+            <p className="text-xs text-ink-muted">{bank.bankName}</p>
           </div>
         ) : (
           <span className="font-mono text-xs text-ink-muted">

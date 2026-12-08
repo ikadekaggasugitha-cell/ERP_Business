@@ -40,15 +40,15 @@ RETURNING id;
 -- name: CreatePayment :one
 INSERT INTO trs.payment (
     organization_id, payment_no, payment_type, bank_account_id, party_id,
-    amount, payment_date, external_ref, correlation_id, created_by
+    amount, payment_date, external_ref, gl_journal_ref, correlation_id, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 )
 RETURNING id, status, row_version;
 
 -- name: GetPayment :one
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id,
-       amount, payment_date, status, external_ref, correlation_id,
+       amount, payment_date, status, external_ref, gl_journal_ref, correlation_id,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM trs.payment
 WHERE id = $1 AND deleted_at IS NULL;
@@ -56,7 +56,7 @@ WHERE id = $1 AND deleted_at IS NULL;
 -- Scope-listed (RLS filters to the caller's org scope), paginated.
 -- name: ListPayments :many
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id, amount,
-       payment_date, status, external_ref, row_version
+       payment_date, status, external_ref, gl_journal_ref, row_version
 FROM trs.payment
 WHERE deleted_at IS NULL
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)

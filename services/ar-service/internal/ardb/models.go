@@ -21,6 +21,7 @@ type ArArInvoice struct {
 	OutstandingAmount pgtype.Numeric     `json:"outstanding_amount"`
 	Status            string             `json:"status"`
 	SalesOrderRef     *string            `json:"sales_order_ref"`
+	DeliveryRef       *string            `json:"delivery_ref"`
 	GlJournalRef      *string            `json:"gl_journal_ref"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	CreatedBy         uuid.UUID          `json:"created_by"`

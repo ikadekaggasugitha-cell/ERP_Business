@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { DocumentFlowGraph } from '@/components/ui/DocumentFlowGraph';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatCurrency, formatDate, type SupportedLocale } from '@/lib/decimal';
@@ -184,7 +185,7 @@ export function ApInvoiceDetailDrawer({
               <p className="mt-1 font-medium text-ink">
                 {partyById.get(activeDetail.vendorId)?.name ?? activeDetail.vendorId}
               </p>
-              <p className="font-mono text-[11px] text-ink-muted">{activeDetail.vendorId}</p>
+              <p className="font-mono text-xs text-ink-muted">{activeDetail.vendorId}</p>
             </div>
             <div>
               <p className="text-xs font-medium text-ink-muted">Invoice Date</p>
@@ -219,6 +220,15 @@ export function ApInvoiceDetailDrawer({
               </p>
             </div>
           </div>
+
+          <DocumentFlowGraph
+            flow="P2P"
+            docType="AP"
+            docId={activeDetail.id}
+            docRef={activeDetail.invoiceNo}
+            locale={numberLocale}
+            onNavigate={() => onClose()}
+          />
 
           <div>
             <h3 className="mb-2 text-sm font-semibold text-ink">Distribution Lines</h3>

@@ -78,7 +78,43 @@ type SoSalesOrder struct {
 	CurrencyCode   string             `json:"currency_code"`
 	TotalAmount    pgtype.Numeric     `json:"total_amount"`
 	Status         string             `json:"status"`
+	QuotationID    *uuid.UUID         `json:"quotation_id"`
 	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type SoSalesQuotation struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	QuotationNo    string             `json:"quotation_no"`
+	CustomerID     uuid.UUID          `json:"customer_id"`
+	QuotationDate  pgtype.Date        `json:"quotation_date"`
+	ValidUntil     pgtype.Date        `json:"valid_until"`
+	CurrencyCode   string             `json:"currency_code"`
+	TotalAmount    pgtype.Numeric     `json:"total_amount"`
+	Status         string             `json:"status"`
+	SalesOrderID   *uuid.UUID         `json:"sales_order_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type SoSalesQuotationLine struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	QuotationID    uuid.UUID          `json:"quotation_id"`
+	LineNo         int32              `json:"line_no"`
+	ItemID         uuid.UUID          `json:"item_id"`
+	OrderQty       pgtype.Numeric     `json:"order_qty"`
+	UnitPrice      pgtype.Numeric     `json:"unit_price"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`

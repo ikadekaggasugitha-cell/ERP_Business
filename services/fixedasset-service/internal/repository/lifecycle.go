@@ -226,3 +226,217 @@ func (r *FixedAssetRepository) DisposeAndEmit(ctx context.Context, scope []uuid.
 	})
 	return newVer, gainLossStr, httpx.MapDBError(err, "")
 }
+
+type AssetTransferResult struct {
+	AssetID             uuid.UUID  `json:"assetId"`
+	AssetNo             string     `json:"assetNo"`
+	FromOrganizationID  uuid.UUID  `json:"fromOrganizationId"`
+	ToOrganizationID    uuid.UUID  `json:"toOrganizationId"`
+	TargetCostCenterRef *uuid.UUID `json:"targetCostCenterRef,omitempty"`
+	TransferDate        string     `json:"transferDate"`
+	NetBookValue        string     `json:"netBookValue"`
+	Reason              string     `json:"reason,omitempty"`
+	TransferredBy       uuid.UUID  `json:"transferredBy"`
+	RowVersion          int32      `json:"rowVersion"`
+}
+
+type AssetRevaluationResult struct {
+	AssetID              uuid.UUID `json:"assetId"`
+	AssetNo              string    `json:"assetNo"`
+	PreviousNetBookValue string    `json:"previousNetBookValue"`
+	NewFairValue         string    `json:"newFairValue"`
+	RevaluationDelta     string    `json:"revaluationDelta"`
+	RevaluationType      string    `json:"revaluationType"`
+	RevaluationDate      string    `json:"revaluationDate"`
+	Reason               string    `json:"reason,omitempty"`
+	RevaluedBy           uuid.UUID `json:"revaluedBy"`
+	RowVersion           int32     `json:"rowVersion"`
+}
+
+func (r *FixedAssetRepository) TransferAssetAndEmit(
+	ctx context.Context,
+	scope []uuid.UUID,
+	id uuid.UUID,
+	rowVer int32,
+	targetFinOrg uuid.UUID,
+	targetCostCenter *uuid.UUID,
+	txDate pgtype.Date,
+	reason string,
+	actor, corr uuid.UUID,
+) (AssetTransferResult, error) {
+	var out AssetTransferResult
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		a, e := q.GetFixedAsset(ctx, id)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return httpx.NotFound("fixed asset not found")
+		}
+		if e != nil {
+			return e
+		}
+		if a.Status == "Disposed" {
+			return httpx.Unprocessable("ASSET_DISPOSED", "disposed assets cannot be transferred")
+		}
+		if a.FinancialOrganizationRef == targetFinOrg && a.OrganizationID == targetFinOrg {
+			return httpx.Unprocessable("SAME_ORGANIZATION", "targetOrganizationId must differ from current organization")
+		}
+		if a.RowVersion != rowVer {
+			return httpx.Conflict("STALE_ROW_VERSION", "rowVersion mismatch")
+		}
+
+		newVer, e := q.UpdateFixedAssetTransfer(ctx, fadb.UpdateFixedAssetTransferParams{
+			ID:                       a.ID,
+			RowVersion:               rowVer,
+			FinancialOrganizationRef: targetFinOrg,
+			CostCenterRef:            targetCostCenter,
+			UpdatedBy:                &actor,
+		})
+		if errors.Is(e, pgx.ErrNoRows) {
+			return httpx.Conflict("STALE_ROW_VERSION", "rowVersion mismatch")
+		}
+		if e != nil {
+			return e
+		}
+
+		fromRef := a.FinancialOrganizationRef
+		toRef := targetFinOrg
+		var notesPtr *string
+		if reason != "" {
+			notesPtr = &reason
+		}
+		if _, e = q.CreateAssetTransaction(ctx, fadb.CreateAssetTransactionParams{
+			OrganizationID:               a.OrganizationID,
+			FixedAssetID:                 a.ID,
+			TransactionType:              "Transfer",
+			TransactionDate:              txDate,
+			Amount:                       a.NetBookValue,
+			FromFinancialOrganizationRef: &fromRef,
+			ToFinancialOrganizationRef:   &toRef,
+			Notes:                        notesPtr,
+			CreatedBy:                    actor,
+		}); e != nil {
+			return e
+		}
+
+		nbvStr := platform.FormatNumeric(a.NetBookValue, 4)
+		txDateStr := platform.FormatDate(txDate)
+		out = AssetTransferResult{
+			AssetID:             a.ID,
+			AssetNo:             a.AssetNo,
+			FromOrganizationID:  fromRef,
+			ToOrganizationID:    toRef,
+			TargetCostCenterRef: targetCostCenter,
+			TransferDate:        txDateStr,
+			NetBookValue:        nbvStr,
+			Reason:              reason,
+			TransferredBy:       actor,
+			RowVersion:          newVer,
+		}
+		return emit(ctx, q, "FixedAsset", "fixedasset.asset.transferred", a.ID, a.OrganizationID, corr, map[string]any{
+			"assetNo":            a.AssetNo,
+			"fromOrganizationId": fromRef.String(),
+			"toOrganizationId":   toRef.String(),
+			"transferDate":       txDateStr,
+			"netBookValue":       nbvStr,
+		})
+	})
+	return out, httpx.MapDBError(err, "")
+}
+
+func (r *FixedAssetRepository) RevalueAssetAndEmit(
+	ctx context.Context,
+	scope []uuid.UUID,
+	id uuid.UUID,
+	rowVer int32,
+	fairValue pgtype.Numeric,
+	txDate pgtype.Date,
+	reason string,
+	actor, corr uuid.UUID,
+) (AssetRevaluationResult, error) {
+	var out AssetRevaluationResult
+	err := r.withTenantWriteTx(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		a, e := q.GetFixedAsset(ctx, id)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return httpx.NotFound("fixed asset not found")
+		}
+		if e != nil {
+			return e
+		}
+		if a.Status != "Active" {
+			return httpx.Unprocessable("INVALID_STATUS", "only Active assets can be revalued or impaired")
+		}
+		if a.RowVersion != rowVer {
+			return httpx.Conflict("STALE_ROW_VERSION", "rowVersion mismatch")
+		}
+
+		prevNBV := platform.NumericToRat(a.NetBookValue)
+		if prevNBV == nil {
+			prevNBV = new(big.Rat)
+		}
+		fvRat := platform.NumericToRat(fairValue)
+		deltaRat := new(big.Rat).Sub(fvRat, prevNBV)
+		deltaNum, _ := platform.RatToNumeric(deltaRat, 4)
+
+		txType := "Revaluation"
+		revalType := "NoChange"
+		if deltaRat.Sign() > 0 {
+			revalType = "RevaluationSurplus"
+		} else if deltaRat.Sign() < 0 {
+			txType = "Impairment"
+			revalType = "ImpairmentLoss"
+		}
+
+		newVer, e := q.UpdateFixedAssetRevaluation(ctx, fadb.UpdateFixedAssetRevaluationParams{
+			ID:           a.ID,
+			RowVersion:   rowVer,
+			NetBookValue: fairValue,
+			UpdatedBy:    &actor,
+		})
+		if errors.Is(e, pgx.ErrNoRows) {
+			return httpx.Conflict("STALE_ROW_VERSION", "rowVersion mismatch")
+		}
+		if e != nil {
+			return e
+		}
+
+		var notesPtr *string
+		if reason != "" {
+			notesPtr = &reason
+		}
+		if _, e = q.CreateAssetTransaction(ctx, fadb.CreateAssetTransactionParams{
+			OrganizationID:  a.OrganizationID,
+			FixedAssetID:    a.ID,
+			TransactionType: txType,
+			TransactionDate: txDate,
+			Amount:          fairValue,
+			GainLossAmount:  deltaNum,
+			Notes:           notesPtr,
+			CreatedBy:       actor,
+		}); e != nil {
+			return e
+		}
+
+		revalDateStr := platform.FormatDate(txDate)
+		out = AssetRevaluationResult{
+			AssetID:              a.ID,
+			AssetNo:              a.AssetNo,
+			PreviousNetBookValue: prevNBV.FloatString(4),
+			NewFairValue:         fvRat.FloatString(4),
+			RevaluationDelta:     deltaRat.FloatString(4),
+			RevaluationType:      revalType,
+			RevaluationDate:      revalDateStr,
+			Reason:               reason,
+			RevaluedBy:           actor,
+			RowVersion:           newVer,
+		}
+		return emit(ctx, q, "FixedAsset", "fixedasset.asset.revalued", a.ID, a.OrganizationID, corr, map[string]any{
+			"assetNo":          a.AssetNo,
+			"revaluationType":  revalType,
+			"newFairValue":     out.NewFairValue,
+			"revaluationDelta": out.RevaluationDelta,
+			"revaluationDate":  revalDateStr,
+		})
+	})
+	return out, httpx.MapDBError(err, "")
+}

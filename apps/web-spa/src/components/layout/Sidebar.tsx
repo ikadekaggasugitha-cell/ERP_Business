@@ -197,7 +197,7 @@ export function Sidebar() {
             type="button"
                 onClick={() => toggleGroup(group)}
                 aria-expanded={isGroupExpanded}
-                className="flex w-full items-center justify-between gap-1 rounded-md px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between gap-1 rounded-md px-2 py-1 text-left text-xs font-semibold text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors cursor-pointer"
               >
                 <span className="truncate">{t(`groups.${group}`)}</span>
                 {isGroupExpanded ? (
@@ -242,7 +242,7 @@ export function Sidebar() {
                     <span className="flex-1 truncate">{label}</span>
                           <span
                             className={cn(
-                        'font-mono text-[10px] shrink-0',
+                        'font-mono text-xs shrink-0',
                               active ? 'text-accent' : 'text-ink-muted opacity-75 group-hover:opacity-100'
                             )}
                           >
@@ -283,7 +283,7 @@ export function Sidebar() {
               <div className="font-medium text-ink truncate">
                 {t('app.sidebarComplianceTitle')}
               </div>
-              <p className="truncate text-[11px] text-ink-muted">
+              <p className="truncate text-xs text-ink-muted">
                 {t('app.functionalShort')}:{' '}
                 <span className="font-mono font-medium text-ink-2">
                   {activeOrg?.functionalCurrency ?? 'IDR'}

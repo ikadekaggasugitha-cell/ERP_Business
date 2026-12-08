@@ -78,6 +78,20 @@ func (q *Queries) CountSalesOrders(ctx context.Context, status *string) (int64, 
 	return count, err
 }
 
+const countSalesQuotations = `-- name: CountSalesQuotations :one
+SELECT count(*)
+FROM so.sales_quotation
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR lower(status) = lower($1))
+`
+
+func (q *Queries) CountSalesQuotations(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countSalesQuotations, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createDelivery = `-- name: CreateDelivery :one
 INSERT INTO so.delivery (
     organization_id, delivery_no, sales_order_id, warehouse_id, delivery_date, status, correlation_id, created_by
@@ -155,8 +169,8 @@ const createSalesOrder = `-- name: CreateSalesOrder :one
 
 INSERT INTO so.sales_order (
     organization_id, so_no, customer_id, order_date, currency_code,
-    total_amount, correlation_id, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    total_amount, quotation_id, correlation_id, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, status, row_version
 `
 
@@ -167,6 +181,7 @@ type CreateSalesOrderParams struct {
 	OrderDate      pgtype.Date    `json:"order_date"`
 	CurrencyCode   string         `json:"currency_code"`
 	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	QuotationID    *uuid.UUID     `json:"quotation_id"`
 	CorrelationID  uuid.UUID      `json:"correlation_id"`
 	CreatedBy      uuid.UUID      `json:"created_by"`
 }
@@ -186,6 +201,7 @@ func (q *Queries) CreateSalesOrder(ctx context.Context, arg CreateSalesOrderPara
 		arg.OrderDate,
 		arg.CurrencyCode,
 		arg.TotalAmount,
+		arg.QuotationID,
 		arg.CorrelationID,
 		arg.CreatedBy,
 	)
@@ -214,6 +230,96 @@ func (q *Queries) CreateSalesOrderLine(ctx context.Context, arg CreateSalesOrder
 	_, err := q.db.Exec(ctx, createSalesOrderLine,
 		arg.OrganizationID,
 		arg.SalesOrderID,
+		arg.LineNo,
+		arg.ItemID,
+		arg.OrderQty,
+		arg.UnitPrice,
+		arg.CreatedBy,
+	)
+	return err
+}
+
+const createSalesQuotation = `-- name: CreateSalesQuotation :one
+INSERT INTO so.sales_quotation (
+    organization_id, quotation_no, customer_id, quotation_date, valid_until,
+    currency_code, total_amount, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, 'Open', $8)
+RETURNING id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+`
+
+type CreateSalesQuotationParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationNo    string         `json:"quotation_no"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	QuotationDate  pgtype.Date    `json:"quotation_date"`
+	ValidUntil     pgtype.Date    `json:"valid_until"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateSalesQuotationRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationNo    string         `json:"quotation_no"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	QuotationDate  pgtype.Date    `json:"quotation_date"`
+	ValidUntil     pgtype.Date    `json:"valid_until"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	Status         string         `json:"status"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateSalesQuotation(ctx context.Context, arg CreateSalesQuotationParams) (CreateSalesQuotationRow, error) {
+	row := q.db.QueryRow(ctx, createSalesQuotation,
+		arg.OrganizationID,
+		arg.QuotationNo,
+		arg.CustomerID,
+		arg.QuotationDate,
+		arg.ValidUntil,
+		arg.CurrencyCode,
+		arg.TotalAmount,
+		arg.CreatedBy,
+	)
+	var i CreateSalesQuotationRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.QuotationNo,
+		&i.CustomerID,
+		&i.QuotationDate,
+		&i.ValidUntil,
+		&i.CurrencyCode,
+		&i.TotalAmount,
+		&i.Status,
+		&i.SalesOrderID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createSalesQuotationLine = `-- name: CreateSalesQuotationLine :exec
+INSERT INTO so.sales_quotation_line (
+    organization_id, quotation_id, line_no, item_id, order_qty, unit_price, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type CreateSalesQuotationLineParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationID    uuid.UUID      `json:"quotation_id"`
+	LineNo         int32          `json:"line_no"`
+	ItemID         uuid.UUID      `json:"item_id"`
+	OrderQty       pgtype.Numeric `json:"order_qty"`
+	UnitPrice      pgtype.Numeric `json:"unit_price"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+func (q *Queries) CreateSalesQuotationLine(ctx context.Context, arg CreateSalesQuotationLineParams) error {
+	_, err := q.db.Exec(ctx, createSalesQuotationLine,
+		arg.OrganizationID,
+		arg.QuotationID,
 		arg.LineNo,
 		arg.ItemID,
 		arg.OrderQty,
@@ -318,7 +424,7 @@ func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow
 }
 
 const getSalesOrder = `-- name: GetSalesOrder :one
-SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, correlation_id, row_version
+SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, quotation_id, correlation_id, row_version
 FROM so.sales_order
 WHERE id = $1 AND deleted_at IS NULL
 `
@@ -332,6 +438,7 @@ type GetSalesOrderRow struct {
 	CurrencyCode   string         `json:"currency_code"`
 	TotalAmount    pgtype.Numeric `json:"total_amount"`
 	Status         string         `json:"status"`
+	QuotationID    *uuid.UUID     `json:"quotation_id"`
 	CorrelationID  uuid.UUID      `json:"correlation_id"`
 	RowVersion     int32          `json:"row_version"`
 }
@@ -348,7 +455,87 @@ func (q *Queries) GetSalesOrder(ctx context.Context, id uuid.UUID) (GetSalesOrde
 		&i.CurrencyCode,
 		&i.TotalAmount,
 		&i.Status,
+		&i.QuotationID,
 		&i.CorrelationID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getSalesQuotation = `-- name: GetSalesQuotation :one
+SELECT id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+FROM so.sales_quotation
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetSalesQuotationRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationNo    string         `json:"quotation_no"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	QuotationDate  pgtype.Date    `json:"quotation_date"`
+	ValidUntil     pgtype.Date    `json:"valid_until"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	Status         string         `json:"status"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) GetSalesQuotation(ctx context.Context, id uuid.UUID) (GetSalesQuotationRow, error) {
+	row := q.db.QueryRow(ctx, getSalesQuotation, id)
+	var i GetSalesQuotationRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.QuotationNo,
+		&i.CustomerID,
+		&i.QuotationDate,
+		&i.ValidUntil,
+		&i.CurrencyCode,
+		&i.TotalAmount,
+		&i.Status,
+		&i.SalesOrderID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getSalesQuotationForUpdate = `-- name: GetSalesQuotationForUpdate :one
+SELECT id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+FROM so.sales_quotation
+WHERE id = $1 AND deleted_at IS NULL
+FOR UPDATE
+`
+
+type GetSalesQuotationForUpdateRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationNo    string         `json:"quotation_no"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	QuotationDate  pgtype.Date    `json:"quotation_date"`
+	ValidUntil     pgtype.Date    `json:"valid_until"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	Status         string         `json:"status"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) GetSalesQuotationForUpdate(ctx context.Context, id uuid.UUID) (GetSalesQuotationForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getSalesQuotationForUpdate, id)
+	var i GetSalesQuotationForUpdateRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.QuotationNo,
+		&i.CustomerID,
+		&i.QuotationDate,
+		&i.ValidUntil,
+		&i.CurrencyCode,
+		&i.TotalAmount,
+		&i.Status,
+		&i.SalesOrderID,
 		&i.RowVersion,
 	)
 	return i, err
@@ -530,7 +717,7 @@ func (q *Queries) ListSalesOrderLines(ctx context.Context, salesOrderID uuid.UUI
 }
 
 const listSalesOrders = `-- name: ListSalesOrders :many
-SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, row_version
+SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, quotation_id, row_version
 FROM so.sales_order
 WHERE deleted_at IS NULL
   AND ($3::text IS NULL OR status = $3)
@@ -553,6 +740,7 @@ type ListSalesOrdersRow struct {
 	CurrencyCode   string         `json:"currency_code"`
 	TotalAmount    pgtype.Numeric `json:"total_amount"`
 	Status         string         `json:"status"`
+	QuotationID    *uuid.UUID     `json:"quotation_id"`
 	RowVersion     int32          `json:"row_version"`
 }
 
@@ -574,6 +762,115 @@ func (q *Queries) ListSalesOrders(ctx context.Context, arg ListSalesOrdersParams
 			&i.CurrencyCode,
 			&i.TotalAmount,
 			&i.Status,
+			&i.QuotationID,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSalesQuotationLines = `-- name: ListSalesQuotationLines :many
+SELECT id, organization_id, quotation_id, line_no, item_id, order_qty, unit_price, row_version
+FROM so.sales_quotation_line
+WHERE quotation_id = $1 AND deleted_at IS NULL
+ORDER BY line_no
+`
+
+type ListSalesQuotationLinesRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationID    uuid.UUID      `json:"quotation_id"`
+	LineNo         int32          `json:"line_no"`
+	ItemID         uuid.UUID      `json:"item_id"`
+	OrderQty       pgtype.Numeric `json:"order_qty"`
+	UnitPrice      pgtype.Numeric `json:"unit_price"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListSalesQuotationLines(ctx context.Context, quotationID uuid.UUID) ([]ListSalesQuotationLinesRow, error) {
+	rows, err := q.db.Query(ctx, listSalesQuotationLines, quotationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSalesQuotationLinesRow
+	for rows.Next() {
+		var i ListSalesQuotationLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.QuotationID,
+			&i.LineNo,
+			&i.ItemID,
+			&i.OrderQty,
+			&i.UnitPrice,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSalesQuotations = `-- name: ListSalesQuotations :many
+SELECT id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+FROM so.sales_quotation
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR lower(status) = lower($3))
+ORDER BY quotation_date DESC, quotation_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListSalesQuotationsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListSalesQuotationsRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationNo    string         `json:"quotation_no"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	QuotationDate  pgtype.Date    `json:"quotation_date"`
+	ValidUntil     pgtype.Date    `json:"valid_until"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	Status         string         `json:"status"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListSalesQuotations(ctx context.Context, arg ListSalesQuotationsParams) ([]ListSalesQuotationsRow, error) {
+	rows, err := q.db.Query(ctx, listSalesQuotations, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSalesQuotationsRow
+	for rows.Next() {
+		var i ListSalesQuotationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.QuotationNo,
+			&i.CustomerID,
+			&i.QuotationDate,
+			&i.ValidUntil,
+			&i.CurrencyCode,
+			&i.TotalAmount,
+			&i.Status,
+			&i.SalesOrderID,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -654,6 +951,52 @@ func (q *Queries) MarkSalesOrderDelivered(ctx context.Context, arg MarkSalesOrde
 	var row_version int32
 	err := row.Scan(&row_version)
 	return row_version, err
+}
+
+const markSalesQuotationConverted = `-- name: MarkSalesQuotationConverted :one
+UPDATE so.sales_quotation
+SET status = 'Converted', sales_order_id = $2, updated_by = $3
+WHERE id = $1 AND status <> 'Converted' AND deleted_at IS NULL
+RETURNING id, organization_id, quotation_no, customer_id, quotation_date, valid_until, currency_code, total_amount, status, sales_order_id, row_version
+`
+
+type MarkSalesQuotationConvertedParams struct {
+	ID           uuid.UUID  `json:"id"`
+	SalesOrderID *uuid.UUID `json:"sales_order_id"`
+	UpdatedBy    *uuid.UUID `json:"updated_by"`
+}
+
+type MarkSalesQuotationConvertedRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	QuotationNo    string         `json:"quotation_no"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	QuotationDate  pgtype.Date    `json:"quotation_date"`
+	ValidUntil     pgtype.Date    `json:"valid_until"`
+	CurrencyCode   string         `json:"currency_code"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	Status         string         `json:"status"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) MarkSalesQuotationConverted(ctx context.Context, arg MarkSalesQuotationConvertedParams) (MarkSalesQuotationConvertedRow, error) {
+	row := q.db.QueryRow(ctx, markSalesQuotationConverted, arg.ID, arg.SalesOrderID, arg.UpdatedBy)
+	var i MarkSalesQuotationConvertedRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.QuotationNo,
+		&i.CustomerID,
+		&i.QuotationDate,
+		&i.ValidUntil,
+		&i.CurrencyCode,
+		&i.TotalAmount,
+		&i.Status,
+		&i.SalesOrderID,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const softDeleteDraftSalesOrder = `-- name: SoftDeleteDraftSalesOrder :execrows

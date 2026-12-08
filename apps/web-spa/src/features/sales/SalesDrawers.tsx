@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
+import { DocumentFlowGraph } from '../../components/ui/DocumentFlowGraph';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { SideDrawer } from '../../components/ui/SideDrawer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -117,6 +118,15 @@ export function SalesOrderDetailDrawer({
             </div>
           </div>
 
+          <DocumentFlowGraph
+            flow="O2C"
+            docType="SO"
+            docId={soDetailQuery.data.id}
+            docRef={soDetailQuery.data.soNo}
+            locale={locale}
+            onNavigate={() => onClose()}
+          />
+
           <div>
             <h3 className="mb-2 text-xs font-medium text-ink-muted">
               Sales Order Lines
@@ -226,6 +236,15 @@ export function DeliveryDetailDrawer({
               </p>
             </div>
           </div>
+
+          <DocumentFlowGraph
+            flow="O2C"
+            docType="DLV"
+            docId={deliveryDetailQuery.data.id}
+            docRef={deliveryDetailQuery.data.deliveryNo}
+            locale={locale}
+            onNavigate={() => onClose()}
+          />
 
           <div className="divide-y divide-border rounded-lg border border-border">
             {deliveryDetailQuery.data.lines.map((line) => (

@@ -3,9 +3,9 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"sync"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/sales-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/sales-service/internal/salesdb"
@@ -23,20 +23,20 @@ type Store interface {
 	CreateDelivery(ctx context.Context, scope []uuid.UUID, in repository.CreateDeliveryInput) (repository.DeliveryDetail, error)
 	GetDelivery(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.DeliveryDetail, error)
 	ListDeliveriesWithCount(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]salesdb.ListDeliveriesRow, int64, error)
+	CreateQuotation(ctx context.Context, scope []uuid.UUID, in repository.CreateQuotationInput) (repository.SalesQuotationDTO, error)
+	ListQuotationsWithCount(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.SalesQuotationDTO, int64, error)
+	ConvertQuotationToOrder(ctx context.Context, scope []uuid.UUID, quotationID uuid.UUID, soNo string, orderDate pgtype.Date, actor, corrID uuid.UUID) (repository.SalesQuotationDTO, repository.SalesOrderDetail, error)
 }
 
 type Handler struct {
-	store      Store
-	idem       *httpx.IdemStore
-	qMu        sync.RWMutex
-	quotations map[uuid.UUID]salesQuotationDTO
+	store Store
+	idem  *httpx.IdemStore
 }
 
 func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessCheck) http.Handler {
 	h := &Handler{
-		store:      store,
-		idem:       httpx.NewIdemStore(),
-		quotations: make(map[uuid.UUID]salesQuotationDTO),
+		store: store,
+		idem:  httpx.NewIdemStore(),
 	}
 	if metrics == nil {
 		metrics = httpx.NewMetrics("sales-service")

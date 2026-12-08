@@ -66,6 +66,7 @@ type TrsPayment struct {
 	PaymentDate    pgtype.Date        `json:"payment_date"`
 	Status         string             `json:"status"`
 	ExternalRef    *string            `json:"external_ref"`
+	GlJournalRef   *string            `json:"gl_journal_ref"`
 	CorrelationID  uuid.UUID          `json:"correlation_id"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`

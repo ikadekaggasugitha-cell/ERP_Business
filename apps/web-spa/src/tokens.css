@@ -12,42 +12,56 @@
   /* Horizon Hairlines & Field Borders */
   --erp-border: oklch(88.2% 0.008 247);
   --erp-border-subtle: oklch(93.2% 0.005 247);
-  --erp-border-strong: oklch(73.5% 0.012 247);
+  --erp-border-strong: oklch(62.2% 0.024 248); /* #7A8A9A (3.54:1 >= 3:1 WCAG 1.4.11) */
+
+  /* Ergonomic Interactive Surfaces */
+  --erp-bg-subtle: #EDF0F3;
+  --erp-bg-hover: #E8EEF5;
+  --erp-bg-selected: #DCEBFE;
+
+  /* SAP S/4HANA Dark Shell Bar Visual Anchor */
+  --erp-shell-bg: #1B2A3A;
+  --erp-shell-border: rgba(255, 255, 255, 0.14);
+  --erp-shell-ink: #FFFFFF;
+  --erp-shell-muted: #B8C7D9;
+  --erp-shell-surface: rgba(255, 255, 255, 0.09);
+  --erp-shell-surface-hover: rgba(255, 255, 255, 0.16);
+  --erp-shell-accent: #7CC0FF;
 
   /* Deep Horizon Ink Hierarchy */
   --erp-ink: oklch(21.5% 0.018 248);
   --erp-ink-2: oklch(40.5% 0.016 248);
   --erp-ink-muted: oklch(52.5% 0.014 248);
 
-  /* Primary Action — SAP Horizon Blue (#0070F2) */
-  --erp-accent: oklch(54.5% 0.195 256);
-  --erp-accent-hover: oklch(48.5% 0.195 256);
-  --erp-accent-active: oklch(42.5% 0.185 256);
+  /* Primary Action — High-Contrast SAP Horizon Blue (#0057D2, 6.38:1 AA+) */
+  --erp-accent: oklch(48.8% 0.215 260);
+  --erp-accent-hover: oklch(41.5% 0.190 260);
+  --erp-accent-active: oklch(34.5% 0.165 260);
   --erp-accent-ink: oklch(100% 0 0);
   --erp-accent-soft: oklch(95.6% 0.025 254);
   --erp-accent-border: oklch(81.5% 0.075 255);
 
   /* Interactive Focus & Active Signal */
-  --erp-cool: oklch(52.0% 0.190 256);
-  --erp-cool-soft: oklch(95.6% 0.025 254);
-  --erp-focus: oklch(54.5% 0.195 256);
+  --erp-cool: var(--erp-accent);
+  --erp-cool-soft: #DCEBFE;
+  --erp-focus: var(--erp-accent);
 
-  /* 6-Role Operational Status Tokens (Desaturated High-Contrast) */
-  --erp-ok: oklch(47.0% 0.125 158);
-  --erp-ok-soft: oklch(97.5% 0.016 158);
-  --erp-ok-border: oklch(88.0% 0.055 158);
+  /* 6-Role Operational Status Tokens (Calibrated Guide Contrast) */
+  --erp-ok: #106238;
+  --erp-ok-soft: #E6F4EC;
+  --erp-ok-border: #84C9A4;
 
-  --erp-warn: oklch(50.0% 0.135 66);
-  --erp-warn-soft: oklch(98.2% 0.018 82);
-  --erp-warn-border: oklch(88.5% 0.072 78);
+  --erp-warn: #8A4B08;
+  --erp-warn-soft: #FEF3E2;
+  --erp-warn-border: #EBB96E;
 
-  --erp-bad: oklch(48.0% 0.165 24);
-  --erp-bad-soft: oklch(96.8% 0.016 24);
-  --erp-bad-border: oklch(87.0% 0.055 24);
+  --erp-bad: #B01E28;
+  --erp-bad-soft: #FCEBEC;
+  --erp-bad-border: #E8999F;
 
-  --erp-info: oklch(47.5% 0.145 258);
-  --erp-info-soft: oklch(96.5% 0.016 258);
-  --erp-info-border: oklch(87.0% 0.052 258);
+  --erp-info: #0052A3;
+  --erp-info-soft: #E8F2FC;
+  --erp-info-border: #91C2F2;
 
   --erp-sys: oklch(45.5% 0.165 288);
   --erp-sys-soft: oklch(96.5% 0.016 288);
@@ -81,13 +95,13 @@
   --erp-shadow-drawer: -8px 0 28px 0 oklch(21.5% 0.018 248 / 0.18);
   --erp-shadow-dialog: 0 18px 42px -10px oklch(21.5% 0.018 248 / 0.20);
 
-  /* SAP Fiori Horizon Chart Palette */
-  --erp-chart-asset: oklch(54.5% 0.195 256);
-  --erp-chart-liability: oklch(61.5% 0.170 46);
-  --erp-chart-equity: oklch(52.0% 0.155 292);
-  --erp-chart-revenue: oklch(49.5% 0.135 152);
-  --erp-chart-expense: oklch(50.0% 0.185 24);
-  --erp-chart-other: oklch(54.0% 0.014 248);
+  /* SAP Fiori Horizon Colorblind-Safe Chart Palette */
+  --erp-chart-asset: #0057D2;
+  --erp-chart-revenue: #0D9488;
+  --erp-chart-liability: #D97706;
+  --erp-chart-equity: #7C3AED;
+  --erp-chart-expense: #DB2777;
+  --erp-chart-other: #475569;
 
   /* Horizon Cool-Neutral Ramp */
   --erp-stone-50: oklch(97.1% 0.004 247);
@@ -108,9 +122,9 @@
   --erp-brand-200: oklch(85.0% 0.072 255);
   --erp-brand-300: oklch(74.0% 0.120 255);
   --erp-brand-400: oklch(63.0% 0.165 256);
-  --erp-brand-500: oklch(54.5% 0.195 256);
-  --erp-brand-600: oklch(48.5% 0.195 256);
-  --erp-brand-700: oklch(42.5% 0.185 256);
+  --erp-brand-500: oklch(48.8% 0.215 260);
+  --erp-brand-600: oklch(41.5% 0.190 260);
+  --erp-brand-700: oklch(34.5% 0.165 260);
   --erp-brand-800: oklch(35.0% 0.145 256);
   --erp-brand-900: oklch(27.5% 0.105 256);
   --erp-brand-950: oklch(20.5% 0.070 256);
@@ -145,6 +159,20 @@
   --dur-micro: 120ms;
   --dur-short: 180ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Adaptive Content Density Defaults */
+  --erp-control-h: 2.125rem;
+  --erp-control-text: 0.875rem;
+}
+
+html[data-density="compact"] {
+  --erp-control-h: 2rem;
+  --erp-control-text: 0.8125rem;
+}
+
+html[data-density="cozy"] {
+  --erp-control-h: 2.5rem;
+  --erp-control-text: 0.875rem;
 }
 
 html.dark {
@@ -160,7 +188,21 @@ html.dark {
   /* Evening Horizon Hairlines */
   --erp-border: oklch(34.5% 0.022 248);
   --erp-border-subtle: oklch(29.5% 0.019 248);
-  --erp-border-strong: oklch(44.5% 0.025 248);
+  --erp-border-strong: oklch(52.0% 0.025 248);
+
+  /* Evening Horizon Interactive Surfaces */
+  --erp-bg-subtle: #161D24;
+  --erp-bg-hover: #24303D;
+  --erp-bg-selected: #1A314C;
+
+  /* Evening Horizon Shell Bar Visual Anchor */
+  --erp-shell-bg: #0D1217;
+  --erp-shell-border: rgba(255, 255, 255, 0.12);
+  --erp-shell-ink: #F1F5F9;
+  --erp-shell-muted: #9FB3C8;
+  --erp-shell-surface: rgba(255, 255, 255, 0.07);
+  --erp-shell-surface-hover: rgba(255, 255, 255, 0.14);
+  --erp-shell-accent: #4DA3FF;
 
   /* Evening Horizon Pale Ink */
   --erp-ink: oklch(96.5% 0.005 248);
@@ -225,13 +267,13 @@ html.dark {
   --erp-shadow-drawer: -10px 0 32px 0 oklch(4.0% 0.005 260 / 0.56);
   --erp-shadow-dialog: 0 20px 46px -10px oklch(4.0% 0.005 260 / 0.60);
 
-  /* Evening Horizon Dark Chart Palette */
-  --erp-chart-asset: oklch(72.5% 0.165 248);
-  --erp-chart-liability: oklch(79.0% 0.150 56);
-  --erp-chart-equity: oklch(72.0% 0.135 288);
-  --erp-chart-revenue: oklch(74.0% 0.135 154);
-  --erp-chart-expense: oklch(72.0% 0.160 22);
-  --erp-chart-other: oklch(64.0% 0.014 248);
+  /* Evening Horizon Dark Colorblind-Safe Chart Palette */
+  --erp-chart-asset: #4DA3FF;
+  --erp-chart-revenue: #2DD4BF;
+  --erp-chart-liability: #FBBF24;
+  --erp-chart-equity: #A78BFA;
+  --erp-chart-expense: #F472B6;
+  --erp-chart-other: #94A3B8;
 
   /* Engineering Cobalt Ramp (Dark) */
   --erp-brand-50: oklch(19.0% 0.030 258);

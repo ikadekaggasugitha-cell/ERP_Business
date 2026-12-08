@@ -9,6 +9,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type HrAttendanceLog struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	LogDate        pgtype.Date        `json:"log_date"`
+	Status         string             `json:"status"`
+	ClockIn        *string            `json:"clock_in"`
+	ClockOut       *string            `json:"clock_out"`
+	Notes          *string            `json:"notes"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type HrEmployee struct {
 	ID                  uuid.UUID          `json:"id"`
 	OrganizationID      uuid.UUID          `json:"organization_id"`
@@ -56,6 +73,25 @@ type HrEmployment struct {
 	EmploymentType string             `json:"employment_type"`
 	EffectiveFrom  pgtype.Date        `json:"effective_from"`
 	EffectiveTo    pgtype.Date        `json:"effective_to"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type HrLeaveRequest struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	EmployeeID     uuid.UUID          `json:"employee_id"`
+	LeaveType      string             `json:"leave_type"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	DaysCount      int32              `json:"days_count"`
+	Reason         *string            `json:"reason"`
+	Status         string             `json:"status"`
+	ApprovedBy     *uuid.UUID         `json:"approved_by"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`

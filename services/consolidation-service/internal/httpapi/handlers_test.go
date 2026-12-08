@@ -19,6 +19,7 @@ import (
 type mockConsStore struct {
 	httpapi.Store
 	elimCalls int
+	summaries map[uuid.UUID]consdb.UpdateConsolidationRunSummaryParams
 }
 
 func (m *mockConsStore) CreateGroup(_ context.Context, _ []uuid.UUID, _ consdb.CreateConsolidationGroupParams) (consdb.CreateConsolidationGroupRow, error) {
@@ -37,8 +38,22 @@ func (m *mockConsStore) PostEliminations(_ context.Context, _ []uuid.UUID, _ uui
 func (m *mockConsStore) FinalizeRunAndEmit(_ context.Context, _ []uuid.UUID, _ uuid.UUID, _ int32, _, _ uuid.UUID) (int32, error) {
 	return 3, nil
 }
+func (m *mockConsStore) SaveRunSummary(_ context.Context, _ []uuid.UUID, arg consdb.UpdateConsolidationRunSummaryParams) (int32, error) {
+	if m.summaries == nil {
+		m.summaries = make(map[uuid.UUID]consdb.UpdateConsolidationRunSummaryParams)
+	}
+	m.summaries[arg.ID] = arg
+	return 2, nil
+}
 func (m *mockConsStore) GetRunDetail(_ context.Context, _ []uuid.UUID, id uuid.UUID) (consdb.ConsConsolidationRun, []consdb.ConsEliminationEntry, []consdb.ConsConsolidationAdjustment, error) {
-	return consdb.ConsConsolidationRun{ID: id, Status: "Open", RowVersion: 1}, nil, nil, nil
+	run := consdb.ConsConsolidationRun{ID: id, Status: "Open", RowVersion: 1}
+	if s, ok := m.summaries[id]; ok {
+		run.IcEliminationTotal = s.IcEliminationTotal
+		run.NciEquityTotal = s.NciEquityTotal
+		run.NciNetIncomeTotal = s.NciNetIncomeTotal
+		run.CtaReserveTotal = s.CtaReserveTotal
+	}
+	return run, nil, nil, nil
 }
 
 func TestConsolidationEliminationBalanceAndFinalize(t *testing.T) {

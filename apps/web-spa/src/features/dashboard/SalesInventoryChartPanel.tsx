@@ -120,11 +120,11 @@ export function SalesInventoryChartPanel({
                   ? 'Posisi Stok per Gudang'
                   : 'Inventory Position by Warehouse'}
             </h2>
-            <span className="font-mono text-[10px] text-ink-muted shrink-0">
+            <span className="font-mono text-xs text-ink-muted shrink-0">
               {opsChartMode === 'sales' ? 'SD' : 'MM-IM'}
             </span>
           </div>
-          <p className="text-[11px] text-ink-muted truncate">
+          <p className="text-xs text-ink-muted truncate">
               {opsChartMode === 'sales'
               ? isId
                 ? 'Pendapatan penjualan per periode'
@@ -139,7 +139,7 @@ export function SalesInventoryChartPanel({
             <button
               type="button"
               onClick={() => onOpsChartModeChange('sales')}
-              className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`rounded-[3px] px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
                 opsChartMode === 'sales'
                   ? 'bg-surface text-ink border border-border'
                   : 'border border-transparent text-ink-muted hover:text-ink'
@@ -150,7 +150,7 @@ export function SalesInventoryChartPanel({
             <button
               type="button"
               onClick={() => onOpsChartModeChange('inventory')}
-              className={`rounded-[3px] px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`rounded-[3px] px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
                 opsChartMode === 'inventory'
                   ? 'bg-surface text-ink border border-border'
                   : 'border border-transparent text-ink-muted hover:text-ink'

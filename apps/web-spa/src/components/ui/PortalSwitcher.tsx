@@ -12,6 +12,7 @@ import type { PortalMode } from '../../types';
 
 export interface PortalSwitcherProps {
   compact?: boolean;
+  inverted?: boolean;
   onSwitched?: (portal: PortalMode) => void;
   className?: string;
 }
@@ -42,7 +43,7 @@ const PORTAL_META: Array<{
   },
 ];
 
-export function PortalSwitcher({ compact = false, onSwitched, className }: PortalSwitcherProps) {
+export function PortalSwitcher({ compact = false, inverted = false, onSwitched, className }: PortalSwitcherProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { portal, setPortal } = useUiStore();
@@ -90,20 +91,40 @@ export function PortalSwitcher({ compact = false, onSwitched, className }: Porta
               'inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 text-xs transition-colors cursor-pointer',
               compact
                 ? cn(
-                    'flex-1 h-7 rounded-md px-1.5 text-[11px] font-medium border',
+                    'flex-1 h-7 rounded-md px-1.5 text-xs font-medium border',
                     active
                       ? 'bg-accent-soft text-accent border-accent-border font-medium'
                       : 'border-transparent text-ink-muted hover:text-ink'
                   )
-                : cn(
-                    'px-2.5 border-b-2 text-[12.5px] font-medium',
-                    active
-                      ? 'border-accent text-accent'
-                      : 'border-transparent text-ink-2 hover:text-ink hover:border-border-strong'
-                  )
+                : inverted
+                  ? cn(
+                      'px-2.5 border-b-2 text-[13px] font-medium',
+                      active
+                        ? 'border-shell-accent text-shell-ink'
+                        : 'border-transparent text-shell-muted hover:text-shell-ink hover:border-shell-border'
+                    )
+                  : cn(
+                      'px-2.5 border-b-2 text-[13px] font-medium',
+                      active
+                        ? 'border-accent text-accent'
+                        : 'border-transparent text-ink-2 hover:text-ink hover:border-border-strong'
+                    )
             )}
           >
-            {!compact ? <Icon className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-accent' : 'text-ink-muted')} /> : null}
+            {!compact ? (
+              <Icon
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0',
+                  inverted
+                    ? active
+                      ? 'text-shell-accent'
+                      : 'text-shell-muted'
+                    : active
+                      ? 'text-accent'
+                      : 'text-ink-muted'
+                )}
+              />
+            ) : null}
             <span>{t(item.shortKey)}</span>
           </button>
         );

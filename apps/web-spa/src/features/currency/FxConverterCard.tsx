@@ -293,7 +293,7 @@ export function FxConverterCard({ currencies, rateTypes }: FxConverterCardProps)
                 {formatRate(convertMutation.data.rate, numberLocale)}{' '}
                 {convertMutation.data.toCurrency}
               </p>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 Effective {formatDate(convertMutation.data.effectiveDate, numberLocale)}
               </p>
             </div>

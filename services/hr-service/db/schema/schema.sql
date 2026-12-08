@@ -78,6 +78,44 @@ CREATE TABLE hr.employee_compensation (
     PRIMARY KEY (id)
 );
 
+CREATE TABLE hr.leave_request (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    employee_id      uuid         NOT NULL,
+    leave_type       varchar(30)  NOT NULL,
+    start_date       date         NOT NULL,
+    end_date         date         NOT NULL,
+    days_count       integer      NOT NULL,
+    reason           text,
+    status           varchar(20)  NOT NULL DEFAULT 'Pending',
+    approved_by      uuid,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE hr.attendance_log (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    employee_id      uuid         NOT NULL,
+    log_date         date         NOT NULL,
+    status           varchar(20)  NOT NULL,
+    clock_in         varchar(20),
+    clock_out        varchar(20),
+    notes            text,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
 CREATE TABLE hr.outbox (
     id               uuid         NOT NULL DEFAULT gen_random_uuid(),
     aggregate_type   varchar(100) NOT NULL,

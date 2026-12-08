@@ -144,7 +144,7 @@ export function TrialBalanceTab({
             <span className="font-medium text-ink">
               {row.accountName}
             </span>
-            <p className="text-[11px] text-ink-muted">{row.accountType}</p>
+            <p className="text-xs text-ink-muted">{row.accountType}</p>
           </div>
         ),
       },

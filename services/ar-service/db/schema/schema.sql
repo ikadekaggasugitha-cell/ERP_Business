@@ -17,6 +17,7 @@ CREATE TABLE ar.ar_invoice (
     outstanding_amount numeric(20,4) NOT NULL DEFAULT 0,
     status             varchar(20)   NOT NULL DEFAULT 'Issued',
     sales_order_ref    varchar(100),
+    delivery_ref       varchar(100),
     gl_journal_ref     varchar(50),
     created_at         timestamptz   NOT NULL DEFAULT now(),
     created_by         uuid          NOT NULL,

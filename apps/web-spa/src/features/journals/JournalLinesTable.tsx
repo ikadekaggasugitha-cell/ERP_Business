@@ -31,7 +31,7 @@ export function JournalLinesTable({
           <h3 className="text-xs font-bold text-ink">
             {isId ? 'Baris Akun & Nilai Fungsional' : 'Account Lines & Functional Values'}
           </h3>
-          <span className="text-[11px] font-mono text-ink-muted">
+          <span className="text-xs font-mono text-ink-muted">
             {(entry.lines ?? []).length} {isId ? 'baris' : 'lines'} ·{' '}
             {normalizedStatus === 'POSTED'
               ? isId
@@ -79,7 +79,7 @@ export function JournalLinesTable({
                         {account ? account.code : line.accountId.slice(0, 8)}
                       </div>
                       {account ? (
-                        <div className="text-[11px] text-ink-2">
+                        <div className="text-xs text-ink-2">
                           {account.name}
                         </div>
                       ) : null}
@@ -139,7 +139,7 @@ export function JournalLinesTable({
           <span className="font-bold text-ink">
             {isId ? 'Kepatuhan Tri-Currency (ADR-014)' : 'Tri-Currency Compliance (ADR-014)'}
           </span>
-          <span className="font-mono text-[11px] text-ink-muted">
+          <span className="font-mono text-xs text-ink-muted">
             {entry.currencyCode} @ {formatRate(entry.exchangeRate, locale)}
           </span>
         </div>

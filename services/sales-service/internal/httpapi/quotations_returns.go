@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -25,51 +24,31 @@ type salesQuotationReq struct {
 	Lines         []soLineReq `json:"lines"`
 }
 
-type salesQuotationDTO struct {
-	ID             string      `json:"id"`
-	OrganizationID string      `json:"organizationId"`
-	QuotationNo    string      `json:"quotationNo"`
-	CustomerID     string      `json:"customerId"`
-	QuotationDate  string      `json:"quotationDate"`
-	ValidUntil     string      `json:"validUntil,omitempty"`
-	CurrencyCode   string      `json:"currencyCode"`
-	TotalAmount    string      `json:"totalAmount"`
-	Status         string      `json:"status"`
-	SalesOrderID   string      `json:"salesOrderId,omitempty"`
-	Lines          []soLineReq `json:"lines"`
-	RowVersion     int32       `json:"rowVersion"`
-}
-
 func (h *Handler) handleListQuotations(w http.ResponseWriter, r *http.Request) {
 	scope, ok := httpx.RequireRead(w, r, "sales:read")
 	if !ok {
 		return
 	}
-	page, size, _, _ := httpx.PaginateParams(r)
-	statusFilter := strings.TrimSpace(r.URL.Query().Get("status"))
-
-	h.qMu.RLock()
-	items := make([]salesQuotationDTO, 0)
-	for _, q := range h.quotations {
-		orgID, err := uuid.Parse(q.OrganizationID)
-		if err != nil || !slices.Contains(scope, orgID) {
-			continue
-		}
-		if statusFilter != "" && !strings.EqualFold(q.Status, statusFilter) {
-			continue
-		}
-		items = append(items, q)
+	page, size, limit, offset := httpx.PaginateParams(r)
+	var statusPtr *string
+	if raw := strings.TrimSpace(r.URL.Query().Get("status")); raw != "" {
+		statusPtr = &raw
 	}
-	h.qMu.RUnlock()
+
+	items, total, err := h.store.ListQuotationsWithCount(r.Context(), scope, statusPtr, limit, offset)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
 		Data: items,
-		Page: httpx.NewPageMeta(int(page), int(size), len(items)),
+		Page: httpx.NewPageMeta(int(page), int(size), int(total)),
 	})
 }
 
 func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) {
-	scope, _, ok := httpx.RequireWrite(w, r, "sales:write")
+	scope, user, ok := httpx.RequireWrite(w, r, "sales:write")
 	if !ok {
 		return
 	}
@@ -90,23 +69,23 @@ func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, r, err)
 		return
 	}
-	qDate := time.Now().UTC().Format("2006-01-02")
+	qDate := pgtype.Date{Time: time.Now().UTC(), Valid: true}
 	if strings.TrimSpace(req.QuotationDate) != "" {
 		d, err := platform.ParseDate(req.QuotationDate)
 		if err != nil {
 			httpx.WriteError(w, r, httpx.BadRequest("quotationDate harus YYYY-MM-DD"))
 			return
 		}
-		qDate = platform.FormatDate(d)
+		qDate = d
 	}
-	validUntil := ""
+	var validUntil pgtype.Date
 	if strings.TrimSpace(req.ValidUntil) != "" {
 		d, err := platform.ParseDate(req.ValidUntil)
 		if err != nil {
 			httpx.WriteError(w, r, httpx.BadRequest("validUntil harus YYYY-MM-DD"))
 			return
 		}
-		validUntil = platform.FormatDate(d)
+		validUntil = d
 	}
 	ccy := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
 	if len(ccy) != 3 {
@@ -115,8 +94,10 @@ func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) 
 	}
 
 	totRat := new(big.Rat)
+	qLines := make([]repository.CreateQuotationLineInput, 0, len(req.Lines))
 	for i, l := range req.Lines {
-		if _, err := httpx.ParseUUIDParam(fmt.Sprintf("lines[%d].itemId", i), l.ItemID); err != nil {
+		itemID, err := httpx.ParseUUIDParam(fmt.Sprintf("lines[%d].itemId", i), l.ItemID)
+		if err != nil {
 			httpx.WriteError(w, r, err)
 			return
 		}
@@ -136,27 +117,35 @@ func (h *Handler) handleCreateQuotation(w http.ResponseWriter, r *http.Request) 
 			httpx.WriteError(w, r, httpx.BadRequest(fmt.Sprintf("lines[%d] qty harus > 0 dan unitPrice >= 0", i)))
 			return
 		}
+		lineNo := l.LineNo
+		if lineNo <= 0 {
+			lineNo = int32(i + 1)
+		}
 		totRat.Add(totRat, new(big.Rat).Mul(qRat, pRat))
+		qLines = append(qLines, repository.CreateQuotationLineInput{
+			LineNo:    lineNo,
+			ItemID:    itemID,
+			OrderQty:  qNum,
+			UnitPrice: pNum,
+		})
 	}
 	totNum, _ := platform.RatToNumeric(totRat, 4)
 
-	id := uuid.New()
-	dto := salesQuotationDTO{
-		ID:             id.String(),
-		OrganizationID: scope[0].String(),
+	dto, err := h.store.CreateQuotation(r.Context(), scope, repository.CreateQuotationInput{
+		OrganizationID: scope[0],
 		QuotationNo:    qNo,
-		CustomerID:     custID.String(),
+		CustomerID:     custID,
 		QuotationDate:  qDate,
 		ValidUntil:     validUntil,
 		CurrencyCode:   ccy,
-		TotalAmount:    platform.FormatNumeric(totNum, 4),
-		Status:         "Open",
-		Lines:          req.Lines,
-		RowVersion:     1,
+		TotalAmount:    totNum,
+		Lines:          qLines,
+		CreatedBy:      user,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
 	}
-	h.qMu.Lock()
-	h.quotations[id] = dto
-	h.qMu.Unlock()
 
 	httpx.SaveIDResponse(w, h.idem, scope, idemKey, reqHash, http.StatusCreated, dto.RowVersion, dto)
 }
@@ -181,25 +170,6 @@ func (h *Handler) handleConvertQuotationToOrder(w http.ResponseWriter, r *http.R
 	}
 	defer release()
 
-	h.qMu.RLock()
-	q, ok := h.quotations[qID]
-	h.qMu.RUnlock()
-	if !ok {
-		httpx.WriteError(w, r, httpx.NotFound("sales quotation tidak ditemukan"))
-		return
-	}
-	qOrg, _ := uuid.Parse(q.OrganizationID)
-	if !slices.Contains(scope, qOrg) {
-		httpx.WriteError(w, r, httpx.NotFound("sales quotation tidak ditemukan"))
-		return
-	}
-	if q.Status == "Converted" {
-		httpx.WriteError(w, r, httpx.Conflict("ALREADY_CONVERTED", "sales quotation sudah dikonversi menjadi sales order"))
-		return
-	}
-
-	custID, _ := uuid.Parse(q.CustomerID)
-	soNo := httpx.DefaultString(req.SoNo, "SO-"+q.QuotationNo)
 	orderDate := pgtype.Date{Time: time.Now().UTC(), Valid: true}
 	if strings.TrimSpace(req.OrderDate) != "" {
 		if orderDate, err = platform.ParseDate(req.OrderDate); err != nil {
@@ -207,46 +177,14 @@ func (h *Handler) handleConvertQuotationToOrder(w http.ResponseWriter, r *http.R
 			return
 		}
 	}
-	totNum, _ := platform.ParseNumeric(q.TotalAmount)
-	soLines := make([]repository.CreateSOLineInput, 0, len(q.Lines))
-	for i, l := range q.Lines {
-		itemID, _ := uuid.Parse(l.ItemID)
-		qNum, _ := platform.ParseNumeric(l.OrderQty)
-		pNum, _ := platform.ParseNumeric(l.UnitPrice)
-		lineNo := l.LineNo
-		if lineNo <= 0 {
-			lineNo = int32(i + 1)
-		}
-		soLines = append(soLines, repository.CreateSOLineInput{
-			LineNo:    lineNo,
-			ItemID:    itemID,
-			OrderQty:  qNum,
-			UnitPrice: pNum,
-		})
-	}
 
-	soDetail, err := h.store.CreateWithLines(r.Context(), scope, repository.CreateSOInput{
-		OrganizationID: qOrg,
-		SoNo:           soNo,
-		CustomerID:     custID,
-		OrderDate:      orderDate,
-		CurrencyCode:   q.CurrencyCode,
-		TotalAmount:    totNum,
-		Lines:          soLines,
-		CorrelationID:  httpx.CorrelationUUID(r),
-		CreatedBy:      user,
-	})
+	q, soDetail, err := h.store.ConvertQuotationToOrder(
+		r.Context(), scope, qID, strings.TrimSpace(req.SoNo), orderDate, user, httpx.CorrelationUUID(r),
+	)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-
-	h.qMu.Lock()
-	q.Status = "Converted"
-	q.SalesOrderID = soDetail.Header.ID.String()
-	q.RowVersion++
-	h.quotations[qID] = q
-	h.qMu.Unlock()
 
 	httpx.SaveIDResponse(w, h.idem, scope, idemKey, reqHash, http.StatusCreated, soDetail.Header.RowVersion, map[string]any{
 		"quotation":  q,

@@ -142,7 +142,7 @@ export function ArWorkspace() {
         return party ? (
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-ink">{party.name}</p>
-            <p className="truncate font-mono text-[11px] text-ink-muted">{party.code}</p>
+            <p className="truncate font-mono text-xs text-ink-muted">{party.code}</p>
           </div>
         ) : (
           <span title={row.customerId} className="font-mono text-xs text-ink-muted">

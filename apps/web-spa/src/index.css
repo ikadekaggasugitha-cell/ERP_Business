@@ -40,6 +40,16 @@
   --color-surface: var(--erp-surface);
   --color-surface-alt: var(--erp-surface-alt);
   --color-surface-muted: var(--erp-surface-muted);
+  --color-bg-subtle: var(--erp-bg-subtle);
+  --color-bg-hover: var(--erp-bg-hover);
+  --color-bg-selected: var(--erp-bg-selected);
+  --color-shell-bg: var(--erp-shell-bg);
+  --color-shell-border: var(--erp-shell-border);
+  --color-shell-ink: var(--erp-shell-ink);
+  --color-shell-muted: var(--erp-shell-muted);
+  --color-shell-surface: var(--erp-shell-surface);
+  --color-shell-surface-hover: var(--erp-shell-surface-hover);
+  --color-shell-accent: var(--erp-shell-accent);
   --color-border: var(--erp-border);
   --color-border-subtle: var(--erp-border-subtle);
   --color-border-strong: var(--erp-border-strong);

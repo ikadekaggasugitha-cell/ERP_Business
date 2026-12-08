@@ -148,7 +148,7 @@ function AuditWorkspaceInner({
               {row.entityType}
             </div>
             {row.entityId && (
-              <div title={row.entityId} className="font-mono text-[11px] text-[var(--text-muted)]">
+              <div title={row.entityId} className="font-mono text-xs text-[var(--text-muted)]">
                 {formatShortRef(row.entityId)}
               </div>
             )}

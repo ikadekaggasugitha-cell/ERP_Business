@@ -305,7 +305,7 @@ export function FiscalPeriodsTab({
                       {y.yearNo}
                     </span>{' '}
                     <span className="text-ink-2">{y.name}</span>
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="text-xs text-ink-muted">
                       {calendarById.get(y.fiscalCalendarId)?.code ?? ''} · {y.startDate} → {y.endDate}
                     </p>
                   </div>

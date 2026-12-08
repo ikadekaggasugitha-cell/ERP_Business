@@ -86,7 +86,7 @@ export function LoginView({
               <div className="text-xs text-ink-muted">{t('app.subtitle')}</div>
             </div>
           </div>
-          <span className="rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
+          <span className="rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent">
             BC-GW
           </span>
         </div>
@@ -102,7 +102,7 @@ export function LoginView({
           <div className="rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
             <div className="flex items-center justify-between border-b border-border bg-surface-alt px-3.5 py-2.5 text-xs font-semibold text-ink-muted">
               <span>{isId ? 'Direktori Layanan Domain' : 'Domain Service Directory'}</span>
-              <span className="font-mono text-[11px] text-accent">RLS</span>
+              <span className="font-mono text-xs text-accent">RLS</span>
             </div>
             <div className="divide-y divide-border-subtle">
               {SERVICE_DOMAINS.map((svc) => (
@@ -113,7 +113,7 @@ export function LoginView({
                   <span className="text-ink font-medium truncate">
                     {isId ? svc.nameId : svc.nameEn}
                   </span>
-                  <span className="font-mono text-[11px] font-semibold text-accent shrink-0">
+                  <span className="font-mono text-xs font-semibold text-accent shrink-0">
                     {svc.code}
                   </span>
                 </div>
@@ -158,7 +158,7 @@ export function LoginView({
               <div className="flex items-center gap-2 mb-2 lg:hidden">
                 <BrandLogo size="sm" />
                 <span className="text-xs font-semibold text-ink">{t('app.title')}</span>
-                <span className="font-mono text-[10px] text-ink-muted">BC-GW</span>
+                <span className="font-mono text-xs text-ink-muted">BC-GW</span>
               </div>
               <h1 className="text-lg font-semibold tracking-tight text-ink">
               {t('auth.welcomeBack')}
@@ -174,7 +174,7 @@ export function LoginView({
                 >
                   <div className="font-medium">{serverError.message}</div>
                   {serverError.correlationId ? (
-                    <div className="text-[11px] text-ink-2">
+                    <div className="text-xs text-ink-2">
                       CID: <span className="font-mono">{serverError.correlationId}</span>
                     </div>
                   ) : null}

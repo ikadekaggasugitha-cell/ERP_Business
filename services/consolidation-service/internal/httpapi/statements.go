@@ -5,12 +5,13 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/sinergiinvestasiproperti/erp/services/consolidation-service/internal/consdb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
 func (s *Server) generateEliminations(w http.ResponseWriter, r *http.Request) {
-	scope, _, ok := requireWrite(w, r)
+	scope, actor, ok := requireWrite(w, r)
 	if !ok {
 		return
 	}
@@ -142,16 +143,25 @@ func (s *Server) generateEliminations(w http.ResponseWriter, r *http.Request) {
 	}
 
 	nciCombined := new(big.Rat).Add(nciEquityTotal, nciNetIncTotal)
-	s.mu.Lock()
-	s.gen[runID] = generatedConsSummary{
-		ICElimTotal: icTotal.FloatString(4),
-		NCIEquity:   nciEquityTotal.FloatString(4),
-		NCINetInc:   nciNetIncTotal.FloatString(4),
-		CTAReserve:  ctaTotal.FloatString(4),
-	}
-	s.mu.Unlock()
+	icNum, _ := platform.RatToNumeric(icTotal, 4)
+	nciEqNum, _ := platform.RatToNumeric(nciEquityTotal, 4)
+	nciNiNum, _ := platform.RatToNumeric(nciNetIncTotal, 4)
+	ctaNum, _ := platform.RatToNumeric(ctaTotal, 4)
 
-	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusOK, 1, map[string]any{
+	rowVer, err := s.repo.SaveRunSummary(r.Context(), scope, consdb.UpdateConsolidationRunSummaryParams{
+		ID:                 runID,
+		IcEliminationTotal: icNum,
+		NciEquityTotal:     nciEqNum,
+		NciNetIncomeTotal:  nciNiNum,
+		CtaReserveTotal:    ctaNum,
+		UpdatedBy:          &actor,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+
+	httpx.SaveIDResponse(w, s.idem, scope, idemKey, reqHash, http.StatusOK, rowVer, map[string]any{
 		"runId":              runID,
 		"icEliminationTotal": icTotal.FloatString(4),
 		"nciEquityTotal":     nciEquityTotal.FloatString(4),
@@ -198,20 +208,21 @@ func (s *Server) consolidatedStatements(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	s.mu.RLock()
-	gen := s.gen[runID]
-	s.mu.RUnlock()
-	if gen.NCIEquity == "" {
-		gen.NCIEquity = "0.0000"
+	icTotalStr := "0.0000"
+	if run.IcEliminationTotal.Valid {
+		icTotalStr = platform.FormatNumeric(run.IcEliminationTotal, 4)
 	}
-	if gen.NCINetInc == "" {
-		gen.NCINetInc = "0.0000"
+	nciEqStr := "0.0000"
+	if run.NciEquityTotal.Valid {
+		nciEqStr = platform.FormatNumeric(run.NciEquityTotal, 4)
 	}
-	if gen.CTAReserve == "" {
-		gen.CTAReserve = "0.0000"
+	nciNiStr := "0.0000"
+	if run.NciNetIncomeTotal.Valid {
+		nciNiStr = platform.FormatNumeric(run.NciNetIncomeTotal, 4)
 	}
-	if gen.ICElimTotal == "" {
-		gen.ICElimTotal = "0.0000"
+	ctaStr := "0.0000"
+	if run.CtaReserveTotal.Valid {
+		ctaStr = platform.FormatNumeric(run.CtaReserveTotal, 4)
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
@@ -223,13 +234,13 @@ func (s *Server) consolidatedStatements(w http.ResponseWriter, r *http.Request) 
 		"balanceSheet": map[string]any{
 			"totalEliminationsDebit":  totDr.FloatString(4),
 			"totalEliminationsCredit": totCr.FloatString(4),
-			"icEliminationTotal":      gen.ICElimTotal,
-			"nciEquity":               gen.NCIEquity,
-			"ctaReserve":              gen.CTAReserve,
+			"icEliminationTotal":      icTotalStr,
+			"nciEquity":               nciEqStr,
+			"ctaReserve":              ctaStr,
 			"isBalanced":              totDr.Cmp(totCr) == 0,
 		},
 		"incomeStatement": map[string]any{
-			"nciNetIncome": gen.NCINetInc,
+			"nciNetIncome": nciNiStr,
 			"status":       run.Status,
 		},
 	})

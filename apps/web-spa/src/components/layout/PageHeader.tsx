@@ -1,6 +1,6 @@
-import * as React from'react';
-import { cn } from'../../lib/utils';
-import { Breadcrumbs, type BreadcrumbItem } from'../ui/Breadcrumbs';
+import * as React from 'react';
+import { cn } from '../../lib/utils';
+import { Breadcrumbs, type BreadcrumbItem } from '../ui/Breadcrumbs';
 
 export interface PageHeaderProps {
   breadcrumbs?: BreadcrumbItem[];
@@ -39,15 +39,15 @@ export function PageHeader({
             breadcrumbs && breadcrumbs.length > 0 && 'mt-1.5'
           )}
         >
-          <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
+          <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{title}</h1>
           {moduleCode ? (
-            <span className="inline-flex items-center rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent shrink-0">
+            <span className="inline-flex items-center rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent shrink-0">
               {moduleCode}
             </span>
           ) : null}
           {badges}
         </div>
-        {subtitle ? <p className="mt-0.5 text-[13px] text-ink-muted">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-sm text-ink-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}
     </header>
