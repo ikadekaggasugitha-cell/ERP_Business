@@ -124,3 +124,37 @@ DO UPDATE SET
 -- name: DeletePlaceholderGLBalanceSnapshots :exec
 DELETE FROM rpt.gl_balance_snapshot
 WHERE organization_id = $1 AND account_code = sqlc.arg(old_account_code)::varchar(50);
+
+-- name: UpsertMarginAnalysis :one
+INSERT INTO rpt.margin_analysis (
+    organization_id, period_year, period_month, profit_center_code, customer_id, item_code,
+    revenue_amount, cogs_amount, freight_cost, gross_margin, margin_pct
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+)
+ON CONFLICT (organization_id, period_year, period_month, profit_center_code, customer_id, item_code)
+DO UPDATE SET
+    revenue_amount = EXCLUDED.revenue_amount,
+    cogs_amount    = EXCLUDED.cogs_amount,
+    freight_cost   = EXCLUDED.freight_cost,
+    gross_margin   = EXCLUDED.gross_margin,
+    margin_pct     = EXCLUDED.margin_pct,
+    refreshed_at   = now()
+RETURNING id, refreshed_at;
+
+-- name: ListMarginAnalysis :many
+SELECT id, organization_id, period_year, period_month, profit_center_code, customer_id, item_code,
+       revenue_amount, cogs_amount, freight_cost, gross_margin, margin_pct, refreshed_at
+FROM rpt.margin_analysis
+WHERE (sqlc.narg(period_year)::int IS NULL OR period_year = sqlc.narg(period_year)::int)
+  AND (sqlc.narg(period_month)::int IS NULL OR period_month = sqlc.narg(period_month)::int)
+  AND (sqlc.narg(profit_center_code)::text IS NULL OR profit_center_code = sqlc.narg(profit_center_code)::text)
+ORDER BY period_year DESC, period_month DESC, gross_margin DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountMarginAnalysis :one
+SELECT count(*)::bigint AS total
+FROM rpt.margin_analysis
+WHERE (sqlc.narg(period_year)::int IS NULL OR period_year = sqlc.narg(period_year)::int)
+  AND (sqlc.narg(period_month)::int IS NULL OR period_month = sqlc.narg(period_month)::int)
+  AND (sqlc.narg(profit_center_code)::text IS NULL OR profit_center_code = sqlc.narg(profit_center_code)::text);

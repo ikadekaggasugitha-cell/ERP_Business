@@ -31,6 +31,10 @@ type Store interface {
 	ListPricingConditions(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]repository.PricingConditionDTO, int64, error)
 	DeletePricingCondition(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID) error
 	PreviewSalesOrderPricing(ctx context.Context, scope []uuid.UUID, customerID uuid.UUID, asOf pgtype.Date, lines []repository.PricePreviewLineInput) (repository.PricePreviewResult, error)
+	CreateFreightOrder(ctx context.Context, scope []uuid.UUID, in repository.CreateFreightOrderInput) (repository.FreightOrderDTO, error)
+	ListFreightOrders(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.FreightOrderDTO, int64, error)
+	GetFreightOrder(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.FreightOrderDTO, error)
+	TransitionFreightOrder(ctx context.Context, scope []uuid.UUID, id uuid.UUID, fromStatus, toStatus string, actor, corrID uuid.UUID) (repository.FreightOrderDTO, error)
 }
 
 type Handler struct {
@@ -72,5 +76,12 @@ func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessChe
 	mux.HandleFunc("POST /sales-orders/{id}/deliveries", h.handleCreateDelivery)
 	mux.HandleFunc("GET /deliveries", h.handleListDeliveries)
 	mux.HandleFunc("GET /deliveries/{id}", h.handleGetDelivery)
+
+	mux.HandleFunc("GET /freight-orders", h.handleListFreightOrders)
+	mux.HandleFunc("POST /freight-orders", h.handleCreateFreightOrder)
+	mux.HandleFunc("GET /freight-orders/{id}", h.handleGetFreightOrder)
+	mux.HandleFunc("POST /freight-orders/{id}/dispatch", h.handleDispatchFreightOrder)
+	mux.HandleFunc("POST /freight-orders/{id}/in-transit", h.handleInTransitFreightOrder)
+	mux.HandleFunc("POST /freight-orders/{id}/deliver", h.handleDeliverFreightOrder)
 	return metrics.Wrap(httpx.Middleware(mux))
 }

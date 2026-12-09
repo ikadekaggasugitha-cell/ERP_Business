@@ -61,7 +61,58 @@ export type ReportTab =
   | 'trial-balance'
   | 'income-statement'
   | 'balance-sheet'
-  | 'cash-flow';
+  | 'cash-flow'
+  | 'profitability';
+
+export interface MarginRowDto {
+  id: string;
+  periodYear: number;
+  periodMonth: number;
+  profitCenterCode: string;
+  customerId?: string;
+  itemCode: string;
+  revenueAmount: string;
+  cogsAmount: string;
+  freightCost: string;
+  grossMargin: string;
+  marginPct: string;
+  refreshedAt: string;
+}
+
+export interface MarginSummaryDto {
+  totalRevenue: string;
+  totalCogs: string;
+  totalFreight: string;
+  totalGrossMargin: string;
+  avgMarginPct: string;
+}
+
+export interface ProfitabilityResponse {
+  data: MarginRowDto[];
+  summary: MarginSummaryDto;
+  source: 'projection' | 'derived' | string;
+}
+
+export function useProfitabilityQuery(
+  orgId: string | undefined,
+  filters: { year?: string; month?: string; profitCenterCode?: string },
+  enabled: boolean
+) {
+  return useQuery<ProfitabilityResponse>({
+    queryKey: ['profitability-analysis', orgId, filters.year ?? '', filters.month ?? '', filters.profitCenterCode ?? ''],
+    queryFn: () => {
+      const q = new URLSearchParams({ page: '1', size: '100' });
+      if (filters.year && filters.year !== 'ALL') q.set('year', filters.year);
+      if (filters.month && filters.month !== 'ALL') q.set('month', filters.month);
+      if (filters.profitCenterCode && filters.profitCenterCode.trim() !== '') {
+        q.set('profitCenterCode', filters.profitCenterCode.trim());
+      }
+      return apiClient<ProfitabilityResponse>('/profitability-analysis', { query: q });
+    },
+    enabled: Boolean(orgId) && enabled,
+    retry: false,
+  });
+}
 
 export interface ActiveReportExportPayload {
   activeTab: ReportTab;
@@ -69,6 +120,7 @@ export interface ActiveReportExportPayload {
   salesRows: SalesSummaryDto[];
   inventoryRows: InventoryPositionDto[];
   enrichedTbRows: EnrichedTrialBalanceItem[];
+  marginRows?: MarginRowDto[];
 }
 
 export function exportActiveReportCsv({
@@ -77,7 +129,26 @@ export function exportActiveReportCsv({
   salesRows,
   inventoryRows,
   enrichedTbRows,
+  marginRows = [],
 }: ActiveReportExportPayload) {
+  if (activeTab === 'profitability') {
+    exportToCsv(
+      marginRows,
+      [
+        { header: 'Year', accessor: (r) => r.periodYear },
+        { header: 'Month', accessor: (r) => r.periodMonth },
+        { header: 'Profit Center', accessor: (r) => r.profitCenterCode },
+        { header: 'Item Code', accessor: (r) => r.itemCode },
+        { header: 'Revenue', accessor: (r) => r.revenueAmount },
+        { header: 'COGS', accessor: (r) => r.cogsAmount },
+        { header: 'Freight Cost', accessor: (r) => r.freightCost },
+        { header: 'Gross Margin', accessor: (r) => r.grossMargin },
+        { header: 'Margin %', accessor: (r) => r.marginPct },
+      ],
+      'profitability-analysis.csv'
+    );
+    return;
+  }
   if (activeTab === 'gl-snapshots') {
     exportToCsv(
       glRows,
@@ -140,7 +211,12 @@ export function exportActiveReportJson({
   salesRows,
   inventoryRows,
   enrichedTbRows,
+  marginRows = [],
 }: ActiveReportExportPayload) {
+  if (activeTab === 'profitability') {
+    exportToJson(marginRows, 'profitability-analysis.json');
+    return;
+  }
   if (activeTab === 'gl-snapshots') {
     exportToJson(glRows, 'gl-balance-snapshots.json');
     return;

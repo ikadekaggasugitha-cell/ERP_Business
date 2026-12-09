@@ -43,6 +43,11 @@ type Store interface {
 	CreateProfitCenterAssignment(ctx context.Context, scope []uuid.UUID, arg dimensiondb.CreateProfitCenterAssignmentParams) (dimensiondb.CreateProfitCenterAssignmentRow, error)
 	ListProfitCenterAssignments(ctx context.Context, scope []uuid.UUID, profitCenterID *uuid.UUID, limit, offset int32) ([]dimensiondb.PcProfitCenterAssignment, int64, error)
 	DeleteProfitCenterAssignment(ctx context.Context, scope []uuid.UUID, arg dimensiondb.DeleteProfitCenterAssignmentParams) error
+
+	CreateInternalOrder(ctx context.Context, scope []uuid.UUID, arg dimensiondb.CreateInternalOrderParams) (dimensiondb.CreateInternalOrderRow, error)
+	ListInternalOrders(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]dimensiondb.ListInternalOrdersRow, int64, error)
+	PostInternalOrderCost(ctx context.Context, scope []uuid.UUID, id uuid.UUID, amount pgtype.Numeric, actor uuid.UUID) (dimensiondb.AddInternalOrderActualCostRow, error)
+	SettleInternalOrder(ctx context.Context, scope []uuid.UUID, id, actor, corr uuid.UUID) (dimensiondb.SettleInternalOrderRow, error)
 }
 
 type Server struct {
@@ -81,6 +86,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /profit-center-assignments", s.listProfitCenterAssignments)
 	mux.HandleFunc("POST /profit-center-assignments", s.createProfitCenterAssignment)
 	mux.HandleFunc("DELETE /profit-center-assignments/{id}", s.deleteProfitCenterAssignment)
+
+	mux.HandleFunc("GET /internal-orders", s.listInternalOrders)
+	mux.HandleFunc("POST /internal-orders", s.createInternalOrder)
+	mux.HandleFunc("POST /internal-orders/{id}/post-cost", s.postInternalOrderCost)
+	mux.HandleFunc("POST /internal-orders/{id}/settle", s.settleInternalOrder)
 }
 
 func guardSystemOrgMutation(w http.ResponseWriter, r *http.Request, orgID uuid.UUID) bool {

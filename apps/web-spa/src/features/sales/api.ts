@@ -162,3 +162,78 @@ export async function listSalesWarehouseLookups(): Promise<SalesWarehouseLookupR
     return [];
   }
 }
+
+// ============================================================
+// Gelombang 4 — TM Freight Orders
+// ============================================================
+
+export interface FreightOrderDeliveryRecord {
+  id: string;
+  deliveryId: string;
+  weightKg: string;
+  packageCount: number;
+}
+
+export interface FreightOrderRecord {
+  id: string;
+  organizationId: string;
+  freightNo: string;
+  carrierName: string;
+  vehicleNo?: string;
+  driverName?: string;
+  originWarehouseId?: string;
+  destinationAddress: string;
+  dispatchDate: string;
+  expectedArrivalDate?: string;
+  actualArrivalDate?: string;
+  freightCost: string;
+  currencyCode: string;
+  status: 'Planned' | 'Dispatched' | 'InTransit' | 'Delivered' | 'Cancelled' | string;
+  deliveries?: FreightOrderDeliveryRecord[];
+  rowVersion: number;
+}
+
+export async function listFreightOrders(
+  page = 1,
+  size = 50,
+  status?: string
+): Promise<{ items: FreightOrderRecord[]; page: PageMeta }> {
+  const params: Record<string, string> = { page: String(page), size: String(size) };
+  if (status && status !== 'ALL') {
+    params.status = status;
+  }
+  const query = new URLSearchParams(params);
+  const raw = await apiClient<ListEnvelope<FreightOrderRecord> | FreightOrderRecord[]>(
+    '/freight-orders',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createFreightOrder(payload: {
+  freightNo: string;
+  carrierName: string;
+  vehicleNo?: string;
+  driverName?: string;
+  originWarehouseId?: string;
+  destinationAddress: string;
+  dispatchDate?: string;
+  freightCost: string;
+  currencyCode?: string;
+  deliveries?: Array<{ deliveryId: string; weightKg?: string; packageCount?: number }>;
+}): Promise<FreightOrderRecord> {
+  return apiClient<FreightOrderRecord>('/freight-orders', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function transitionFreightOrder(
+  id: string,
+  action: 'dispatch' | 'in-transit' | 'deliver'
+): Promise<FreightOrderRecord> {
+  return apiClient<FreightOrderRecord>(`/freight-orders/${encodeURIComponent(id)}/${action}`, {
+    method: 'POST',
+  });
+}

@@ -13,10 +13,12 @@ import type { ListEnvelope } from '../../types';
 import { FinancialStatementView } from './FinancialStatementSection';
 import { GlSnapshotsTab } from './GlSnapshotsTab';
 import { InventoryPositionsTab } from './InventoryPositionsTab';
+import { MarginAnalysisTab } from './MarginAnalysisTab';
 import {
   exportActiveReportCsv,
   exportActiveReportJson,
   useFinancialStatementQuery,
+  useProfitabilityQuery,
   type ReportTab,
 } from './reports-api';
 import type {
@@ -49,6 +51,9 @@ export function ReportsWorkspace() {
   const [selectedTbLedgerId, setSelectedTbLedgerId] = useState('');
   const [selectedTbPeriodId, setSelectedTbPeriodId] = useState('');
   const [showChartTable, setShowChartTable] = useState(false);
+  const [copaYearFilter, setCopaYearFilter] = useState('ALL');
+  const [copaMonthFilter, setCopaMonthFilter] = useState('ALL');
+  const [copaPcFilter, setCopaPcFilter] = useState('');
 
   const canReadReporting = hasUserPermission(user, ['reporting.read', 'reporting:read']);
   const canReadGl = hasUserPermission(user, ['gl:read', 'gl.read', 'gl.*']);
@@ -156,6 +161,11 @@ export function ReportsWorkspace() {
     'cash-flow',
     canReadReporting && activeTab === 'cash-flow'
   );
+  const profitabilityQuery = useProfitabilityQuery(
+    orgId,
+    { year: copaYearFilter, month: copaMonthFilter, profitCenterCode: copaPcFilter },
+    canReadReporting && activeTab === 'profitability'
+  );
 
   const trialBalanceQuery = useQuery({
     queryKey: ['gl-balances', 'reports-tb', orgId, selectedTbLedgerId, selectedTbPeriodId],
@@ -230,7 +240,14 @@ export function ReportsWorkspace() {
     [trialBalanceQuery.data, accountsById, isId]
   );
 
-  const exportPayload = { activeTab, glRows, salesRows, inventoryRows, enrichedTbRows };
+  const exportPayload = {
+    activeTab,
+    glRows,
+    salesRows,
+    inventoryRows,
+    enrichedTbRows,
+    marginRows: profitabilityQuery.data?.data ?? [],
+  };
   const handleExportActiveCsv = () => exportActiveReportCsv(exportPayload);
   const handleExportActiveJson = () => exportActiveReportJson(exportPayload);
 
@@ -300,6 +317,9 @@ export function ReportsWorkspace() {
           </TabsTrigger>
           <TabsTrigger value="cash-flow">
             {isId ? 'Arus Kas' : 'Cash Flow'}
+          </TabsTrigger>
+          <TabsTrigger value="profitability">
+            {isId ? 'Analisis Margin (CO-PA)' : 'Margin Analysis (CO-PA)'}
           </TabsTrigger>
         </TabsList>
 
@@ -418,6 +438,25 @@ export function ReportsWorkspace() {
             error={cashFlowQuery.error}
             onRetry={() => void cashFlowQuery.refetch()}
             fallbackCurrency={baseCurrency}
+            locale={locale}
+            isId={isId}
+          />
+        </TabsContent>
+
+        <TabsContent value="profitability" className="space-y-4 min-h-[560px]">
+          <MarginAnalysisTab
+            canReadReporting={canReadReporting}
+            data={profitabilityQuery.data}
+            isLoading={profitabilityQuery.isLoading}
+            error={profitabilityQuery.error}
+            onRetry={() => void profitabilityQuery.refetch()}
+            yearFilter={copaYearFilter}
+            onYearFilterChange={setCopaYearFilter}
+            monthFilter={copaMonthFilter}
+            onMonthFilterChange={setCopaMonthFilter}
+            profitCenterFilter={copaPcFilter}
+            onProfitCenterFilterChange={setCopaPcFilter}
+            baseCurrency={baseCurrency}
             locale={locale}
             isId={isId}
           />

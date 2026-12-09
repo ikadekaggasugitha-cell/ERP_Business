@@ -205,3 +205,24 @@ func (r *SnapshotRepository) ListInventoryWithCount(ctx context.Context, scope [
 	})
 	return out, total, err
 }
+
+func (r *SnapshotRepository) ListMarginAnalysisWithCount(
+	ctx context.Context,
+	scope []uuid.UUID,
+	listArg reportingdb.ListMarginAnalysisParams,
+	countArg reportingdb.CountMarginAnalysisParams,
+) ([]reportingdb.RptMarginAnalysis, int64, error) {
+	var out []reportingdb.RptMarginAnalysis
+	var total int64
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		var e error
+		out, e = q.ListMarginAnalysis(ctx, listArg)
+		if e != nil {
+			return e
+		}
+		total, e = q.CountMarginAnalysis(ctx, countArg)
+		return e
+	})
+	return out, total, err
+}

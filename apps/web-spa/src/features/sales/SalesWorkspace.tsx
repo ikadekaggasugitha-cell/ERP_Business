@@ -27,6 +27,7 @@ import {
   listSalesWarehouseLookups,
 } from './api';
 import { DeliveriesTab } from './DeliveriesTab';
+import { FreightOrdersTab } from './FreightOrdersTab';
 import { formatCodeName, indexById, showApiError } from '../../lib/feature-utils';
 import { PricingConditionsTab } from './PricingConditionsTab';
 import { SalesOrderFormDialog } from './SalesOrderFormDialog';
@@ -41,7 +42,7 @@ function SalesContent() {
   const defaultCurrency = activeOrg?.functionalCurrency ?? 'IDR';
   const canWrite = hasUserPermission(user, 'sales:write');
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'deliveries' | 'pricing'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'deliveries' | 'pricing' | 'freight'>('orders');
   const [soPage, setSoPage] = useState(1);
   const [soStatusFilter, setSoStatusFilter] = useState('ALL');
   const [delPage, setDelPage] = useState(1);
@@ -243,7 +244,7 @@ function SalesContent() {
         />
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'orders' | 'deliveries' | 'pricing')}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'orders' | 'deliveries' | 'pricing' | 'freight')}>
         <TabsList>
           <TabsTrigger value="orders">
             Sales Orders ({salesOrdersQuery.data?.page.totalElements ?? rawOrders.length})
@@ -252,6 +253,7 @@ function SalesContent() {
             Deliveries ({deliveriesQuery.data?.page.totalElements ?? rawDeliveries.length})
           </TabsTrigger>
           <TabsTrigger value="pricing">Pricing Conditions</TabsTrigger>
+          <TabsTrigger value="freight">Freight Orders (TM)</TabsTrigger>
         </TabsList>
 
         <TabsContent value="orders">
@@ -297,6 +299,20 @@ function SalesContent() {
 
         <TabsContent value="pricing">
           <PricingConditionsTab canWrite={canWrite} locale={locale} />
+        </TabsContent>
+
+        <TabsContent value="freight">
+          <FreightOrdersTab
+            activeOrgId={activeOrgId}
+            isActive={activeTab === 'freight'}
+            canWrite={canWrite}
+            locale={locale}
+            defaultCurrency={defaultCurrency}
+            defaultWarehouseId={(warehousesLookupQuery.data ?? [])[0]?.id ?? ''}
+            deliveries={rawDeliveries}
+            warehouseOptions={warehouseOptions}
+            onMutated={invalidateSales}
+          />
         </TabsContent>
       </Tabs>
 

@@ -138,3 +138,89 @@ CREATE TABLE inv.physical_count_line (
     row_version       integer       NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE inv.storage_bin (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    warehouse_id    uuid          NOT NULL,
+    code            varchar(50)   NOT NULL,
+    zone            varchar(30)   NOT NULL DEFAULT 'Bulk',
+    aisle           varchar(20),
+    rack            varchar(20),
+    bin_level       varchar(20),
+    max_capacity    numeric(20,4) NOT NULL DEFAULT 0,
+    is_active       boolean       NOT NULL DEFAULT true,
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE inv.stock_batch (
+    id               uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid          NOT NULL,
+    warehouse_id     uuid          NOT NULL,
+    storage_bin_id   uuid,
+    item_id          uuid          NOT NULL,
+    batch_no         varchar(60)   NOT NULL,
+    serial_no        varchar(60),
+    manufacture_date date,
+    expiry_date      date,
+    on_hand_qty      numeric(20,4) NOT NULL DEFAULT 0,
+    quarantine_qty   numeric(20,4) NOT NULL DEFAULT 0,
+    status           varchar(25)   NOT NULL DEFAULT 'Unrestricted',
+    created_at       timestamptz   NOT NULL DEFAULT now(),
+    created_by       uuid          NOT NULL,
+    updated_at       timestamptz   NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE inv.inspection_plan (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    code             varchar(50)  NOT NULL,
+    item_id          uuid         NOT NULL,
+    inspection_stage varchar(20)  NOT NULL,
+    check_criteria   text         NOT NULL,
+    sample_size_pct  numeric(5,2) NOT NULL DEFAULT 100,
+    is_active        boolean      NOT NULL DEFAULT true,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE inv.inspection_lot (
+    id                  uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id     uuid          NOT NULL,
+    lot_no              varchar(50)   NOT NULL,
+    inspection_plan_id  uuid,
+    warehouse_id        uuid          NOT NULL,
+    item_id             uuid          NOT NULL,
+    batch_id            uuid,
+    source_document_ref varchar(100),
+    inspected_qty       numeric(20,4) NOT NULL DEFAULT 0,
+    passed_qty          numeric(20,4) NOT NULL DEFAULT 0,
+    rejected_qty        numeric(20,4) NOT NULL DEFAULT 0,
+    status              varchar(20)   NOT NULL DEFAULT 'Open',
+    usage_decision      varchar(30)   NOT NULL DEFAULT 'Pending',
+    capa_notes          text,
+    decided_by          uuid,
+    decided_at          timestamptz,
+    created_at          timestamptz   NOT NULL DEFAULT now(),
+    created_by          uuid          NOT NULL,
+    updated_at          timestamptz   NOT NULL DEFAULT now(),
+    updated_by          uuid,
+    deleted_at          timestamptz,
+    row_version         integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

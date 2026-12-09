@@ -71,6 +71,27 @@ func (q *Queries) CountInventoryPositions(ctx context.Context) (int64, error) {
 	return total, err
 }
 
+const countMarginAnalysis = `-- name: CountMarginAnalysis :one
+SELECT count(*)::bigint AS total
+FROM rpt.margin_analysis
+WHERE ($1::int IS NULL OR period_year = $1::int)
+  AND ($2::int IS NULL OR period_month = $2::int)
+  AND ($3::text IS NULL OR profit_center_code = $3::text)
+`
+
+type CountMarginAnalysisParams struct {
+	PeriodYear       *int32  `json:"period_year"`
+	PeriodMonth      *int32  `json:"period_month"`
+	ProfitCenterCode *string `json:"profit_center_code"`
+}
+
+func (q *Queries) CountMarginAnalysis(ctx context.Context, arg CountMarginAnalysisParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countMarginAnalysis, arg.PeriodYear, arg.PeriodMonth, arg.ProfitCenterCode)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const countSalesSummaries = `-- name: CountSalesSummaries :one
 SELECT count(*)::bigint AS total
 FROM rpt.sales_summary
@@ -278,6 +299,65 @@ func (q *Queries) ListInventoryPositions(ctx context.Context, arg ListInventoryP
 	return items, nil
 }
 
+const listMarginAnalysis = `-- name: ListMarginAnalysis :many
+SELECT id, organization_id, period_year, period_month, profit_center_code, customer_id, item_code,
+       revenue_amount, cogs_amount, freight_cost, gross_margin, margin_pct, refreshed_at
+FROM rpt.margin_analysis
+WHERE ($3::int IS NULL OR period_year = $3::int)
+  AND ($4::int IS NULL OR period_month = $4::int)
+  AND ($5::text IS NULL OR profit_center_code = $5::text)
+ORDER BY period_year DESC, period_month DESC, gross_margin DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListMarginAnalysisParams struct {
+	Limit            int32   `json:"limit"`
+	Offset           int32   `json:"offset"`
+	PeriodYear       *int32  `json:"period_year"`
+	PeriodMonth      *int32  `json:"period_month"`
+	ProfitCenterCode *string `json:"profit_center_code"`
+}
+
+func (q *Queries) ListMarginAnalysis(ctx context.Context, arg ListMarginAnalysisParams) ([]RptMarginAnalysis, error) {
+	rows, err := q.db.Query(ctx, listMarginAnalysis,
+		arg.Limit,
+		arg.Offset,
+		arg.PeriodYear,
+		arg.PeriodMonth,
+		arg.ProfitCenterCode,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RptMarginAnalysis
+	for rows.Next() {
+		var i RptMarginAnalysis
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.PeriodYear,
+			&i.PeriodMonth,
+			&i.ProfitCenterCode,
+			&i.CustomerID,
+			&i.ItemCode,
+			&i.RevenueAmount,
+			&i.CogsAmount,
+			&i.FreightCost,
+			&i.GrossMargin,
+			&i.MarginPct,
+			&i.RefreshedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSalesSummaries = `-- name: ListSalesSummaries :many
 SELECT id, organization_id, period_year, period_month, customer_id, total_sales_amount, order_count, refreshed_at
 FROM rpt.sales_summary
@@ -464,6 +544,62 @@ func (q *Queries) UpsertInventoryPosition(ctx context.Context, arg UpsertInvento
 		arg.AvailableQty,
 	)
 	var i UpsertInventoryPositionRow
+	err := row.Scan(&i.ID, &i.RefreshedAt)
+	return i, err
+}
+
+const upsertMarginAnalysis = `-- name: UpsertMarginAnalysis :one
+INSERT INTO rpt.margin_analysis (
+    organization_id, period_year, period_month, profit_center_code, customer_id, item_code,
+    revenue_amount, cogs_amount, freight_cost, gross_margin, margin_pct
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+)
+ON CONFLICT (organization_id, period_year, period_month, profit_center_code, customer_id, item_code)
+DO UPDATE SET
+    revenue_amount = EXCLUDED.revenue_amount,
+    cogs_amount    = EXCLUDED.cogs_amount,
+    freight_cost   = EXCLUDED.freight_cost,
+    gross_margin   = EXCLUDED.gross_margin,
+    margin_pct     = EXCLUDED.margin_pct,
+    refreshed_at   = now()
+RETURNING id, refreshed_at
+`
+
+type UpsertMarginAnalysisParams struct {
+	OrganizationID   uuid.UUID      `json:"organization_id"`
+	PeriodYear       int32          `json:"period_year"`
+	PeriodMonth      int32          `json:"period_month"`
+	ProfitCenterCode string         `json:"profit_center_code"`
+	CustomerID       *uuid.UUID     `json:"customer_id"`
+	ItemCode         string         `json:"item_code"`
+	RevenueAmount    pgtype.Numeric `json:"revenue_amount"`
+	CogsAmount       pgtype.Numeric `json:"cogs_amount"`
+	FreightCost      pgtype.Numeric `json:"freight_cost"`
+	GrossMargin      pgtype.Numeric `json:"gross_margin"`
+	MarginPct        pgtype.Numeric `json:"margin_pct"`
+}
+
+type UpsertMarginAnalysisRow struct {
+	ID          uuid.UUID          `json:"id"`
+	RefreshedAt pgtype.Timestamptz `json:"refreshed_at"`
+}
+
+func (q *Queries) UpsertMarginAnalysis(ctx context.Context, arg UpsertMarginAnalysisParams) (UpsertMarginAnalysisRow, error) {
+	row := q.db.QueryRow(ctx, upsertMarginAnalysis,
+		arg.OrganizationID,
+		arg.PeriodYear,
+		arg.PeriodMonth,
+		arg.ProfitCenterCode,
+		arg.CustomerID,
+		arg.ItemCode,
+		arg.RevenueAmount,
+		arg.CogsAmount,
+		arg.FreightCost,
+		arg.GrossMargin,
+		arg.MarginPct,
+	)
+	var i UpsertMarginAnalysisRow
 	err := row.Scan(&i.ID, &i.RefreshedAt)
 	return i, err
 }

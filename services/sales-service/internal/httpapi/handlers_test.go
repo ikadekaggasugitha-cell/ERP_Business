@@ -24,6 +24,8 @@ type memSalesStore struct {
 	deliveries      map[uuid.UUID]repository.DeliveryDetail
 	quotations      map[uuid.UUID]repository.SalesQuotationDTO
 	pricingConds    map[uuid.UUID]salesdb.SoPricingCondition
+	freightOrders   map[uuid.UUID]repository.FreightOrderDTO
+	freightEvents   int
 	creditBlockedBy map[uuid.UUID]bool
 	confirmWH       *uuid.UUID
 }
@@ -34,6 +36,7 @@ func newMemSalesStore() *memSalesStore {
 		deliveries:      make(map[uuid.UUID]repository.DeliveryDetail),
 		quotations:      make(map[uuid.UUID]repository.SalesQuotationDTO),
 		pricingConds:    make(map[uuid.UUID]salesdb.SoPricingCondition),
+		freightOrders:   make(map[uuid.UUID]repository.FreightOrderDTO),
 		creditBlockedBy: make(map[uuid.UUID]bool),
 	}
 }
@@ -408,6 +411,69 @@ func (m *memSalesStore) ConvertQuotationToOrder(ctx context.Context, scope []uui
 	q.RowVersion++
 	m.quotations[quotationID] = q
 	return q, soDetail, nil
+}
+
+func (m *memSalesStore) CreateFreightOrder(_ context.Context, _ []uuid.UUID, in repository.CreateFreightOrderInput) (repository.FreightOrderDTO, error) {
+	id := uuid.New()
+	dels := make([]repository.FreightOrderDeliveryDTO, 0, len(in.Deliveries))
+	for _, dl := range in.Deliveries {
+		dels = append(dels, repository.FreightOrderDeliveryDTO{
+			ID: uuid.NewString(), DeliveryID: dl.DeliveryID.String(),
+			WeightKg: platform.FormatNumeric(dl.WeightKg, 3), PackageCount: dl.PackageCount,
+		})
+	}
+	dto := repository.FreightOrderDTO{
+		ID: id.String(), OrganizationID: in.OrganizationID.String(), FreightNo: in.FreightNo,
+		CarrierName: in.CarrierName, DestinationAddress: in.DestinationAddress,
+		DispatchDate: platform.FormatDate(in.DispatchDate), ExpectedArrivalDate: platform.FormatDate(in.ExpectedArrivalDate),
+		FreightCost: platform.FormatNumeric(in.FreightCost, 4), CurrencyCode: in.CurrencyCode,
+		Status: "Planned", Deliveries: dels, RowVersion: 1,
+	}
+	if in.VehicleNo != nil {
+		dto.VehicleNo = *in.VehicleNo
+	}
+	if in.DriverName != nil {
+		dto.DriverName = *in.DriverName
+	}
+	m.freightOrders[id] = dto
+	return dto, nil
+}
+
+func (m *memSalesStore) ListFreightOrders(_ context.Context, _ []uuid.UUID, status *string, _, _ int32) ([]repository.FreightOrderDTO, int64, error) {
+	out := make([]repository.FreightOrderDTO, 0, len(m.freightOrders))
+	for _, fo := range m.freightOrders {
+		if status != nil && fo.Status != *status {
+			continue
+		}
+		out = append(out, fo)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (m *memSalesStore) GetFreightOrder(_ context.Context, _ []uuid.UUID, id uuid.UUID) (repository.FreightOrderDTO, error) {
+	fo, ok := m.freightOrders[id]
+	if !ok {
+		return repository.FreightOrderDTO{}, httpx.NotFound("freight order tidak ditemukan")
+	}
+	return fo, nil
+}
+
+func (m *memSalesStore) TransitionFreightOrder(_ context.Context, _ []uuid.UUID, id uuid.UUID, fromStatus, toStatus string, _, _ uuid.UUID) (repository.FreightOrderDTO, error) {
+	fo, ok := m.freightOrders[id]
+	if !ok {
+		return repository.FreightOrderDTO{}, httpx.NotFound("freight order tidak ditemukan")
+	}
+	if fo.Status != fromStatus {
+		return repository.FreightOrderDTO{}, httpx.Conflict("INVALID_STATE", "status tidak sesuai")
+	}
+	fo.Status = toStatus
+	fo.RowVersion++
+	if toStatus == "Delivered" {
+		fo.ActualArrivalDate = time.Now().UTC().Format("2006-01-02")
+		m.freightEvents++
+	}
+	m.freightOrders[id] = fo
+	return fo, nil
 }
 
 func doSalesReq(t *testing.T, h http.Handler, method, path, body, perm, ifMatch string) *httptest.ResponseRecorder {

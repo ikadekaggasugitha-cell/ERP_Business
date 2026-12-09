@@ -17,6 +17,7 @@ type Store interface {
 	ListGLWithCount(ctx context.Context, scope []uuid.UUID, arg reportingdb.ListGLBalanceSnapshotsParams) ([]reportingdb.ListGLBalanceSnapshotsRow, int64, error)
 	ListSalesWithCount(ctx context.Context, scope []uuid.UUID, arg reportingdb.ListSalesSummariesParams) ([]reportingdb.RptSalesSummary, int64, error)
 	ListInventoryWithCount(ctx context.Context, scope []uuid.UUID, arg reportingdb.ListInventoryPositionsParams) ([]reportingdb.RptInventoryPosition, int64, error)
+	ListMarginAnalysisWithCount(ctx context.Context, scope []uuid.UUID, listArg reportingdb.ListMarginAnalysisParams, countArg reportingdb.CountMarginAnalysisParams) ([]reportingdb.RptMarginAnalysis, int64, error)
 }
 
 type Server struct{ repo Store }
@@ -27,6 +28,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /gl-balance-snapshots", s.listGL)
 	mux.HandleFunc("GET /sales-summaries", s.listSales)
 	mux.HandleFunc("GET /inventory-positions", s.listInventory)
+	mux.HandleFunc("GET /profitability-analysis", s.profitabilityAnalysis)
 	mux.HandleFunc("GET /financial-statements/income-statement", s.incomeStatement)
 	mux.HandleFunc("GET /financial-statements/balance-sheet", s.balanceSheet)
 	mux.HandleFunc("GET /financial-statements/cash-flow", s.cashFlow)

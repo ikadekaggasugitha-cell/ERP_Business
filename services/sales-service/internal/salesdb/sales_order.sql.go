@@ -70,6 +70,20 @@ func (q *Queries) CountDeliveries(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const countFreightOrders = `-- name: CountFreightOrders :one
+SELECT count(*)
+FROM so.freight_order
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountFreightOrders(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countFreightOrders, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPricingConditions = `-- name: CountPricingConditions :one
 SELECT count(*)
 FROM so.pricing_condition
@@ -179,6 +193,115 @@ func (q *Queries) CreateDeliveryLine(ctx context.Context, arg CreateDeliveryLine
 		arg.LineNo,
 		arg.ItemID,
 		arg.DeliveredQty,
+		arg.CreatedBy,
+	)
+	return err
+}
+
+const createFreightOrder = `-- name: CreateFreightOrder :one
+INSERT INTO so.freight_order (
+    organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+    origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+    freight_cost, currency_code, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'Planned', $12
+)
+RETURNING id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+          origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+          actual_arrival_date, freight_cost, currency_code, status, row_version
+`
+
+type CreateFreightOrderParams struct {
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	FreightNo           string         `json:"freight_no"`
+	CarrierName         string         `json:"carrier_name"`
+	VehicleNo           *string        `json:"vehicle_no"`
+	DriverName          *string        `json:"driver_name"`
+	OriginWarehouseID   *uuid.UUID     `json:"origin_warehouse_id"`
+	DestinationAddress  string         `json:"destination_address"`
+	DispatchDate        pgtype.Date    `json:"dispatch_date"`
+	ExpectedArrivalDate pgtype.Date    `json:"expected_arrival_date"`
+	FreightCost         pgtype.Numeric `json:"freight_cost"`
+	CurrencyCode        string         `json:"currency_code"`
+	CreatedBy           uuid.UUID      `json:"created_by"`
+}
+
+type CreateFreightOrderRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	FreightNo           string         `json:"freight_no"`
+	CarrierName         string         `json:"carrier_name"`
+	VehicleNo           *string        `json:"vehicle_no"`
+	DriverName          *string        `json:"driver_name"`
+	OriginWarehouseID   *uuid.UUID     `json:"origin_warehouse_id"`
+	DestinationAddress  string         `json:"destination_address"`
+	DispatchDate        pgtype.Date    `json:"dispatch_date"`
+	ExpectedArrivalDate pgtype.Date    `json:"expected_arrival_date"`
+	ActualArrivalDate   pgtype.Date    `json:"actual_arrival_date"`
+	FreightCost         pgtype.Numeric `json:"freight_cost"`
+	CurrencyCode        string         `json:"currency_code"`
+	Status              string         `json:"status"`
+	RowVersion          int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateFreightOrder(ctx context.Context, arg CreateFreightOrderParams) (CreateFreightOrderRow, error) {
+	row := q.db.QueryRow(ctx, createFreightOrder,
+		arg.OrganizationID,
+		arg.FreightNo,
+		arg.CarrierName,
+		arg.VehicleNo,
+		arg.DriverName,
+		arg.OriginWarehouseID,
+		arg.DestinationAddress,
+		arg.DispatchDate,
+		arg.ExpectedArrivalDate,
+		arg.FreightCost,
+		arg.CurrencyCode,
+		arg.CreatedBy,
+	)
+	var i CreateFreightOrderRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.FreightNo,
+		&i.CarrierName,
+		&i.VehicleNo,
+		&i.DriverName,
+		&i.OriginWarehouseID,
+		&i.DestinationAddress,
+		&i.DispatchDate,
+		&i.ExpectedArrivalDate,
+		&i.ActualArrivalDate,
+		&i.FreightCost,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createFreightOrderDelivery = `-- name: CreateFreightOrderDelivery :exec
+INSERT INTO so.freight_order_delivery (
+    organization_id, freight_order_id, delivery_id, weight_kg, package_count, created_by
+) VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CreateFreightOrderDeliveryParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	FreightOrderID uuid.UUID      `json:"freight_order_id"`
+	DeliveryID     uuid.UUID      `json:"delivery_id"`
+	WeightKg       pgtype.Numeric `json:"weight_kg"`
+	PackageCount   int32          `json:"package_count"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+func (q *Queries) CreateFreightOrderDelivery(ctx context.Context, arg CreateFreightOrderDeliveryParams) error {
+	_, err := q.db.Exec(ctx, createFreightOrderDelivery,
+		arg.OrganizationID,
+		arg.FreightOrderID,
+		arg.DeliveryID,
+		arg.WeightKg,
+		arg.PackageCount,
 		arg.CreatedBy,
 	)
 	return err
@@ -570,6 +693,55 @@ func (q *Queries) GetDelivery(ctx context.Context, id uuid.UUID) (GetDeliveryRow
 	return i, err
 }
 
+const getFreightOrder = `-- name: GetFreightOrder :one
+SELECT id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+       origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+       actual_arrival_date, freight_cost, currency_code, status, row_version
+FROM so.freight_order
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetFreightOrderRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	FreightNo           string         `json:"freight_no"`
+	CarrierName         string         `json:"carrier_name"`
+	VehicleNo           *string        `json:"vehicle_no"`
+	DriverName          *string        `json:"driver_name"`
+	OriginWarehouseID   *uuid.UUID     `json:"origin_warehouse_id"`
+	DestinationAddress  string         `json:"destination_address"`
+	DispatchDate        pgtype.Date    `json:"dispatch_date"`
+	ExpectedArrivalDate pgtype.Date    `json:"expected_arrival_date"`
+	ActualArrivalDate   pgtype.Date    `json:"actual_arrival_date"`
+	FreightCost         pgtype.Numeric `json:"freight_cost"`
+	CurrencyCode        string         `json:"currency_code"`
+	Status              string         `json:"status"`
+	RowVersion          int32          `json:"row_version"`
+}
+
+func (q *Queries) GetFreightOrder(ctx context.Context, id uuid.UUID) (GetFreightOrderRow, error) {
+	row := q.db.QueryRow(ctx, getFreightOrder, id)
+	var i GetFreightOrderRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.FreightNo,
+		&i.CarrierName,
+		&i.VehicleNo,
+		&i.DriverName,
+		&i.OriginWarehouseID,
+		&i.DestinationAddress,
+		&i.DispatchDate,
+		&i.ExpectedArrivalDate,
+		&i.ActualArrivalDate,
+		&i.FreightCost,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const getSalesOrder = `-- name: GetSalesOrder :one
 SELECT id, organization_id, so_no, customer_id, order_date, currency_code, total_amount, status, credit_check_status, quotation_id, correlation_id, row_version
 FROM so.sales_order
@@ -866,6 +1038,122 @@ func (q *Queries) ListDeliveryLines(ctx context.Context, deliveryID uuid.UUID) (
 			&i.LineNo,
 			&i.ItemID,
 			&i.DeliveredQty,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFreightOrderDeliveries = `-- name: ListFreightOrderDeliveries :many
+SELECT id, organization_id, freight_order_id, delivery_id, weight_kg, package_count, row_version
+FROM so.freight_order_delivery
+WHERE freight_order_id = $1 AND deleted_at IS NULL
+ORDER BY created_at ASC
+`
+
+type ListFreightOrderDeliveriesRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	FreightOrderID uuid.UUID      `json:"freight_order_id"`
+	DeliveryID     uuid.UUID      `json:"delivery_id"`
+	WeightKg       pgtype.Numeric `json:"weight_kg"`
+	PackageCount   int32          `json:"package_count"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListFreightOrderDeliveries(ctx context.Context, freightOrderID uuid.UUID) ([]ListFreightOrderDeliveriesRow, error) {
+	rows, err := q.db.Query(ctx, listFreightOrderDeliveries, freightOrderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFreightOrderDeliveriesRow
+	for rows.Next() {
+		var i ListFreightOrderDeliveriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.FreightOrderID,
+			&i.DeliveryID,
+			&i.WeightKg,
+			&i.PackageCount,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFreightOrders = `-- name: ListFreightOrders :many
+SELECT id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+       origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+       actual_arrival_date, freight_cost, currency_code, status, row_version
+FROM so.freight_order
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY dispatch_date DESC, created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListFreightOrdersParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListFreightOrdersRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	FreightNo           string         `json:"freight_no"`
+	CarrierName         string         `json:"carrier_name"`
+	VehicleNo           *string        `json:"vehicle_no"`
+	DriverName          *string        `json:"driver_name"`
+	OriginWarehouseID   *uuid.UUID     `json:"origin_warehouse_id"`
+	DestinationAddress  string         `json:"destination_address"`
+	DispatchDate        pgtype.Date    `json:"dispatch_date"`
+	ExpectedArrivalDate pgtype.Date    `json:"expected_arrival_date"`
+	ActualArrivalDate   pgtype.Date    `json:"actual_arrival_date"`
+	FreightCost         pgtype.Numeric `json:"freight_cost"`
+	CurrencyCode        string         `json:"currency_code"`
+	Status              string         `json:"status"`
+	RowVersion          int32          `json:"row_version"`
+}
+
+func (q *Queries) ListFreightOrders(ctx context.Context, arg ListFreightOrdersParams) ([]ListFreightOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listFreightOrders, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFreightOrdersRow
+	for rows.Next() {
+		var i ListFreightOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.FreightNo,
+			&i.CarrierName,
+			&i.VehicleNo,
+			&i.DriverName,
+			&i.OriginWarehouseID,
+			&i.DestinationAddress,
+			&i.DispatchDate,
+			&i.ExpectedArrivalDate,
+			&i.ActualArrivalDate,
+			&i.FreightCost,
+			&i.CurrencyCode,
+			&i.Status,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -1322,6 +1610,72 @@ func (q *Queries) SumCustomerOpenSalesOrders(ctx context.Context, arg SumCustome
 	var exposure pgtype.Numeric
 	err := row.Scan(&exposure)
 	return exposure, err
+}
+
+const transitionFreightOrderStatus = `-- name: TransitionFreightOrderStatus :one
+UPDATE so.freight_order
+SET status = $3,
+    actual_arrival_date = COALESCE($4, actual_arrival_date),
+    updated_by = $5
+WHERE id = $1 AND status = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+          origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+          actual_arrival_date, freight_cost, currency_code, status, row_version
+`
+
+type TransitionFreightOrderStatusParams struct {
+	ID                uuid.UUID   `json:"id"`
+	Status            string      `json:"status"`
+	Status_2          string      `json:"status_2"`
+	ActualArrivalDate pgtype.Date `json:"actual_arrival_date"`
+	UpdatedBy         *uuid.UUID  `json:"updated_by"`
+}
+
+type TransitionFreightOrderStatusRow struct {
+	ID                  uuid.UUID      `json:"id"`
+	OrganizationID      uuid.UUID      `json:"organization_id"`
+	FreightNo           string         `json:"freight_no"`
+	CarrierName         string         `json:"carrier_name"`
+	VehicleNo           *string        `json:"vehicle_no"`
+	DriverName          *string        `json:"driver_name"`
+	OriginWarehouseID   *uuid.UUID     `json:"origin_warehouse_id"`
+	DestinationAddress  string         `json:"destination_address"`
+	DispatchDate        pgtype.Date    `json:"dispatch_date"`
+	ExpectedArrivalDate pgtype.Date    `json:"expected_arrival_date"`
+	ActualArrivalDate   pgtype.Date    `json:"actual_arrival_date"`
+	FreightCost         pgtype.Numeric `json:"freight_cost"`
+	CurrencyCode        string         `json:"currency_code"`
+	Status              string         `json:"status"`
+	RowVersion          int32          `json:"row_version"`
+}
+
+func (q *Queries) TransitionFreightOrderStatus(ctx context.Context, arg TransitionFreightOrderStatusParams) (TransitionFreightOrderStatusRow, error) {
+	row := q.db.QueryRow(ctx, transitionFreightOrderStatus,
+		arg.ID,
+		arg.Status,
+		arg.Status_2,
+		arg.ActualArrivalDate,
+		arg.UpdatedBy,
+	)
+	var i TransitionFreightOrderStatusRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.FreightNo,
+		&i.CarrierName,
+		&i.VehicleNo,
+		&i.DriverName,
+		&i.OriginWarehouseID,
+		&i.DestinationAddress,
+		&i.DispatchDate,
+		&i.ExpectedArrivalDate,
+		&i.ActualArrivalDate,
+		&i.FreightCost,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const updateDraftSalesOrder = `-- name: UpdateDraftSalesOrder :one

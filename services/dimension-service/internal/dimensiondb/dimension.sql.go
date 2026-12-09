@@ -12,6 +12,52 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addInternalOrderActualCost = `-- name: AddInternalOrderActualCost :one
+UPDATE cc.internal_order
+SET actual_amount = actual_amount + $2,
+    status = CASE WHEN status = 'Open' THEN 'Released' ELSE status END,
+    updated_by = $3
+WHERE id = $1 AND status IN ('Open', 'Released') AND deleted_at IS NULL
+RETURNING id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+`
+
+type AddInternalOrderActualCostParams struct {
+	ID           uuid.UUID      `json:"id"`
+	ActualAmount pgtype.Numeric `json:"actual_amount"`
+	UpdatedBy    *uuid.UUID     `json:"updated_by"`
+}
+
+type AddInternalOrderActualCostRow struct {
+	ID                      uuid.UUID      `json:"id"`
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	OrderNo                 string         `json:"order_no"`
+	Name                    string         `json:"name"`
+	OrderType               string         `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID     `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric `json:"budget_amount"`
+	ActualAmount            pgtype.Numeric `json:"actual_amount"`
+	Status                  string         `json:"status"`
+	RowVersion              int32          `json:"row_version"`
+}
+
+func (q *Queries) AddInternalOrderActualCost(ctx context.Context, arg AddInternalOrderActualCostParams) (AddInternalOrderActualCostRow, error) {
+	row := q.db.QueryRow(ctx, addInternalOrderActualCost, arg.ID, arg.ActualAmount, arg.UpdatedBy)
+	var i AddInternalOrderActualCostRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.OrderNo,
+		&i.Name,
+		&i.OrderType,
+		&i.ResponsibleCostCenterID,
+		&i.BudgetAmount,
+		&i.ActualAmount,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const countAllocationRules = `-- name: CountAllocationRules :one
 SELECT COUNT(*) FROM cc.cost_allocation_rule WHERE deleted_at IS NULL
 `
@@ -44,6 +90,20 @@ WHERE deleted_at IS NULL
 
 func (q *Queries) CountCostCenters(ctx context.Context, status *string) (int64, error) {
 	row := q.db.QueryRow(ctx, countCostCenters, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countInternalOrders = `-- name: CountInternalOrders :one
+SELECT count(*)
+FROM cc.internal_order
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountInternalOrders(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countInternalOrders, status)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -182,6 +242,62 @@ func (q *Queries) CreateCostCenterAssignment(ctx context.Context, arg CreateCost
 	)
 	var i CreateCostCenterAssignmentRow
 	err := row.Scan(&i.ID, &i.RowVersion)
+	return i, err
+}
+
+const createInternalOrder = `-- name: CreateInternalOrder :one
+INSERT INTO cc.internal_order (
+    organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, 0, 'Open', $7)
+RETURNING id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+`
+
+type CreateInternalOrderParams struct {
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	OrderNo                 string         `json:"order_no"`
+	Name                    string         `json:"name"`
+	OrderType               string         `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID     `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric `json:"budget_amount"`
+	CreatedBy               uuid.UUID      `json:"created_by"`
+}
+
+type CreateInternalOrderRow struct {
+	ID                      uuid.UUID      `json:"id"`
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	OrderNo                 string         `json:"order_no"`
+	Name                    string         `json:"name"`
+	OrderType               string         `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID     `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric `json:"budget_amount"`
+	ActualAmount            pgtype.Numeric `json:"actual_amount"`
+	Status                  string         `json:"status"`
+	RowVersion              int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateInternalOrder(ctx context.Context, arg CreateInternalOrderParams) (CreateInternalOrderRow, error) {
+	row := q.db.QueryRow(ctx, createInternalOrder,
+		arg.OrganizationID,
+		arg.OrderNo,
+		arg.Name,
+		arg.OrderType,
+		arg.ResponsibleCostCenterID,
+		arg.BudgetAmount,
+		arg.CreatedBy,
+	)
+	var i CreateInternalOrderRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.OrderNo,
+		&i.Name,
+		&i.OrderType,
+		&i.ResponsibleCostCenterID,
+		&i.BudgetAmount,
+		&i.ActualAmount,
+		&i.Status,
+		&i.RowVersion,
+	)
 	return i, err
 }
 
@@ -452,6 +568,43 @@ func (q *Queries) GetCostCenter(ctx context.Context, id uuid.UUID) (CcCostCenter
 	return i, err
 }
 
+const getInternalOrder = `-- name: GetInternalOrder :one
+SELECT id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+FROM cc.internal_order
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetInternalOrderRow struct {
+	ID                      uuid.UUID      `json:"id"`
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	OrderNo                 string         `json:"order_no"`
+	Name                    string         `json:"name"`
+	OrderType               string         `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID     `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric `json:"budget_amount"`
+	ActualAmount            pgtype.Numeric `json:"actual_amount"`
+	Status                  string         `json:"status"`
+	RowVersion              int32          `json:"row_version"`
+}
+
+func (q *Queries) GetInternalOrder(ctx context.Context, id uuid.UUID) (GetInternalOrderRow, error) {
+	row := q.db.QueryRow(ctx, getInternalOrder, id)
+	var i GetInternalOrderRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.OrderNo,
+		&i.Name,
+		&i.OrderType,
+		&i.ResponsibleCostCenterID,
+		&i.BudgetAmount,
+		&i.ActualAmount,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const getProfitCenter = `-- name: GetProfitCenter :one
 SELECT id, organization_id, code, name, parent_id, status, effective_from, effective_to, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM pc.profit_center WHERE id = $1 AND deleted_at IS NULL
 `
@@ -646,6 +799,65 @@ func (q *Queries) ListCostCenters(ctx context.Context, arg ListCostCentersParams
 	return items, nil
 }
 
+const listInternalOrders = `-- name: ListInternalOrders :many
+SELECT id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+FROM cc.internal_order
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY created_at DESC, order_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListInternalOrdersParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListInternalOrdersRow struct {
+	ID                      uuid.UUID      `json:"id"`
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	OrderNo                 string         `json:"order_no"`
+	Name                    string         `json:"name"`
+	OrderType               string         `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID     `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric `json:"budget_amount"`
+	ActualAmount            pgtype.Numeric `json:"actual_amount"`
+	Status                  string         `json:"status"`
+	RowVersion              int32          `json:"row_version"`
+}
+
+func (q *Queries) ListInternalOrders(ctx context.Context, arg ListInternalOrdersParams) ([]ListInternalOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listInternalOrders, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListInternalOrdersRow
+	for rows.Next() {
+		var i ListInternalOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.OrderNo,
+			&i.Name,
+			&i.OrderType,
+			&i.ResponsibleCostCenterID,
+			&i.BudgetAmount,
+			&i.ActualAmount,
+			&i.Status,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProfitCenterAssignments = `-- name: ListProfitCenterAssignments :many
 SELECT id, organization_id, profit_center_id, organization_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM pc.profit_center_assignment
 WHERE deleted_at IS NULL
@@ -753,6 +965,50 @@ type MarkOutboxPublishedParams struct {
 func (q *Queries) MarkOutboxPublished(ctx context.Context, arg MarkOutboxPublishedParams) error {
 	_, err := q.db.Exec(ctx, markOutboxPublished, arg.ID, arg.CreatedAt)
 	return err
+}
+
+const settleInternalOrder = `-- name: SettleInternalOrder :one
+UPDATE cc.internal_order
+SET status = 'Settled',
+    updated_by = $2
+WHERE id = $1 AND status IN ('Open', 'Released') AND deleted_at IS NULL
+RETURNING id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+`
+
+type SettleInternalOrderParams struct {
+	ID        uuid.UUID  `json:"id"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+type SettleInternalOrderRow struct {
+	ID                      uuid.UUID      `json:"id"`
+	OrganizationID          uuid.UUID      `json:"organization_id"`
+	OrderNo                 string         `json:"order_no"`
+	Name                    string         `json:"name"`
+	OrderType               string         `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID     `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric `json:"budget_amount"`
+	ActualAmount            pgtype.Numeric `json:"actual_amount"`
+	Status                  string         `json:"status"`
+	RowVersion              int32          `json:"row_version"`
+}
+
+func (q *Queries) SettleInternalOrder(ctx context.Context, arg SettleInternalOrderParams) (SettleInternalOrderRow, error) {
+	row := q.db.QueryRow(ctx, settleInternalOrder, arg.ID, arg.UpdatedBy)
+	var i SettleInternalOrderRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.OrderNo,
+		&i.Name,
+		&i.OrderType,
+		&i.ResponsibleCostCenterID,
+		&i.BudgetAmount,
+		&i.ActualAmount,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const updateAllocationRule = `-- name: UpdateAllocationRule :one

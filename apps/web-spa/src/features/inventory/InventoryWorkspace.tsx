@@ -29,7 +29,9 @@ import {
   listWarehouses,
 } from './api';
 import { CreateReservationDialog } from './ReservationDialogs';
+import { EwmBinsBatchesTab } from './EwmBinsBatchesTab';
 import { PhysicalInventoryTab } from './PhysicalInventoryTab';
+import { QualityInspectionTab } from './QualityInspectionTab';
 import { ReservationsTab } from './ReservationsTab';
 import { StockBalancesTab } from './StockBalancesTab';
 import { StockMovementDialog } from './StockMovementDialog';
@@ -46,7 +48,7 @@ function InventoryContent() {
   const canWrite = hasUserPermission(user, 'inventory:write');
 
   const [activeTab, setActiveTab] = useState<
-    'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname'
+    'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname' | 'ewm-bins' | 'qm-lots'
   >('balances');
 
   // Pagination & server-side filters
@@ -270,7 +272,16 @@ function InventoryContent() {
       <Tabs
         value={activeTab}
         onValueChange={(v) =>
-          setActiveTab(v as 'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname')
+          setActiveTab(
+            v as
+              | 'balances'
+              | 'warehouses'
+              | 'movements'
+              | 'reservations'
+              | 'opname'
+              | 'ewm-bins'
+              | 'qm-lots'
+          )
         }
       >
         <TabsList>
@@ -288,6 +299,12 @@ function InventoryContent() {
           </TabsTrigger>
           <TabsTrigger value="opname">
             Stock Opname
+          </TabsTrigger>
+          <TabsTrigger value="ewm-bins">
+            Storage Bins & Batches (EWM)
+          </TabsTrigger>
+          <TabsTrigger value="qm-lots">
+            Quality Inspection (QM)
           </TabsTrigger>
         </TabsList>
 
@@ -399,6 +416,34 @@ function InventoryContent() {
             formatWarehouseLabel={formatWarehouseLabel}
             formatItemLabel={formatItemLabel}
             onPosted={invalidateInventory}
+          />
+        </TabsContent>
+
+        <TabsContent value="ewm-bins">
+          <EwmBinsBatchesTab
+            activeOrgId={activeOrgId}
+            isActive={activeTab === 'ewm-bins'}
+            canWrite={canWrite}
+            locale={locale}
+            defaultWarehouseId={defaultWarehouseId}
+            warehouseSelectOptions={warehouseSelectOptions}
+            itemComboboxOptions={itemComboboxOptions}
+            formatWarehouseLabel={formatWarehouseLabel}
+            formatItemLabel={formatItemLabel}
+          />
+        </TabsContent>
+
+        <TabsContent value="qm-lots">
+          <QualityInspectionTab
+            activeOrgId={activeOrgId}
+            isActive={activeTab === 'qm-lots'}
+            canWrite={canWrite}
+            locale={locale}
+            defaultWarehouseId={defaultWarehouseId}
+            warehouseSelectOptions={warehouseSelectOptions}
+            itemComboboxOptions={itemComboboxOptions}
+            formatWarehouseLabel={formatWarehouseLabel}
+            formatItemLabel={formatItemLabel}
           />
         </TabsContent>
       </Tabs>

@@ -108,3 +108,22 @@ CREATE TABLE pc.profit_center_assignment (
     CONSTRAINT uq_profit_center_assignment UNIQUE (profit_center_id, organization_ref)
 );
 
+CREATE TABLE cc.internal_order (
+    id                          uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id             uuid          NOT NULL,
+    order_no                    varchar(50)   NOT NULL,
+    name                        varchar(150)  NOT NULL,
+    order_type                  varchar(30)   NOT NULL,
+    responsible_cost_center_id  uuid,
+    budget_amount               numeric(20,4) NOT NULL DEFAULT 0,
+    actual_amount               numeric(20,4) NOT NULL DEFAULT 0,
+    status                      varchar(20)   NOT NULL DEFAULT 'Open',
+    created_at                  timestamptz   NOT NULL DEFAULT now(),
+    created_by                  uuid          NOT NULL,
+    updated_at                  timestamptz   NOT NULL DEFAULT now(),
+    updated_by                  uuid,
+    deleted_at                  timestamptz,
+    row_version                 integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+

@@ -241,3 +241,59 @@ ORDER BY priority ASC, code ASC;
 UPDATE so.pricing_condition
 SET deleted_at = now(), updated_by = $2
 WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: CreateFreightOrder :one
+INSERT INTO so.freight_order (
+    organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+    origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+    freight_cost, currency_code, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'Planned', $12
+)
+RETURNING id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+          origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+          actual_arrival_date, freight_cost, currency_code, status, row_version;
+
+-- name: CreateFreightOrderDelivery :exec
+INSERT INTO so.freight_order_delivery (
+    organization_id, freight_order_id, delivery_id, weight_kg, package_count, created_by
+) VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: GetFreightOrder :one
+SELECT id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+       origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+       actual_arrival_date, freight_cost, currency_code, status, row_version
+FROM so.freight_order
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListFreightOrderDeliveries :many
+SELECT id, organization_id, freight_order_id, delivery_id, weight_kg, package_count, row_version
+FROM so.freight_order_delivery
+WHERE freight_order_id = $1 AND deleted_at IS NULL
+ORDER BY created_at ASC;
+
+-- name: ListFreightOrders :many
+SELECT id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+       origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+       actual_arrival_date, freight_cost, currency_code, status, row_version
+FROM so.freight_order
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+ORDER BY dispatch_date DESC, created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountFreightOrders :one
+SELECT count(*)
+FROM so.freight_order
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status));
+
+-- name: TransitionFreightOrderStatus :one
+UPDATE so.freight_order
+SET status = $3,
+    actual_arrival_date = COALESCE($4, actual_arrival_date),
+    updated_by = $5
+WHERE id = $1 AND status = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
+          origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
+          actual_arrival_date, freight_cost, currency_code, status, row_version;

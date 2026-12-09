@@ -37,6 +37,22 @@ type RptInventoryPosition struct {
 	RefreshedAt    pgtype.Timestamptz `json:"refreshed_at"`
 }
 
+type RptMarginAnalysis struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	PeriodYear       int32              `json:"period_year"`
+	PeriodMonth      int32              `json:"period_month"`
+	ProfitCenterCode string             `json:"profit_center_code"`
+	CustomerID       *uuid.UUID         `json:"customer_id"`
+	ItemCode         string             `json:"item_code"`
+	RevenueAmount    pgtype.Numeric     `json:"revenue_amount"`
+	CogsAmount       pgtype.Numeric     `json:"cogs_amount"`
+	FreightCost      pgtype.Numeric     `json:"freight_cost"`
+	GrossMargin      pgtype.Numeric     `json:"gross_margin"`
+	MarginPct        pgtype.Numeric     `json:"margin_pct"`
+	RefreshedAt      pgtype.Timestamptz `json:"refreshed_at"`
+}
+
 type RptProcessedEvent struct {
 	EventID     uuid.UUID          `json:"event_id"`
 	EventType   string             `json:"event_type"`

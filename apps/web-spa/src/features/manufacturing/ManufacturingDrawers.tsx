@@ -204,10 +204,10 @@ export function BomDetailDrawer({
 
           <div>
             <h3 className="mb-2 text-xs font-medium text-ink-muted">
-              Components ({bomDetailQuery.data.lines.length})
+              Components ({(bomDetailQuery.data.lines ?? []).length})
             </h3>
             <div className="divide-y divide-border rounded-lg border border-border">
-              {bomDetailQuery.data.lines.map((line) => (
+              {(bomDetailQuery.data.lines ?? []).map((line) => (
                 <div key={line.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
                   <div>
                     <p className="font-medium text-ink">

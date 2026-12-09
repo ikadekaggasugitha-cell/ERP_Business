@@ -49,6 +49,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /bill-of-materials", s.createBOM)
 	mux.HandleFunc("GET /bill-of-materials", s.listBOMs)
 	mux.HandleFunc("GET /bill-of-materials/{id}", s.getBOM)
+	mux.HandleFunc("POST /bill-of-materials/{id}/cost-rollup", s.bomCostRollup)
 	mux.HandleFunc("POST /work-orders", s.createWO)
 	mux.HandleFunc("GET /work-orders", s.listWOs)
 	mux.HandleFunc("POST /work-orders/mrp-plan", s.mrpPlan)

@@ -128,3 +128,77 @@ export function useExecuteAllocationRuleMutation() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['allocation-rules'] }),
   });
 }
+
+// ============================================================
+// Gelombang 4 — CO Internal Orders
+// ============================================================
+
+export interface InternalOrderDto {
+  id: string;
+  organizationId: string;
+  orderNo: string;
+  name: string;
+  orderType: string;
+  responsibleCostCenterId?: string;
+  budgetAmount: string;
+  actualAmount: string;
+  utilizationPct: string;
+  status: string;
+  rowVersion: number;
+}
+
+export function useInternalOrdersQuery(orgId?: string, enabled = true) {
+  return useQuery<{ items: InternalOrderDto[]; page: PageMeta }>({
+    queryKey: ['internal-orders', orgId],
+    queryFn: async () => {
+      const raw = await apiClient<ListEnvelope<InternalOrderDto> | InternalOrderDto[]>('/internal-orders', {
+        query: new URLSearchParams({ page: '1', size: '100' }),
+      });
+      return unwrapListResponse<InternalOrderDto>(raw);
+    },
+    enabled: Boolean(orgId) && enabled,
+    retry: false,
+  });
+}
+
+export function useCreateInternalOrderMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      orderNo: string;
+      name: string;
+      orderType: string;
+      responsibleCostCenterId?: string;
+      budgetAmount: string;
+    }) =>
+      apiClient<InternalOrderDto>('/internal-orders', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['internal-orders'] }),
+  });
+}
+
+export function usePostInternalOrderCostMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: string }) =>
+      apiClient<InternalOrderDto>(`/internal-orders/${encodeURIComponent(id)}/post-cost`, {
+        method: 'POST',
+        body: JSON.stringify({ amount }),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['internal-orders'] }),
+  });
+}
+
+export function useSettleInternalOrderMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient<InternalOrderDto>(`/internal-orders/${encodeURIComponent(id)}/settle`, {
+        method: 'POST',
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['internal-orders'] }),
+  });
+}

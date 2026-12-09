@@ -57,6 +57,24 @@ type CcCostCenterAssignment struct {
 	RowVersion      int32              `json:"row_version"`
 }
 
+type CcInternalOrder struct {
+	ID                      uuid.UUID          `json:"id"`
+	OrganizationID          uuid.UUID          `json:"organization_id"`
+	OrderNo                 string             `json:"order_no"`
+	Name                    string             `json:"name"`
+	OrderType               string             `json:"order_type"`
+	ResponsibleCostCenterID *uuid.UUID         `json:"responsible_cost_center_id"`
+	BudgetAmount            pgtype.Numeric     `json:"budget_amount"`
+	ActualAmount            pgtype.Numeric     `json:"actual_amount"`
+	Status                  string             `json:"status"`
+	CreatedAt               pgtype.Timestamptz `json:"created_at"`
+	CreatedBy               uuid.UUID          `json:"created_by"`
+	UpdatedAt               pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy               *uuid.UUID         `json:"updated_by"`
+	DeletedAt               pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion              int32              `json:"row_version"`
+}
+
 type CcOutbox struct {
 	ID             uuid.UUID          `json:"id"`
 	AggregateType  string             `json:"aggregate_type"`

@@ -9,6 +9,48 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type InvInspectionLot struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	LotNo             string             `json:"lot_no"`
+	InspectionPlanID  *uuid.UUID         `json:"inspection_plan_id"`
+	WarehouseID       uuid.UUID          `json:"warehouse_id"`
+	ItemID            uuid.UUID          `json:"item_id"`
+	BatchID           *uuid.UUID         `json:"batch_id"`
+	SourceDocumentRef *string            `json:"source_document_ref"`
+	InspectedQty      pgtype.Numeric     `json:"inspected_qty"`
+	PassedQty         pgtype.Numeric     `json:"passed_qty"`
+	RejectedQty       pgtype.Numeric     `json:"rejected_qty"`
+	Status            string             `json:"status"`
+	UsageDecision     string             `json:"usage_decision"`
+	CapaNotes         *string            `json:"capa_notes"`
+	DecidedBy         *uuid.UUID         `json:"decided_by"`
+	DecidedAt         pgtype.Timestamptz `json:"decided_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
+type InvInspectionPlan struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	Code            string             `json:"code"`
+	ItemID          uuid.UUID          `json:"item_id"`
+	InspectionStage string             `json:"inspection_stage"`
+	CheckCriteria   string             `json:"check_criteria"`
+	SampleSizePct   pgtype.Numeric     `json:"sample_size_pct"`
+	IsActive        bool               `json:"is_active"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
+}
+
 type InvMasterdataCache struct {
 	OrganizationID uuid.UUID          `json:"organization_id"`
 	PartyID        uuid.UUID          `json:"party_id"`
@@ -85,6 +127,27 @@ type InvStockBalance struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type InvStockBatch struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	WarehouseID     uuid.UUID          `json:"warehouse_id"`
+	StorageBinID    *uuid.UUID         `json:"storage_bin_id"`
+	ItemID          uuid.UUID          `json:"item_id"`
+	BatchNo         string             `json:"batch_no"`
+	SerialNo        *string            `json:"serial_no"`
+	ManufactureDate pgtype.Date        `json:"manufacture_date"`
+	ExpiryDate      pgtype.Date        `json:"expiry_date"`
+	OnHandQty       pgtype.Numeric     `json:"on_hand_qty"`
+	QuarantineQty   pgtype.Numeric     `json:"quarantine_qty"`
+	Status          string             `json:"status"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
+}
+
 type InvStockMovement struct {
 	ID                uuid.UUID          `json:"id"`
 	OrganizationID    uuid.UUID          `json:"organization_id"`
@@ -111,6 +174,25 @@ type InvStockReservation struct {
 	ReservedQty    pgtype.Numeric     `json:"reserved_qty"`
 	SalesOrderRef  string             `json:"sales_order_ref"`
 	Status         string             `json:"status"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type InvStorageBin struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	WarehouseID    uuid.UUID          `json:"warehouse_id"`
+	Code           string             `json:"code"`
+	Zone           string             `json:"zone"`
+	Aisle          *string            `json:"aisle"`
+	Rack           *string            `json:"rack"`
+	BinLevel       *string            `json:"bin_level"`
+	MaxCapacity    pgtype.Numeric     `json:"max_capacity"`
+	IsActive       bool               `json:"is_active"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`

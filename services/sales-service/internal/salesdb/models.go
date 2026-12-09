@@ -42,6 +42,44 @@ type SoDeliveryLine struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type SoFreightOrder struct {
+	ID                  uuid.UUID          `json:"id"`
+	OrganizationID      uuid.UUID          `json:"organization_id"`
+	FreightNo           string             `json:"freight_no"`
+	CarrierName         string             `json:"carrier_name"`
+	VehicleNo           *string            `json:"vehicle_no"`
+	DriverName          *string            `json:"driver_name"`
+	OriginWarehouseID   *uuid.UUID         `json:"origin_warehouse_id"`
+	DestinationAddress  string             `json:"destination_address"`
+	DispatchDate        pgtype.Date        `json:"dispatch_date"`
+	ExpectedArrivalDate pgtype.Date        `json:"expected_arrival_date"`
+	ActualArrivalDate   pgtype.Date        `json:"actual_arrival_date"`
+	FreightCost         pgtype.Numeric     `json:"freight_cost"`
+	CurrencyCode        string             `json:"currency_code"`
+	Status              string             `json:"status"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	CreatedBy           uuid.UUID          `json:"created_by"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy           *uuid.UUID         `json:"updated_by"`
+	DeletedAt           pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion          int32              `json:"row_version"`
+}
+
+type SoFreightOrderDelivery struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	FreightOrderID uuid.UUID          `json:"freight_order_id"`
+	DeliveryID     uuid.UUID          `json:"delivery_id"`
+	WeightKg       pgtype.Numeric     `json:"weight_kg"`
+	PackageCount   int32              `json:"package_count"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type SoMasterdataCache struct {
 	OrganizationID  uuid.UUID          `json:"organization_id"`
 	PartyID         uuid.UUID          `json:"party_id"`

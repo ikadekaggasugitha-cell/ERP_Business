@@ -254,3 +254,124 @@ SET status = $3,
     updated_by = $4
 WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
 RETURNING status, row_version;
+
+-- name: CreateStorageBin :one
+INSERT INTO inv.storage_bin (
+    organization_id, warehouse_id, code, zone, aisle, rack, bin_level, max_capacity, is_active, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, warehouse_id, code, zone, aisle, rack, bin_level, max_capacity, is_active, row_version;
+
+-- name: ListStorageBins :many
+SELECT id, organization_id, warehouse_id, code, zone, aisle, rack, bin_level, max_capacity, is_active, row_version
+FROM inv.storage_bin
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(warehouse_id)::uuid IS NULL OR warehouse_id = sqlc.narg(warehouse_id))
+ORDER BY code ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountStorageBins :one
+SELECT count(*) FROM inv.storage_bin
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(warehouse_id)::uuid IS NULL OR warehouse_id = sqlc.narg(warehouse_id));
+
+-- name: CreateStockBatch :one
+INSERT INTO inv.stock_batch (
+    organization_id, warehouse_id, storage_bin_id, item_id, batch_no, serial_no,
+    manufacture_date, expiry_date, on_hand_qty, quarantine_qty, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+RETURNING id, warehouse_id, storage_bin_id, item_id, batch_no, serial_no, manufacture_date, expiry_date, on_hand_qty, quarantine_qty, status, row_version;
+
+-- name: ListStockBatches :many
+SELECT id, organization_id, warehouse_id, storage_bin_id, item_id, batch_no, serial_no,
+       manufacture_date, expiry_date, on_hand_qty, quarantine_qty, status, row_version
+FROM inv.stock_batch
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(warehouse_id)::uuid IS NULL OR warehouse_id = sqlc.narg(warehouse_id))
+  AND (sqlc.narg(item_id)::uuid IS NULL OR item_id = sqlc.narg(item_id))
+ORDER BY expiry_date ASC NULLS LAST, created_at ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountStockBatches :one
+SELECT count(*) FROM inv.stock_batch
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(warehouse_id)::uuid IS NULL OR warehouse_id = sqlc.narg(warehouse_id))
+  AND (sqlc.narg(item_id)::uuid IS NULL OR item_id = sqlc.narg(item_id));
+
+-- name: ListPickableBatchesFEFO :many
+SELECT id, warehouse_id, storage_bin_id, item_id, batch_no, expiry_date, on_hand_qty
+FROM inv.stock_batch
+WHERE organization_id = $1 AND warehouse_id = $2 AND item_id = $3
+  AND status = 'Unrestricted' AND on_hand_qty > 0 AND deleted_at IS NULL
+ORDER BY expiry_date ASC NULLS LAST, created_at ASC;
+
+-- name: ListPickableBatchesFIFO :many
+SELECT id, warehouse_id, storage_bin_id, item_id, batch_no, expiry_date, on_hand_qty
+FROM inv.stock_batch
+WHERE organization_id = $1 AND warehouse_id = $2 AND item_id = $3
+  AND status = 'Unrestricted' AND on_hand_qty > 0 AND deleted_at IS NULL
+ORDER BY created_at ASC, batch_no ASC;
+
+-- name: UpdateStockBatchRelease :exec
+UPDATE inv.stock_batch
+SET on_hand_qty = on_hand_qty + $2,
+    quarantine_qty = GREATEST(quarantine_qty - $3, 0),
+    status = $4,
+    updated_by = $5
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: CreateInspectionPlan :one
+INSERT INTO inv.inspection_plan (
+    organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version;
+
+-- name: ListInspectionPlans :many
+SELECT id, organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version
+FROM inv.inspection_plan
+WHERE deleted_at IS NULL
+ORDER BY code ASC
+LIMIT $1 OFFSET $2;
+
+-- name: CountInspectionPlans :one
+SELECT count(*) FROM inv.inspection_plan WHERE deleted_at IS NULL;
+
+-- name: CreateInspectionLot :one
+INSERT INTO inv.inspection_lot (
+    organization_id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id,
+    source_document_ref, inspected_qty, status, usage_decision, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Open', 'Pending', $9)
+RETURNING id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id, source_document_ref,
+          inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, row_version;
+
+-- name: GetInspectionLot :one
+SELECT id, organization_id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id, source_document_ref,
+       inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, decided_by, decided_at, row_version
+FROM inv.inspection_lot
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListInspectionLots :many
+SELECT id, organization_id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id, source_document_ref,
+       inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, decided_by, decided_at, row_version
+FROM inv.inspection_lot
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountInspectionLots :one
+SELECT count(*) FROM inv.inspection_lot
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status));
+
+-- name: RecordInspectionDecision :one
+UPDATE inv.inspection_lot
+SET passed_qty = $2,
+    rejected_qty = $3,
+    status = $4,
+    usage_decision = $5,
+    capa_notes = $6,
+    decided_by = $7,
+    decided_at = now(),
+    updated_by = $7
+WHERE id = $1 AND usage_decision = 'Pending' AND deleted_at IS NULL
+RETURNING id, lot_no, warehouse_id, item_id, batch_id, inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, row_version;

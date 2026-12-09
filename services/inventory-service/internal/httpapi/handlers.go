@@ -31,6 +31,16 @@ type Store interface {
 	GetPhysicalCountDetail(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.PhysicalCountDetail, error)
 	UpdatePhysicalCountLines(ctx context.Context, scope []uuid.UUID, countID, actor uuid.UUID, updates []repository.PhysicalCountLineUpdate) (repository.PhysicalCountDetail, error)
 	PostPhysicalCount(ctx context.Context, scope []uuid.UUID, countID, actor, corrID uuid.UUID) (repository.PhysicalCountDetail, error)
+	CreateStorageBin(ctx context.Context, scope []uuid.UUID, arg inventorydb.CreateStorageBinParams) (inventorydb.CreateStorageBinRow, error)
+	ListStorageBinsWithCount(ctx context.Context, scope []uuid.UUID, arg inventorydb.ListStorageBinsParams) ([]inventorydb.ListStorageBinsRow, int64, error)
+	CreateStockBatch(ctx context.Context, scope []uuid.UUID, arg inventorydb.CreateStockBatchParams) (inventorydb.CreateStockBatchRow, error)
+	ListStockBatchesWithCount(ctx context.Context, scope []uuid.UUID, arg inventorydb.ListStockBatchesParams) ([]inventorydb.ListStockBatchesRow, int64, error)
+	BuildPickPlan(ctx context.Context, scope []uuid.UUID, orgID, warehouseID, itemID uuid.UUID, strategy string, required pgtype.Numeric) (repository.PickPlanResult, error)
+	CreateInspectionPlan(ctx context.Context, scope []uuid.UUID, arg inventorydb.CreateInspectionPlanParams) (inventorydb.CreateInspectionPlanRow, error)
+	ListInspectionPlansWithCount(ctx context.Context, scope []uuid.UUID, arg inventorydb.ListInspectionPlansParams) ([]inventorydb.ListInspectionPlansRow, int64, error)
+	CreateInspectionLot(ctx context.Context, scope []uuid.UUID, arg inventorydb.CreateInspectionLotParams) (inventorydb.CreateInspectionLotRow, error)
+	ListInspectionLotsWithCount(ctx context.Context, scope []uuid.UUID, arg inventorydb.ListInspectionLotsParams) ([]inventorydb.ListInspectionLotsRow, int64, error)
+	DecideInspectionLot(ctx context.Context, scope []uuid.UUID, lotID, actor, corrID uuid.UUID, decision string, passedQty, rejectedQty pgtype.Numeric, capaNotes *string) (inventorydb.RecordInspectionDecisionRow, error)
 }
 
 // Server serves HTTP endpoints for inventory-service.
@@ -62,4 +72,16 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /physical-counts/{id}", s.getPhysicalCount)
 	mux.HandleFunc("PUT /physical-counts/{id}/lines", s.updatePhysicalCountLines)
 	mux.HandleFunc("POST /physical-counts/{id}/post", s.postPhysicalCount)
+
+	mux.HandleFunc("GET /storage-bins", s.listStorageBins)
+	mux.HandleFunc("POST /storage-bins", s.createStorageBin)
+	mux.HandleFunc("GET /stock-batches", s.listStockBatches)
+	mux.HandleFunc("POST /stock-batches", s.createStockBatch)
+	mux.HandleFunc("POST /stock-batches/pick-plan", s.buildPickPlan)
+
+	mux.HandleFunc("GET /inspection-plans", s.listInspectionPlans)
+	mux.HandleFunc("POST /inspection-plans", s.createInspectionPlan)
+	mux.HandleFunc("GET /inspection-lots", s.listInspectionLots)
+	mux.HandleFunc("POST /inspection-lots", s.createInspectionLot)
+	mux.HandleFunc("POST /inspection-lots/{id}/usage-decision", s.decideInspectionLot)
 }

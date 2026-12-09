@@ -198,3 +198,49 @@ export async function createRoutingStep(payload: {
 export async function deleteRoutingStep(id: string): Promise<void> {
   await apiClient<unknown>(`/routings/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
+
+// ============================================================
+// Gelombang 4 — CO-PC Standard Product Cost Roll-Up
+// ============================================================
+
+export interface BomCostRollupMaterialLine {
+  componentItemId: string;
+  qtyPerUnit: string;
+  unitCost: string;
+  extendedCost: string;
+}
+
+export interface BomCostRollupRoutingLine {
+  stepNo: number;
+  operationName: string;
+  workCenterCode: string;
+  hourlyRate: string;
+  setupMinutes: string;
+  runMinutesPerUnit: string;
+  costPerUnit: string;
+}
+
+export interface BomCostRollupResult {
+  bomId: string;
+  bomCode: string;
+  lotSize: string;
+  materialCostPerUnit: string;
+  conversionCostPerUnit: string;
+  totalStandardCostPerUnit: string;
+  lotTotalCost: string;
+  materialLines: BomCostRollupMaterialLine[];
+  routingLines: BomCostRollupRoutingLine[];
+}
+
+export async function calculateBomCostRollup(
+  bomId: string,
+  payload: { lotSize: string; componentCosts?: Record<string, string> }
+): Promise<BomCostRollupResult> {
+  return apiClient<BomCostRollupResult>(
+    `/bill-of-materials/${encodeURIComponent(bomId)}/cost-rollup`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}

@@ -210,3 +210,227 @@ export async function postPhysicalCount(id: string): Promise<PhysicalCountRecord
     method: 'POST',
   });
 }
+
+// ============================================================
+// Gelombang 4 — EWM Storage Bins, Batches & QM Inspection
+// ============================================================
+
+export interface StorageBinRecord {
+  id: string;
+  warehouseId: string;
+  code: string;
+  zone: string;
+  aisle?: string;
+  rack?: string;
+  binLevel?: string;
+  maxCapacity: string;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+export interface StockBatchRecord {
+  id: string;
+  warehouseId: string;
+  storageBinId?: string;
+  itemId: string;
+  batchNo: string;
+  serialNo?: string;
+  manufactureDate?: string;
+  expiryDate?: string;
+  onHandQty: string;
+  quarantineQty: string;
+  status: string;
+  rowVersion: number;
+}
+
+export interface PickPlanLine {
+  batchId: string;
+  batchNo: string;
+  storageBinId?: string;
+  expiryDate?: string;
+  availableQty: string;
+  pickQty: string;
+}
+
+export interface PickPlanResult {
+  strategy: string;
+  requiredQty: string;
+  allocatedQty: string;
+  shortageQty: string;
+  lines: PickPlanLine[];
+}
+
+export interface InspectionPlanRecord {
+  id: string;
+  code: string;
+  itemId: string;
+  inspectionStage: string;
+  checkCriteria: string;
+  sampleSizePct: string;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+export interface InspectionLotRecord {
+  id: string;
+  lotNo: string;
+  inspectionPlanId?: string;
+  warehouseId: string;
+  itemId: string;
+  batchId?: string;
+  sourceDocumentRef?: string;
+  inspectedQty: string;
+  passedQty: string;
+  rejectedQty: string;
+  status: string;
+  usageDecision: string;
+  capaNotes?: string;
+  rowVersion: number;
+}
+
+export async function listStorageBins(
+  warehouseId?: string,
+  page = 1,
+  size = 50
+): Promise<{ items: StorageBinRecord[]; page: PageMeta }> {
+  const query = buildSearchParams({
+    page,
+    size,
+    warehouseId: warehouseId && warehouseId !== 'ALL' ? warehouseId : undefined,
+  });
+  const raw = await apiClient<ListEnvelope<StorageBinRecord> | StorageBinRecord[]>('/storage-bins', {
+    query,
+  });
+  return unwrapListResponse(raw);
+}
+
+export async function createStorageBin(payload: {
+  warehouseId: string;
+  code: string;
+  zone: string;
+  aisle?: string;
+  rack?: string;
+  binLevel?: string;
+  maxCapacity: string;
+}): Promise<StorageBinRecord> {
+  return apiClient<StorageBinRecord>('/storage-bins', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listStockBatches(
+  warehouseId?: string,
+  page = 1,
+  size = 50
+): Promise<{ items: StockBatchRecord[]; page: PageMeta }> {
+  const query = buildSearchParams({
+    page,
+    size,
+    warehouseId: warehouseId && warehouseId !== 'ALL' ? warehouseId : undefined,
+  });
+  const raw = await apiClient<ListEnvelope<StockBatchRecord> | StockBatchRecord[]>('/stock-batches', {
+    query,
+  });
+  return unwrapListResponse(raw);
+}
+
+export async function createStockBatch(payload: {
+  warehouseId: string;
+  storageBinId?: string;
+  itemId: string;
+  batchNo: string;
+  serialNo?: string;
+  manufactureDate?: string;
+  expiryDate?: string;
+  onHandQty: string;
+  status?: string;
+}): Promise<StockBatchRecord> {
+  return apiClient<StockBatchRecord>('/stock-batches', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function buildPickPlan(payload: {
+  warehouseId: string;
+  itemId: string;
+  requiredQty: string;
+  strategy: 'FEFO' | 'FIFO';
+}): Promise<PickPlanResult> {
+  return apiClient<PickPlanResult>('/stock-batches/pick-plan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listInspectionPlans(page = 1, size = 50): Promise<{
+  items: InspectionPlanRecord[];
+  page: PageMeta;
+}> {
+  const query = buildSearchParams({ page, size });
+  const raw = await apiClient<ListEnvelope<InspectionPlanRecord> | InspectionPlanRecord[]>(
+    '/inspection-plans',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createInspectionPlan(payload: {
+  code: string;
+  itemId: string;
+  inspectionStage: string;
+  checkCriteria: string;
+  sampleSizePct: string;
+}): Promise<InspectionPlanRecord> {
+  return apiClient<InspectionPlanRecord>('/inspection-plans', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listInspectionLots(page = 1, size = 50): Promise<{
+  items: InspectionLotRecord[];
+  page: PageMeta;
+}> {
+  const query = buildSearchParams({ page, size });
+  const raw = await apiClient<ListEnvelope<InspectionLotRecord> | InspectionLotRecord[]>(
+    '/inspection-lots',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createInspectionLot(payload: {
+  lotNo: string;
+  inspectionPlanId?: string;
+  warehouseId: string;
+  itemId: string;
+  batchId?: string;
+  sourceDocumentRef?: string;
+  inspectedQty: string;
+}): Promise<InspectionLotRecord> {
+  return apiClient<InspectionLotRecord>('/inspection-lots', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function decideInspectionLot(
+  id: string,
+  payload: {
+    usageDecision: 'ReleaseUnrestricted' | 'ReturnToVendor' | 'Scrap';
+    passedQty: string;
+    rejectedQty: string;
+    capaNotes?: string;
+  }
+): Promise<InspectionLotRecord> {
+  return apiClient<InspectionLotRecord>(`/inspection-lots/${encodeURIComponent(id)}/usage-decision`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

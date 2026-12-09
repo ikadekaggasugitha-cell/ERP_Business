@@ -25,6 +25,10 @@ type fakeInvStore struct {
 	movements  []inventorydb.ListStockMovementsRow
 	res        map[uuid.UUID]inventorydb.GetReservationRow
 	counts     map[uuid.UUID]repository.PhysicalCountDetail
+	bins       []inventorydb.ListStorageBinsRow
+	batches    []inventorydb.ListStockBatchesRow
+	plans      []inventorydb.ListInspectionPlansRow
+	lots       map[uuid.UUID]inventorydb.ListInspectionLotsRow
 	outbox     []inventorydb.InsertOutboxParams
 }
 
@@ -34,6 +38,7 @@ func newFakeInvStore() *fakeInvStore {
 		balances:   make(map[string]inventorydb.ListStockBalancesRow),
 		res:        make(map[uuid.UUID]inventorydb.GetReservationRow),
 		counts:     make(map[uuid.UUID]repository.PhysicalCountDetail),
+		lots:       make(map[uuid.UUID]inventorydb.ListInspectionLotsRow),
 	}
 }
 
@@ -330,6 +335,129 @@ func (f *fakeInvStore) PostPhysicalCount(_ context.Context, _ []uuid.UUID, count
 		AggregateType: "PhysicalCount", AggregateID: d.Header.ID, EventType: "inventory.stock_opname.posted",
 	})
 	return d, nil
+}
+
+func (f *fakeInvStore) CreateStorageBin(_ context.Context, _ []uuid.UUID, arg inventorydb.CreateStorageBinParams) (inventorydb.CreateStorageBinRow, error) {
+	id := uuid.New()
+	f.bins = append(f.bins, inventorydb.ListStorageBinsRow{
+		ID: id, OrganizationID: arg.OrganizationID, WarehouseID: arg.WarehouseID, Code: arg.Code,
+		Zone: arg.Zone, Aisle: arg.Aisle, Rack: arg.Rack, BinLevel: arg.BinLevel, MaxCapacity: arg.MaxCapacity, IsActive: arg.IsActive, RowVersion: 1,
+	})
+	return inventorydb.CreateStorageBinRow{
+		ID: id, WarehouseID: arg.WarehouseID, Code: arg.Code, Zone: arg.Zone, Aisle: arg.Aisle, Rack: arg.Rack,
+		BinLevel: arg.BinLevel, MaxCapacity: arg.MaxCapacity, IsActive: arg.IsActive, RowVersion: 1,
+	}, nil
+}
+
+func (f *fakeInvStore) ListStorageBinsWithCount(_ context.Context, _ []uuid.UUID, _ inventorydb.ListStorageBinsParams) ([]inventorydb.ListStorageBinsRow, int64, error) {
+	return f.bins, int64(len(f.bins)), nil
+}
+
+func (f *fakeInvStore) CreateStockBatch(_ context.Context, _ []uuid.UUID, arg inventorydb.CreateStockBatchParams) (inventorydb.CreateStockBatchRow, error) {
+	id := uuid.New()
+	f.batches = append(f.batches, inventorydb.ListStockBatchesRow{
+		ID: id, OrganizationID: arg.OrganizationID, WarehouseID: arg.WarehouseID, StorageBinID: arg.StorageBinID,
+		ItemID: arg.ItemID, BatchNo: arg.BatchNo, SerialNo: arg.SerialNo, ManufactureDate: arg.ManufactureDate,
+		ExpiryDate: arg.ExpiryDate, OnHandQty: arg.OnHandQty, QuarantineQty: arg.QuarantineQty, Status: arg.Status, RowVersion: 1,
+	})
+	return inventorydb.CreateStockBatchRow{
+		ID: id, WarehouseID: arg.WarehouseID, StorageBinID: arg.StorageBinID, ItemID: arg.ItemID, BatchNo: arg.BatchNo,
+		ManufactureDate: arg.ManufactureDate, ExpiryDate: arg.ExpiryDate, OnHandQty: arg.OnHandQty, QuarantineQty: arg.QuarantineQty,
+		Status: arg.Status, RowVersion: 1,
+	}, nil
+}
+
+func (f *fakeInvStore) ListStockBatchesWithCount(_ context.Context, _ []uuid.UUID, _ inventorydb.ListStockBatchesParams) ([]inventorydb.ListStockBatchesRow, int64, error) {
+	return f.batches, int64(len(f.batches)), nil
+}
+
+func (f *fakeInvStore) BuildPickPlan(_ context.Context, _ []uuid.UUID, _, whID, itemID uuid.UUID, strategy string, required pgtype.Numeric) (repository.PickPlanResult, error) {
+	cands := make([]inventorydb.ListPickableBatchesFEFORow, 0)
+	for _, b := range f.batches {
+		if b.WarehouseID == whID && b.ItemID == itemID && b.Status == "Unrestricted" {
+			cands = append(cands, inventorydb.ListPickableBatchesFEFORow{
+				ID: b.ID, WarehouseID: b.WarehouseID, StorageBinID: b.StorageBinID,
+				ItemID: b.ItemID, BatchNo: b.BatchNo, ExpiryDate: b.ExpiryDate, OnHandQty: b.OnHandQty,
+			})
+		}
+	}
+	return repository.AllocatePickPlan(strategy, required, cands)
+}
+
+func (f *fakeInvStore) CreateInspectionPlan(_ context.Context, _ []uuid.UUID, arg inventorydb.CreateInspectionPlanParams) (inventorydb.CreateInspectionPlanRow, error) {
+	id := uuid.New()
+	f.plans = append(f.plans, inventorydb.ListInspectionPlansRow{
+		ID: id, OrganizationID: arg.OrganizationID, Code: arg.Code, ItemID: arg.ItemID,
+		InspectionStage: arg.InspectionStage, CheckCriteria: arg.CheckCriteria, SampleSizePct: arg.SampleSizePct, IsActive: arg.IsActive, RowVersion: 1,
+	})
+	return inventorydb.CreateInspectionPlanRow{
+		ID: id, Code: arg.Code, ItemID: arg.ItemID, InspectionStage: arg.InspectionStage,
+		CheckCriteria: arg.CheckCriteria, SampleSizePct: arg.SampleSizePct, IsActive: arg.IsActive, RowVersion: 1,
+	}, nil
+}
+
+func (f *fakeInvStore) ListInspectionPlansWithCount(_ context.Context, _ []uuid.UUID, _ inventorydb.ListInspectionPlansParams) ([]inventorydb.ListInspectionPlansRow, int64, error) {
+	return f.plans, int64(len(f.plans)), nil
+}
+
+func (f *fakeInvStore) CreateInspectionLot(_ context.Context, _ []uuid.UUID, arg inventorydb.CreateInspectionLotParams) (inventorydb.CreateInspectionLotRow, error) {
+	id := uuid.New()
+	zero, _ := platform.ParseNumeric("0")
+	f.lots[id] = inventorydb.ListInspectionLotsRow{
+		ID: id, OrganizationID: arg.OrganizationID, LotNo: arg.LotNo, InspectionPlanID: arg.InspectionPlanID,
+		WarehouseID: arg.WarehouseID, ItemID: arg.ItemID, BatchID: arg.BatchID, SourceDocumentRef: arg.SourceDocumentRef,
+		InspectedQty: arg.InspectedQty, PassedQty: zero, RejectedQty: zero, Status: "Open", UsageDecision: "Pending", RowVersion: 1,
+	}
+	return inventorydb.CreateInspectionLotRow{
+		ID: id, LotNo: arg.LotNo, InspectionPlanID: arg.InspectionPlanID, WarehouseID: arg.WarehouseID,
+		ItemID: arg.ItemID, BatchID: arg.BatchID, SourceDocumentRef: arg.SourceDocumentRef,
+		InspectedQty: arg.InspectedQty, PassedQty: zero, RejectedQty: zero, Status: "Open", UsageDecision: "Pending", RowVersion: 1,
+	}, nil
+}
+
+func (f *fakeInvStore) ListInspectionLotsWithCount(_ context.Context, _ []uuid.UUID, _ inventorydb.ListInspectionLotsParams) ([]inventorydb.ListInspectionLotsRow, int64, error) {
+	out := make([]inventorydb.ListInspectionLotsRow, 0, len(f.lots))
+	for _, l := range f.lots {
+		out = append(out, l)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakeInvStore) DecideInspectionLot(_ context.Context, _ []uuid.UUID, lotID, _, corrID uuid.UUID, decision string, passedQty, rejectedQty pgtype.Numeric, capaNotes *string) (inventorydb.RecordInspectionDecisionRow, error) {
+	l, ok := f.lots[lotID]
+	if !ok {
+		return inventorydb.RecordInspectionDecisionRow{}, pgx.ErrNoRows
+	}
+	if l.UsageDecision != "Pending" {
+		return inventorydb.RecordInspectionDecisionRow{}, repository.ErrInspectionAlreadyDecided
+	}
+	insp := platform.NumericToRat(l.InspectedQty)
+	pass := platform.NumericToRat(passedQty)
+	rej := platform.NumericToRat(rejectedQty)
+	if new(big.Rat).Add(pass, rej).Cmp(insp) != 0 {
+		return inventorydb.RecordInspectionDecisionRow{}, repository.ErrInspectionQtyMismatch
+	}
+	st := "Accepted"
+	if pass.Sign() == 0 {
+		st = "Rejected"
+	} else if rej.Sign() > 0 {
+		st = "Partial"
+	}
+	l.PassedQty = passedQty
+	l.RejectedQty = rejectedQty
+	l.Status = st
+	l.UsageDecision = decision
+	l.CapaNotes = capaNotes
+	l.RowVersion++
+	f.lots[lotID] = l
+	f.outbox = append(f.outbox, inventorydb.InsertOutboxParams{
+		AggregateType: "InspectionLot", AggregateID: lotID, EventType: "inventory.qm.decision_recorded", CorrelationID: corrID,
+	})
+	return inventorydb.RecordInspectionDecisionRow{
+		ID: l.ID, LotNo: l.LotNo, WarehouseID: l.WarehouseID, ItemID: l.ItemID, BatchID: l.BatchID,
+		InspectedQty: l.InspectedQty, PassedQty: l.PassedQty, RejectedQty: l.RejectedQty,
+		Status: l.Status, UsageDecision: l.UsageDecision, CapaNotes: l.CapaNotes, RowVersion: l.RowVersion,
+	}, nil
 }
 
 func doInvReq(t *testing.T, handler http.Handler, method, path, orgID, userID, perms string, headers map[string]string, body any) *httptest.ResponseRecorder {

@@ -34,6 +34,30 @@ func (q *Queries) ConsumeReservedStockBalance(ctx context.Context, arg ConsumeRe
 	return row_version, err
 }
 
+const countInspectionLots = `-- name: CountInspectionLots :one
+SELECT count(*) FROM inv.inspection_lot
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountInspectionLots(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countInspectionLots, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countInspectionPlans = `-- name: CountInspectionPlans :one
+SELECT count(*) FROM inv.inspection_plan WHERE deleted_at IS NULL
+`
+
+func (q *Queries) CountInspectionPlans(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countInspectionPlans)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPhysicalCounts = `-- name: CountPhysicalCounts :one
 SELECT count(*)
 FROM inv.physical_count
@@ -81,6 +105,25 @@ func (q *Queries) CountStockBalances(ctx context.Context, arg CountStockBalances
 	return count, err
 }
 
+const countStockBatches = `-- name: CountStockBatches :one
+SELECT count(*) FROM inv.stock_batch
+WHERE deleted_at IS NULL
+  AND ($1::uuid IS NULL OR warehouse_id = $1)
+  AND ($2::uuid IS NULL OR item_id = $2)
+`
+
+type CountStockBatchesParams struct {
+	WarehouseID *uuid.UUID `json:"warehouse_id"`
+	ItemID      *uuid.UUID `json:"item_id"`
+}
+
+func (q *Queries) CountStockBatches(ctx context.Context, arg CountStockBatchesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countStockBatches, arg.WarehouseID, arg.ItemID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countStockMovements = `-- name: CountStockMovements :one
 SELECT count(*)
 FROM inv.stock_movement
@@ -101,6 +144,19 @@ func (q *Queries) CountStockMovements(ctx context.Context, arg CountStockMovemen
 	return count, err
 }
 
+const countStorageBins = `-- name: CountStorageBins :one
+SELECT count(*) FROM inv.storage_bin
+WHERE deleted_at IS NULL
+  AND ($1::uuid IS NULL OR warehouse_id = $1)
+`
+
+func (q *Queries) CountStorageBins(ctx context.Context, warehouseID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countStorageBins, warehouseID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countWarehouses = `-- name: CountWarehouses :one
 SELECT count(*)
 FROM inv.warehouse
@@ -112,6 +168,130 @@ func (q *Queries) CountWarehouses(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createInspectionLot = `-- name: CreateInspectionLot :one
+INSERT INTO inv.inspection_lot (
+    organization_id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id,
+    source_document_ref, inspected_qty, status, usage_decision, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Open', 'Pending', $9)
+RETURNING id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id, source_document_ref,
+          inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, row_version
+`
+
+type CreateInspectionLotParams struct {
+	OrganizationID    uuid.UUID      `json:"organization_id"`
+	LotNo             string         `json:"lot_no"`
+	InspectionPlanID  *uuid.UUID     `json:"inspection_plan_id"`
+	WarehouseID       uuid.UUID      `json:"warehouse_id"`
+	ItemID            uuid.UUID      `json:"item_id"`
+	BatchID           *uuid.UUID     `json:"batch_id"`
+	SourceDocumentRef *string        `json:"source_document_ref"`
+	InspectedQty      pgtype.Numeric `json:"inspected_qty"`
+	CreatedBy         uuid.UUID      `json:"created_by"`
+}
+
+type CreateInspectionLotRow struct {
+	ID                uuid.UUID      `json:"id"`
+	LotNo             string         `json:"lot_no"`
+	InspectionPlanID  *uuid.UUID     `json:"inspection_plan_id"`
+	WarehouseID       uuid.UUID      `json:"warehouse_id"`
+	ItemID            uuid.UUID      `json:"item_id"`
+	BatchID           *uuid.UUID     `json:"batch_id"`
+	SourceDocumentRef *string        `json:"source_document_ref"`
+	InspectedQty      pgtype.Numeric `json:"inspected_qty"`
+	PassedQty         pgtype.Numeric `json:"passed_qty"`
+	RejectedQty       pgtype.Numeric `json:"rejected_qty"`
+	Status            string         `json:"status"`
+	UsageDecision     string         `json:"usage_decision"`
+	CapaNotes         *string        `json:"capa_notes"`
+	RowVersion        int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateInspectionLot(ctx context.Context, arg CreateInspectionLotParams) (CreateInspectionLotRow, error) {
+	row := q.db.QueryRow(ctx, createInspectionLot,
+		arg.OrganizationID,
+		arg.LotNo,
+		arg.InspectionPlanID,
+		arg.WarehouseID,
+		arg.ItemID,
+		arg.BatchID,
+		arg.SourceDocumentRef,
+		arg.InspectedQty,
+		arg.CreatedBy,
+	)
+	var i CreateInspectionLotRow
+	err := row.Scan(
+		&i.ID,
+		&i.LotNo,
+		&i.InspectionPlanID,
+		&i.WarehouseID,
+		&i.ItemID,
+		&i.BatchID,
+		&i.SourceDocumentRef,
+		&i.InspectedQty,
+		&i.PassedQty,
+		&i.RejectedQty,
+		&i.Status,
+		&i.UsageDecision,
+		&i.CapaNotes,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const createInspectionPlan = `-- name: CreateInspectionPlan :one
+INSERT INTO inv.inspection_plan (
+    organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version
+`
+
+type CreateInspectionPlanParams struct {
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	Code            string         `json:"code"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	InspectionStage string         `json:"inspection_stage"`
+	CheckCriteria   string         `json:"check_criteria"`
+	SampleSizePct   pgtype.Numeric `json:"sample_size_pct"`
+	IsActive        bool           `json:"is_active"`
+	CreatedBy       uuid.UUID      `json:"created_by"`
+}
+
+type CreateInspectionPlanRow struct {
+	ID              uuid.UUID      `json:"id"`
+	Code            string         `json:"code"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	InspectionStage string         `json:"inspection_stage"`
+	CheckCriteria   string         `json:"check_criteria"`
+	SampleSizePct   pgtype.Numeric `json:"sample_size_pct"`
+	IsActive        bool           `json:"is_active"`
+	RowVersion      int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateInspectionPlan(ctx context.Context, arg CreateInspectionPlanParams) (CreateInspectionPlanRow, error) {
+	row := q.db.QueryRow(ctx, createInspectionPlan,
+		arg.OrganizationID,
+		arg.Code,
+		arg.ItemID,
+		arg.InspectionStage,
+		arg.CheckCriteria,
+		arg.SampleSizePct,
+		arg.IsActive,
+		arg.CreatedBy,
+	)
+	var i CreateInspectionPlanRow
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.ItemID,
+		&i.InspectionStage,
+		&i.CheckCriteria,
+		&i.SampleSizePct,
+		&i.IsActive,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const createPhysicalCount = `-- name: CreatePhysicalCount :one
@@ -216,6 +396,77 @@ func (q *Queries) CreateReservation(ctx context.Context, arg CreateReservationPa
 	return i, err
 }
 
+const createStockBatch = `-- name: CreateStockBatch :one
+INSERT INTO inv.stock_batch (
+    organization_id, warehouse_id, storage_bin_id, item_id, batch_no, serial_no,
+    manufacture_date, expiry_date, on_hand_qty, quarantine_qty, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+RETURNING id, warehouse_id, storage_bin_id, item_id, batch_no, serial_no, manufacture_date, expiry_date, on_hand_qty, quarantine_qty, status, row_version
+`
+
+type CreateStockBatchParams struct {
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	WarehouseID     uuid.UUID      `json:"warehouse_id"`
+	StorageBinID    *uuid.UUID     `json:"storage_bin_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	BatchNo         string         `json:"batch_no"`
+	SerialNo        *string        `json:"serial_no"`
+	ManufactureDate pgtype.Date    `json:"manufacture_date"`
+	ExpiryDate      pgtype.Date    `json:"expiry_date"`
+	OnHandQty       pgtype.Numeric `json:"on_hand_qty"`
+	QuarantineQty   pgtype.Numeric `json:"quarantine_qty"`
+	Status          string         `json:"status"`
+	CreatedBy       uuid.UUID      `json:"created_by"`
+}
+
+type CreateStockBatchRow struct {
+	ID              uuid.UUID      `json:"id"`
+	WarehouseID     uuid.UUID      `json:"warehouse_id"`
+	StorageBinID    *uuid.UUID     `json:"storage_bin_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	BatchNo         string         `json:"batch_no"`
+	SerialNo        *string        `json:"serial_no"`
+	ManufactureDate pgtype.Date    `json:"manufacture_date"`
+	ExpiryDate      pgtype.Date    `json:"expiry_date"`
+	OnHandQty       pgtype.Numeric `json:"on_hand_qty"`
+	QuarantineQty   pgtype.Numeric `json:"quarantine_qty"`
+	Status          string         `json:"status"`
+	RowVersion      int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateStockBatch(ctx context.Context, arg CreateStockBatchParams) (CreateStockBatchRow, error) {
+	row := q.db.QueryRow(ctx, createStockBatch,
+		arg.OrganizationID,
+		arg.WarehouseID,
+		arg.StorageBinID,
+		arg.ItemID,
+		arg.BatchNo,
+		arg.SerialNo,
+		arg.ManufactureDate,
+		arg.ExpiryDate,
+		arg.OnHandQty,
+		arg.QuarantineQty,
+		arg.Status,
+		arg.CreatedBy,
+	)
+	var i CreateStockBatchRow
+	err := row.Scan(
+		&i.ID,
+		&i.WarehouseID,
+		&i.StorageBinID,
+		&i.ItemID,
+		&i.BatchNo,
+		&i.SerialNo,
+		&i.ManufactureDate,
+		&i.ExpiryDate,
+		&i.OnHandQty,
+		&i.QuarantineQty,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const createStockMovement = `-- name: CreateStockMovement :one
 INSERT INTO inv.stock_movement (
     organization_id, movement_date, warehouse_id, item_id, movement_type,
@@ -256,6 +507,68 @@ func (q *Queries) CreateStockMovement(ctx context.Context, arg CreateStockMoveme
 	)
 	var i CreateStockMovementRow
 	err := row.Scan(&i.ID, &i.MovementDate, &i.RowVersion)
+	return i, err
+}
+
+const createStorageBin = `-- name: CreateStorageBin :one
+INSERT INTO inv.storage_bin (
+    organization_id, warehouse_id, code, zone, aisle, rack, bin_level, max_capacity, is_active, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, warehouse_id, code, zone, aisle, rack, bin_level, max_capacity, is_active, row_version
+`
+
+type CreateStorageBinParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	WarehouseID    uuid.UUID      `json:"warehouse_id"`
+	Code           string         `json:"code"`
+	Zone           string         `json:"zone"`
+	Aisle          *string        `json:"aisle"`
+	Rack           *string        `json:"rack"`
+	BinLevel       *string        `json:"bin_level"`
+	MaxCapacity    pgtype.Numeric `json:"max_capacity"`
+	IsActive       bool           `json:"is_active"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateStorageBinRow struct {
+	ID          uuid.UUID      `json:"id"`
+	WarehouseID uuid.UUID      `json:"warehouse_id"`
+	Code        string         `json:"code"`
+	Zone        string         `json:"zone"`
+	Aisle       *string        `json:"aisle"`
+	Rack        *string        `json:"rack"`
+	BinLevel    *string        `json:"bin_level"`
+	MaxCapacity pgtype.Numeric `json:"max_capacity"`
+	IsActive    bool           `json:"is_active"`
+	RowVersion  int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateStorageBin(ctx context.Context, arg CreateStorageBinParams) (CreateStorageBinRow, error) {
+	row := q.db.QueryRow(ctx, createStorageBin,
+		arg.OrganizationID,
+		arg.WarehouseID,
+		arg.Code,
+		arg.Zone,
+		arg.Aisle,
+		arg.Rack,
+		arg.BinLevel,
+		arg.MaxCapacity,
+		arg.IsActive,
+		arg.CreatedBy,
+	)
+	var i CreateStorageBinRow
+	err := row.Scan(
+		&i.ID,
+		&i.WarehouseID,
+		&i.Code,
+		&i.Zone,
+		&i.Aisle,
+		&i.Rack,
+		&i.BinLevel,
+		&i.MaxCapacity,
+		&i.IsActive,
+		&i.RowVersion,
+	)
 	return i, err
 }
 
@@ -400,6 +713,58 @@ func (q *Queries) GetDefaultWarehouse(ctx context.Context) (GetDefaultWarehouseR
 		&i.Code,
 		&i.Name,
 		&i.OrganizationRefID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getInspectionLot = `-- name: GetInspectionLot :one
+SELECT id, organization_id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id, source_document_ref,
+       inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, decided_by, decided_at, row_version
+FROM inv.inspection_lot
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetInspectionLotRow struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	LotNo             string             `json:"lot_no"`
+	InspectionPlanID  *uuid.UUID         `json:"inspection_plan_id"`
+	WarehouseID       uuid.UUID          `json:"warehouse_id"`
+	ItemID            uuid.UUID          `json:"item_id"`
+	BatchID           *uuid.UUID         `json:"batch_id"`
+	SourceDocumentRef *string            `json:"source_document_ref"`
+	InspectedQty      pgtype.Numeric     `json:"inspected_qty"`
+	PassedQty         pgtype.Numeric     `json:"passed_qty"`
+	RejectedQty       pgtype.Numeric     `json:"rejected_qty"`
+	Status            string             `json:"status"`
+	UsageDecision     string             `json:"usage_decision"`
+	CapaNotes         *string            `json:"capa_notes"`
+	DecidedBy         *uuid.UUID         `json:"decided_by"`
+	DecidedAt         pgtype.Timestamptz `json:"decided_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
+func (q *Queries) GetInspectionLot(ctx context.Context, id uuid.UUID) (GetInspectionLotRow, error) {
+	row := q.db.QueryRow(ctx, getInspectionLot, id)
+	var i GetInspectionLotRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.LotNo,
+		&i.InspectionPlanID,
+		&i.WarehouseID,
+		&i.ItemID,
+		&i.BatchID,
+		&i.SourceDocumentRef,
+		&i.InspectedQty,
+		&i.PassedQty,
+		&i.RejectedQty,
+		&i.Status,
+		&i.UsageDecision,
+		&i.CapaNotes,
+		&i.DecidedBy,
+		&i.DecidedAt,
 		&i.RowVersion,
 	)
 	return i, err
@@ -627,6 +992,135 @@ func (q *Queries) ListBalancesByWarehouseForSnapshot(ctx context.Context, arg Li
 	return items, nil
 }
 
+const listInspectionLots = `-- name: ListInspectionLots :many
+SELECT id, organization_id, lot_no, inspection_plan_id, warehouse_id, item_id, batch_id, source_document_ref,
+       inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, decided_by, decided_at, row_version
+FROM inv.inspection_lot
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListInspectionLotsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListInspectionLotsRow struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	LotNo             string             `json:"lot_no"`
+	InspectionPlanID  *uuid.UUID         `json:"inspection_plan_id"`
+	WarehouseID       uuid.UUID          `json:"warehouse_id"`
+	ItemID            uuid.UUID          `json:"item_id"`
+	BatchID           *uuid.UUID         `json:"batch_id"`
+	SourceDocumentRef *string            `json:"source_document_ref"`
+	InspectedQty      pgtype.Numeric     `json:"inspected_qty"`
+	PassedQty         pgtype.Numeric     `json:"passed_qty"`
+	RejectedQty       pgtype.Numeric     `json:"rejected_qty"`
+	Status            string             `json:"status"`
+	UsageDecision     string             `json:"usage_decision"`
+	CapaNotes         *string            `json:"capa_notes"`
+	DecidedBy         *uuid.UUID         `json:"decided_by"`
+	DecidedAt         pgtype.Timestamptz `json:"decided_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
+func (q *Queries) ListInspectionLots(ctx context.Context, arg ListInspectionLotsParams) ([]ListInspectionLotsRow, error) {
+	rows, err := q.db.Query(ctx, listInspectionLots, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListInspectionLotsRow
+	for rows.Next() {
+		var i ListInspectionLotsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.LotNo,
+			&i.InspectionPlanID,
+			&i.WarehouseID,
+			&i.ItemID,
+			&i.BatchID,
+			&i.SourceDocumentRef,
+			&i.InspectedQty,
+			&i.PassedQty,
+			&i.RejectedQty,
+			&i.Status,
+			&i.UsageDecision,
+			&i.CapaNotes,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listInspectionPlans = `-- name: ListInspectionPlans :many
+SELECT id, organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version
+FROM inv.inspection_plan
+WHERE deleted_at IS NULL
+ORDER BY code ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListInspectionPlansParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type ListInspectionPlansRow struct {
+	ID              uuid.UUID      `json:"id"`
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	Code            string         `json:"code"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	InspectionStage string         `json:"inspection_stage"`
+	CheckCriteria   string         `json:"check_criteria"`
+	SampleSizePct   pgtype.Numeric `json:"sample_size_pct"`
+	IsActive        bool           `json:"is_active"`
+	RowVersion      int32          `json:"row_version"`
+}
+
+func (q *Queries) ListInspectionPlans(ctx context.Context, arg ListInspectionPlansParams) ([]ListInspectionPlansRow, error) {
+	rows, err := q.db.Query(ctx, listInspectionPlans, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListInspectionPlansRow
+	for rows.Next() {
+		var i ListInspectionPlansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Code,
+			&i.ItemID,
+			&i.InspectionStage,
+			&i.CheckCriteria,
+			&i.SampleSizePct,
+			&i.IsActive,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPhysicalCountLines = `-- name: ListPhysicalCountLines :many
 SELECT id, organization_id, physical_count_id, item_id, system_qty, counted_qty, variance_qty, row_version
 FROM inv.physical_count_line
@@ -718,6 +1212,110 @@ func (q *Queries) ListPhysicalCounts(ctx context.Context, arg ListPhysicalCounts
 			&i.Status,
 			&i.Notes,
 			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPickableBatchesFEFO = `-- name: ListPickableBatchesFEFO :many
+SELECT id, warehouse_id, storage_bin_id, item_id, batch_no, expiry_date, on_hand_qty
+FROM inv.stock_batch
+WHERE organization_id = $1 AND warehouse_id = $2 AND item_id = $3
+  AND status = 'Unrestricted' AND on_hand_qty > 0 AND deleted_at IS NULL
+ORDER BY expiry_date ASC NULLS LAST, created_at ASC
+`
+
+type ListPickableBatchesFEFOParams struct {
+	OrganizationID uuid.UUID `json:"organization_id"`
+	WarehouseID    uuid.UUID `json:"warehouse_id"`
+	ItemID         uuid.UUID `json:"item_id"`
+}
+
+type ListPickableBatchesFEFORow struct {
+	ID           uuid.UUID      `json:"id"`
+	WarehouseID  uuid.UUID      `json:"warehouse_id"`
+	StorageBinID *uuid.UUID     `json:"storage_bin_id"`
+	ItemID       uuid.UUID      `json:"item_id"`
+	BatchNo      string         `json:"batch_no"`
+	ExpiryDate   pgtype.Date    `json:"expiry_date"`
+	OnHandQty    pgtype.Numeric `json:"on_hand_qty"`
+}
+
+func (q *Queries) ListPickableBatchesFEFO(ctx context.Context, arg ListPickableBatchesFEFOParams) ([]ListPickableBatchesFEFORow, error) {
+	rows, err := q.db.Query(ctx, listPickableBatchesFEFO, arg.OrganizationID, arg.WarehouseID, arg.ItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPickableBatchesFEFORow
+	for rows.Next() {
+		var i ListPickableBatchesFEFORow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WarehouseID,
+			&i.StorageBinID,
+			&i.ItemID,
+			&i.BatchNo,
+			&i.ExpiryDate,
+			&i.OnHandQty,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPickableBatchesFIFO = `-- name: ListPickableBatchesFIFO :many
+SELECT id, warehouse_id, storage_bin_id, item_id, batch_no, expiry_date, on_hand_qty
+FROM inv.stock_batch
+WHERE organization_id = $1 AND warehouse_id = $2 AND item_id = $3
+  AND status = 'Unrestricted' AND on_hand_qty > 0 AND deleted_at IS NULL
+ORDER BY created_at ASC, batch_no ASC
+`
+
+type ListPickableBatchesFIFOParams struct {
+	OrganizationID uuid.UUID `json:"organization_id"`
+	WarehouseID    uuid.UUID `json:"warehouse_id"`
+	ItemID         uuid.UUID `json:"item_id"`
+}
+
+type ListPickableBatchesFIFORow struct {
+	ID           uuid.UUID      `json:"id"`
+	WarehouseID  uuid.UUID      `json:"warehouse_id"`
+	StorageBinID *uuid.UUID     `json:"storage_bin_id"`
+	ItemID       uuid.UUID      `json:"item_id"`
+	BatchNo      string         `json:"batch_no"`
+	ExpiryDate   pgtype.Date    `json:"expiry_date"`
+	OnHandQty    pgtype.Numeric `json:"on_hand_qty"`
+}
+
+func (q *Queries) ListPickableBatchesFIFO(ctx context.Context, arg ListPickableBatchesFIFOParams) ([]ListPickableBatchesFIFORow, error) {
+	rows, err := q.db.Query(ctx, listPickableBatchesFIFO, arg.OrganizationID, arg.WarehouseID, arg.ItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPickableBatchesFIFORow
+	for rows.Next() {
+		var i ListPickableBatchesFIFORow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WarehouseID,
+			&i.StorageBinID,
+			&i.ItemID,
+			&i.BatchNo,
+			&i.ExpiryDate,
+			&i.OnHandQty,
 		); err != nil {
 			return nil, err
 		}
@@ -846,6 +1444,79 @@ func (q *Queries) ListStockBalances(ctx context.Context, arg ListStockBalancesPa
 	return items, nil
 }
 
+const listStockBatches = `-- name: ListStockBatches :many
+SELECT id, organization_id, warehouse_id, storage_bin_id, item_id, batch_no, serial_no,
+       manufacture_date, expiry_date, on_hand_qty, quarantine_qty, status, row_version
+FROM inv.stock_batch
+WHERE deleted_at IS NULL
+  AND ($3::uuid IS NULL OR warehouse_id = $3)
+  AND ($4::uuid IS NULL OR item_id = $4)
+ORDER BY expiry_date ASC NULLS LAST, created_at ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListStockBatchesParams struct {
+	Limit       int32      `json:"limit"`
+	Offset      int32      `json:"offset"`
+	WarehouseID *uuid.UUID `json:"warehouse_id"`
+	ItemID      *uuid.UUID `json:"item_id"`
+}
+
+type ListStockBatchesRow struct {
+	ID              uuid.UUID      `json:"id"`
+	OrganizationID  uuid.UUID      `json:"organization_id"`
+	WarehouseID     uuid.UUID      `json:"warehouse_id"`
+	StorageBinID    *uuid.UUID     `json:"storage_bin_id"`
+	ItemID          uuid.UUID      `json:"item_id"`
+	BatchNo         string         `json:"batch_no"`
+	SerialNo        *string        `json:"serial_no"`
+	ManufactureDate pgtype.Date    `json:"manufacture_date"`
+	ExpiryDate      pgtype.Date    `json:"expiry_date"`
+	OnHandQty       pgtype.Numeric `json:"on_hand_qty"`
+	QuarantineQty   pgtype.Numeric `json:"quarantine_qty"`
+	Status          string         `json:"status"`
+	RowVersion      int32          `json:"row_version"`
+}
+
+func (q *Queries) ListStockBatches(ctx context.Context, arg ListStockBatchesParams) ([]ListStockBatchesRow, error) {
+	rows, err := q.db.Query(ctx, listStockBatches,
+		arg.Limit,
+		arg.Offset,
+		arg.WarehouseID,
+		arg.ItemID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStockBatchesRow
+	for rows.Next() {
+		var i ListStockBatchesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.WarehouseID,
+			&i.StorageBinID,
+			&i.ItemID,
+			&i.BatchNo,
+			&i.SerialNo,
+			&i.ManufactureDate,
+			&i.ExpiryDate,
+			&i.OnHandQty,
+			&i.QuarantineQty,
+			&i.Status,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStockMovements = `-- name: ListStockMovements :many
 SELECT id, organization_id, movement_date, warehouse_id, item_id, movement_type, quantity, source_document_ref, correlation_id, row_version
 FROM inv.stock_movement
@@ -900,6 +1571,67 @@ func (q *Queries) ListStockMovements(ctx context.Context, arg ListStockMovements
 			&i.Quantity,
 			&i.SourceDocumentRef,
 			&i.CorrelationID,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStorageBins = `-- name: ListStorageBins :many
+SELECT id, organization_id, warehouse_id, code, zone, aisle, rack, bin_level, max_capacity, is_active, row_version
+FROM inv.storage_bin
+WHERE deleted_at IS NULL
+  AND ($3::uuid IS NULL OR warehouse_id = $3)
+ORDER BY code ASC
+LIMIT $1 OFFSET $2
+`
+
+type ListStorageBinsParams struct {
+	Limit       int32      `json:"limit"`
+	Offset      int32      `json:"offset"`
+	WarehouseID *uuid.UUID `json:"warehouse_id"`
+}
+
+type ListStorageBinsRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	WarehouseID    uuid.UUID      `json:"warehouse_id"`
+	Code           string         `json:"code"`
+	Zone           string         `json:"zone"`
+	Aisle          *string        `json:"aisle"`
+	Rack           *string        `json:"rack"`
+	BinLevel       *string        `json:"bin_level"`
+	MaxCapacity    pgtype.Numeric `json:"max_capacity"`
+	IsActive       bool           `json:"is_active"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListStorageBins(ctx context.Context, arg ListStorageBinsParams) ([]ListStorageBinsRow, error) {
+	rows, err := q.db.Query(ctx, listStorageBins, arg.Limit, arg.Offset, arg.WarehouseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStorageBinsRow
+	for rows.Next() {
+		var i ListStorageBinsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.WarehouseID,
+			&i.Code,
+			&i.Zone,
+			&i.Aisle,
+			&i.Rack,
+			&i.BinLevel,
+			&i.MaxCapacity,
+			&i.IsActive,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -1112,6 +1844,73 @@ func (q *Queries) MarkPhysicalCountStatus(ctx context.Context, arg MarkPhysicalC
 	return i, err
 }
 
+const recordInspectionDecision = `-- name: RecordInspectionDecision :one
+UPDATE inv.inspection_lot
+SET passed_qty = $2,
+    rejected_qty = $3,
+    status = $4,
+    usage_decision = $5,
+    capa_notes = $6,
+    decided_by = $7,
+    decided_at = now(),
+    updated_by = $7
+WHERE id = $1 AND usage_decision = 'Pending' AND deleted_at IS NULL
+RETURNING id, lot_no, warehouse_id, item_id, batch_id, inspected_qty, passed_qty, rejected_qty, status, usage_decision, capa_notes, row_version
+`
+
+type RecordInspectionDecisionParams struct {
+	ID            uuid.UUID      `json:"id"`
+	PassedQty     pgtype.Numeric `json:"passed_qty"`
+	RejectedQty   pgtype.Numeric `json:"rejected_qty"`
+	Status        string         `json:"status"`
+	UsageDecision string         `json:"usage_decision"`
+	CapaNotes     *string        `json:"capa_notes"`
+	DecidedBy     *uuid.UUID     `json:"decided_by"`
+}
+
+type RecordInspectionDecisionRow struct {
+	ID            uuid.UUID      `json:"id"`
+	LotNo         string         `json:"lot_no"`
+	WarehouseID   uuid.UUID      `json:"warehouse_id"`
+	ItemID        uuid.UUID      `json:"item_id"`
+	BatchID       *uuid.UUID     `json:"batch_id"`
+	InspectedQty  pgtype.Numeric `json:"inspected_qty"`
+	PassedQty     pgtype.Numeric `json:"passed_qty"`
+	RejectedQty   pgtype.Numeric `json:"rejected_qty"`
+	Status        string         `json:"status"`
+	UsageDecision string         `json:"usage_decision"`
+	CapaNotes     *string        `json:"capa_notes"`
+	RowVersion    int32          `json:"row_version"`
+}
+
+func (q *Queries) RecordInspectionDecision(ctx context.Context, arg RecordInspectionDecisionParams) (RecordInspectionDecisionRow, error) {
+	row := q.db.QueryRow(ctx, recordInspectionDecision,
+		arg.ID,
+		arg.PassedQty,
+		arg.RejectedQty,
+		arg.Status,
+		arg.UsageDecision,
+		arg.CapaNotes,
+		arg.DecidedBy,
+	)
+	var i RecordInspectionDecisionRow
+	err := row.Scan(
+		&i.ID,
+		&i.LotNo,
+		&i.WarehouseID,
+		&i.ItemID,
+		&i.BatchID,
+		&i.InspectedQty,
+		&i.PassedQty,
+		&i.RejectedQty,
+		&i.Status,
+		&i.UsageDecision,
+		&i.CapaNotes,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const releaseReservation = `-- name: ReleaseReservation :one
 UPDATE inv.stock_reservation
 SET status = 'Released', updated_by = $3
@@ -1204,6 +2003,34 @@ func (q *Queries) UpdatePhysicalCountLine(ctx context.Context, arg UpdatePhysica
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const updateStockBatchRelease = `-- name: UpdateStockBatchRelease :exec
+UPDATE inv.stock_batch
+SET on_hand_qty = on_hand_qty + $2,
+    quarantine_qty = GREATEST(quarantine_qty - $3, 0),
+    status = $4,
+    updated_by = $5
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type UpdateStockBatchReleaseParams struct {
+	ID            uuid.UUID      `json:"id"`
+	OnHandQty     pgtype.Numeric `json:"on_hand_qty"`
+	QuarantineQty pgtype.Numeric `json:"quarantine_qty"`
+	Status        string         `json:"status"`
+	UpdatedBy     *uuid.UUID     `json:"updated_by"`
+}
+
+func (q *Queries) UpdateStockBatchRelease(ctx context.Context, arg UpdateStockBatchReleaseParams) error {
+	_, err := q.db.Exec(ctx, updateStockBatchRelease,
+		arg.ID,
+		arg.OnHandQty,
+		arg.QuarantineQty,
+		arg.Status,
+		arg.UpdatedBy,
+	)
+	return err
 }
 
 const upsertMasterdataCache = `-- name: UpsertMasterdataCache :exec

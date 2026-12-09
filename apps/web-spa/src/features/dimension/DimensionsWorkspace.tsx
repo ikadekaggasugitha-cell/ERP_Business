@@ -13,6 +13,8 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { hasUserPermission } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
+import { useUiStore } from '../../store/ui-store';
+import { InternalOrdersTab } from './InternalOrdersTab';
 import {
   useAllocationRulesQuery,
   useCostCentersQuery,
@@ -28,7 +30,9 @@ import {
 
 export function DimensionsWorkspace() {
   const { user, activeOrg } = useAuthStore();
+  const locale = useUiStore((s) => s.locale);
   const orgId = activeOrg?.id;
+  const currencyCode = activeOrg?.functionalCurrency ?? 'IDR';
   const canWrite = hasUserPermission(user, ['dimension:write']);
 
   const [tab, setTab] = React.useState('cost-centers');
@@ -173,6 +177,7 @@ export function DimensionsWorkspace() {
           <TabsTrigger value="cost-centers">Cost Centers ({costCenters.length})</TabsTrigger>
           <TabsTrigger value="profit-centers">Profit Centers ({profitCenters.length})</TabsTrigger>
           <TabsTrigger value="rules">Allocation Rules ({rules.length})</TabsTrigger>
+          <TabsTrigger value="internal-orders">Internal Orders (CO)</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cost-centers" className="pt-4">
@@ -183,6 +188,16 @@ export function DimensionsWorkspace() {
         </TabsContent>
         <TabsContent value="rules" className="pt-4">
           <VirtualizedTable data={rules} columns={ruleColumns} isLoading={rulesQ.isLoading} error={rulesQ.error} onRetry={() => void rulesQ.refetch()} emptyTitle="No allocation rules" />
+        </TabsContent>
+        <TabsContent value="internal-orders" className="pt-4">
+          <InternalOrdersTab
+            orgId={orgId}
+            isActive={tab === 'internal-orders'}
+            canWrite={canWrite}
+            currencyCode={currencyCode}
+            locale={locale}
+            costCenters={costCenters}
+          />
         </TabsContent>
       </Tabs>
 

@@ -148,3 +148,43 @@ FOR UPDATE SKIP LOCKED;
 UPDATE cc.outbox SET published_at = now()
 WHERE id = $1 AND created_at = $2;
 
+-- name: CreateInternalOrder :one
+INSERT INTO cc.internal_order (
+    organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, 0, 'Open', $7)
+RETURNING id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version;
+
+-- name: GetInternalOrder :one
+SELECT id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+FROM cc.internal_order
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListInternalOrders :many
+SELECT id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version
+FROM cc.internal_order
+WHERE deleted_at IS NULL
+  AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'))
+ORDER BY created_at DESC, order_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountInternalOrders :one
+SELECT count(*)
+FROM cc.internal_order
+WHERE deleted_at IS NULL
+  AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status'));
+
+-- name: AddInternalOrderActualCost :one
+UPDATE cc.internal_order
+SET actual_amount = actual_amount + $2,
+    status = CASE WHEN status = 'Open' THEN 'Released' ELSE status END,
+    updated_by = $3
+WHERE id = $1 AND status IN ('Open', 'Released') AND deleted_at IS NULL
+RETURNING id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version;
+
+-- name: SettleInternalOrder :one
+UPDATE cc.internal_order
+SET status = 'Settled',
+    updated_by = $2
+WHERE id = $1 AND status IN ('Open', 'Released') AND deleted_at IS NULL
+RETURNING id, organization_id, order_no, name, order_type, responsible_cost_center_id, budget_amount, actual_amount, status, row_version;
+

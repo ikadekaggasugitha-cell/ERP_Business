@@ -62,3 +62,20 @@ CREATE TABLE rpt.coa_cache (
     refreshed_at     timestamptz   NOT NULL DEFAULT now(),
     PRIMARY KEY (organization_id, account_id)
 );
+
+CREATE TABLE rpt.margin_analysis (
+    id                 uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid          NOT NULL,
+    period_year        integer       NOT NULL,
+    period_month       integer       NOT NULL,
+    profit_center_code varchar(50)   NOT NULL DEFAULT 'DEFAULT',
+    customer_id        uuid,
+    item_code          varchar(50)   NOT NULL DEFAULT 'ALL',
+    revenue_amount     numeric(20,4) NOT NULL DEFAULT 0,
+    cogs_amount        numeric(20,4) NOT NULL DEFAULT 0,
+    freight_cost       numeric(20,4) NOT NULL DEFAULT 0,
+    gross_margin       numeric(20,4) NOT NULL DEFAULT 0,
+    margin_pct         numeric(10,2) NOT NULL DEFAULT 0,
+    refreshed_at       timestamptz   NOT NULL DEFAULT now(),
+    UNIQUE (organization_id, period_year, period_month, profit_center_code, customer_id, item_code)
+);
