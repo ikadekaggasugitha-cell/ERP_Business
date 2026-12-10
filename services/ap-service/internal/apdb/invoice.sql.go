@@ -220,7 +220,7 @@ INSERT INTO ap.payment_run (
     organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code,
     status, total_amount, invoice_count, created_by
 ) VALUES ($1, $2, $3, $4, $5, $6, 'Proposal', $7, $8, $9)
-RETURNING id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+RETURNING id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, created_by, row_version
 `
 
 type CreatePaymentRunParams struct {
@@ -246,6 +246,7 @@ type CreatePaymentRunRow struct {
 	Status         string         `json:"status"`
 	TotalAmount    pgtype.Numeric `json:"total_amount"`
 	InvoiceCount   int32          `json:"invoice_count"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
 	RowVersion     int32          `json:"row_version"`
 }
 
@@ -273,6 +274,7 @@ func (q *Queries) CreatePaymentRun(ctx context.Context, arg CreatePaymentRunPara
 		&i.Status,
 		&i.TotalAmount,
 		&i.InvoiceCount,
+		&i.CreatedBy,
 		&i.RowVersion,
 	)
 	return i, err
@@ -561,7 +563,7 @@ func (q *Queries) GetInvoiceByRef(ctx context.Context, arg GetInvoiceByRefParams
 }
 
 const getPaymentRun = `-- name: GetPaymentRun :one
-SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, created_by, row_version
 FROM ap.payment_run
 WHERE id = $1 AND deleted_at IS NULL
 `
@@ -577,6 +579,7 @@ type GetPaymentRunRow struct {
 	Status         string         `json:"status"`
 	TotalAmount    pgtype.Numeric `json:"total_amount"`
 	InvoiceCount   int32          `json:"invoice_count"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
 	RowVersion     int32          `json:"row_version"`
 }
 
@@ -594,6 +597,7 @@ func (q *Queries) GetPaymentRun(ctx context.Context, id uuid.UUID) (GetPaymentRu
 		&i.Status,
 		&i.TotalAmount,
 		&i.InvoiceCount,
+		&i.CreatedBy,
 		&i.RowVersion,
 	)
 	return i, err
@@ -951,7 +955,7 @@ func (q *Queries) ListPaymentRunItems(ctx context.Context, paymentRunID uuid.UUI
 }
 
 const listPaymentRuns = `-- name: ListPaymentRuns :many
-SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, created_by, row_version
 FROM ap.payment_run
 WHERE deleted_at IS NULL
 ORDER BY run_date DESC, run_no DESC
@@ -974,6 +978,7 @@ type ListPaymentRunsRow struct {
 	Status         string         `json:"status"`
 	TotalAmount    pgtype.Numeric `json:"total_amount"`
 	InvoiceCount   int32          `json:"invoice_count"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
 	RowVersion     int32          `json:"row_version"`
 }
 
@@ -997,6 +1002,7 @@ func (q *Queries) ListPaymentRuns(ctx context.Context, arg ListPaymentRunsParams
 			&i.Status,
 			&i.TotalAmount,
 			&i.InvoiceCount,
+			&i.CreatedBy,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

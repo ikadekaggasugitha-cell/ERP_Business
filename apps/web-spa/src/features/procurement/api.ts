@@ -260,3 +260,97 @@ export async function awardRfq(
     body: JSON.stringify(payload),
   });
 }
+
+// ============================================================
+// Gelombang 5 — MM Outline Agreements & Supplier Evaluation
+// ============================================================
+
+export interface OutlineAgreementRecord {
+  id: string;
+  agreementNo: string;
+  vendorId: string;
+  agreementType: string;
+  validFrom: string;
+  validTo: string;
+  targetValue: string;
+  consumedValue: string;
+  remainingValue: string;
+  currencyCode: string;
+  status: string;
+  rowVersion: number;
+}
+
+export interface SupplierEvaluationRecord {
+  id: string;
+  vendorId: string;
+  evalPeriod: string;
+  otdScore: string;
+  qualityScore: string;
+  priceScore: string;
+  overallScore: string;
+  grade: 'A' | 'B' | 'C' | string;
+  notes?: string;
+  rowVersion: number;
+}
+
+export async function listOutlineAgreements(page = 1, size = 50): Promise<{
+  items: OutlineAgreementRecord[];
+  page: PageMeta;
+}> {
+  const query = buildSearchParams({ page, size });
+  const raw = await apiClient<ListEnvelope<OutlineAgreementRecord> | OutlineAgreementRecord[]>(
+    '/outline-agreements',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createOutlineAgreement(payload: {
+  agreementNo: string;
+  vendorId: string;
+  agreementType: string;
+  validFrom: string;
+  validTo: string;
+  targetValue: string;
+  currencyCode: string;
+}): Promise<OutlineAgreementRecord> {
+  return apiClient<OutlineAgreementRecord>('/outline-agreements', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function consumeOutlineAgreement(id: string, amount: string): Promise<OutlineAgreementRecord> {
+  return apiClient<OutlineAgreementRecord>(`/outline-agreements/${encodeURIComponent(id)}/consume`, {
+    method: 'POST',
+    body: JSON.stringify({ amount }),
+  });
+}
+
+export async function listSupplierEvaluations(page = 1, size = 50): Promise<{
+  items: SupplierEvaluationRecord[];
+  page: PageMeta;
+}> {
+  const query = buildSearchParams({ page, size });
+  const raw = await apiClient<ListEnvelope<SupplierEvaluationRecord> | SupplierEvaluationRecord[]>(
+    '/supplier-evaluations',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createSupplierEvaluation(payload: {
+  vendorId: string;
+  evalPeriod: string;
+  otdScore: string;
+  qualityScore: string;
+  priceScore: string;
+  notes?: string;
+}): Promise<SupplierEvaluationRecord> {
+  return apiClient<SupplierEvaluationRecord>('/supplier-evaluations', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}

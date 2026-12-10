@@ -33,6 +33,7 @@ import { EwmBinsBatchesTab } from './EwmBinsBatchesTab';
 import { PhysicalInventoryTab } from './PhysicalInventoryTab';
 import { QualityInspectionTab } from './QualityInspectionTab';
 import { ReservationsTab } from './ReservationsTab';
+import { RfScannerTab } from './RfScannerTab';
 import { StockBalancesTab } from './StockBalancesTab';
 import { StockMovementDialog } from './StockMovementDialog';
 import { StockMovementsTab } from './StockMovementsTab';
@@ -48,7 +49,7 @@ function InventoryContent() {
   const canWrite = hasUserPermission(user, 'inventory:write');
 
   const [activeTab, setActiveTab] = useState<
-    'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname' | 'ewm-bins' | 'qm-lots'
+    'balances' | 'warehouses' | 'movements' | 'reservations' | 'opname' | 'ewm-bins' | 'qm-lots' | 'rf-scanner'
   >('balances');
 
   // Pagination & server-side filters
@@ -281,6 +282,7 @@ function InventoryContent() {
               | 'opname'
               | 'ewm-bins'
               | 'qm-lots'
+              | 'rf-scanner'
           )
         }
       >
@@ -305,6 +307,9 @@ function InventoryContent() {
           </TabsTrigger>
           <TabsTrigger value="qm-lots">
             Quality Inspection (QM)
+          </TabsTrigger>
+          <TabsTrigger value="rf-scanner">
+            RF / Barcode Scanner
           </TabsTrigger>
         </TabsList>
 
@@ -444,6 +449,17 @@ function InventoryContent() {
             itemComboboxOptions={itemComboboxOptions}
             formatWarehouseLabel={formatWarehouseLabel}
             formatItemLabel={formatItemLabel}
+          />
+        </TabsContent>
+
+        <TabsContent value="rf-scanner">
+          <RfScannerTab
+            canWrite={canWrite}
+            locale={locale}
+            defaultWarehouseId={defaultWarehouseId}
+            warehouseSelectOptions={warehouseSelectOptions}
+            itemComboboxOptions={itemComboboxOptions}
+            onPosted={invalidateInventory}
           />
         </TabsContent>
       </Tabs>

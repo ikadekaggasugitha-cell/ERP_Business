@@ -61,6 +61,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /work-orders/{id}/complete", s.completeWO)
 
 	mux.HandleFunc("GET /work-centers", s.listWorkCenters)
+	mux.HandleFunc("GET /work-centers/capacity-load", s.workCenterCapacityLoad)
 	mux.HandleFunc("POST /work-centers", s.createWorkCenter)
 	mux.HandleFunc("DELETE /work-centers/{id}", s.deleteWorkCenter)
 	mux.HandleFunc("GET /routings", s.listRoutings)

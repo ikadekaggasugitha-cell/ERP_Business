@@ -23,6 +23,7 @@ import { BomFormDialog } from './BomFormDialog';
 import { BomsTab } from './BomsTab';
 import { formatCodeName, indexById } from '../../lib/feature-utils';
 import type { WorkOrderRecord } from './types';
+import { MrpCapacityTab } from './MrpCapacityTab';
 import { WorkOrderFormDialog } from './WorkOrderDialogs';
 import { WorkCentersRoutingTab } from './WorkCentersRoutingTab';
 import { WorkOrdersTab } from './WorkOrdersTab';
@@ -34,7 +35,7 @@ function ManufacturingContent() {
   const activeOrgId = activeOrg?.id ?? 'default-org';
   const canWrite = hasUserPermission(user, 'manufacturing:write');
 
-  const [activeTab, setActiveTab] = useState<'work-orders' | 'boms' | 'work-centers'>('work-orders');
+  const [activeTab, setActiveTab] = useState<'work-orders' | 'boms' | 'work-centers' | 'mrp-capacity'>('work-orders');
   const [woPage, setWoPage] = useState(1);
   const [woStatusFilter, setWoStatusFilter] = useState('ALL');
   const [bomPage, setBomPage] = useState(1);
@@ -197,7 +198,7 @@ function ManufacturingContent() {
         />
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'work-orders' | 'boms' | 'work-centers')}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'work-orders' | 'boms' | 'work-centers' | 'mrp-capacity')}>
         <TabsList>
           <TabsTrigger value="work-orders">
             Work Orders ({workOrdersQuery.data?.page.totalElements ?? rawWorkOrders.length})
@@ -207,6 +208,9 @@ function ManufacturingContent() {
           </TabsTrigger>
           <TabsTrigger value="work-centers">
             Work Centers & Routing
+          </TabsTrigger>
+          <TabsTrigger value="mrp-capacity">
+            MRP Live & Capacity
           </TabsTrigger>
         </TabsList>
 
@@ -253,6 +257,16 @@ function ManufacturingContent() {
             currencyCode={activeOrg?.functionalCurrency ?? 'IDR'}
             locale={locale}
             boms={rawBoms}
+          />
+        </TabsContent>
+
+        <TabsContent value="mrp-capacity">
+          <MrpCapacityTab
+            activeOrgId={activeOrgId}
+            isActive={activeTab === 'mrp-capacity'}
+            locale={locale}
+            boms={rawBoms}
+            formatItem={formatItem}
           />
         </TabsContent>
       </Tabs>

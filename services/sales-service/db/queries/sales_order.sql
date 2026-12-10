@@ -297,3 +297,42 @@ WHERE id = $1 AND status = $2 AND deleted_at IS NULL
 RETURNING id, organization_id, freight_no, carrier_name, vehicle_no, driver_name,
           origin_warehouse_id, destination_address, dispatch_date, expected_arrival_date,
           actual_arrival_date, freight_cost, currency_code, status, row_version;
+
+-- name: CreateSalesReturn :one
+INSERT INTO so.sales_return (
+    organization_id, rma_no, sales_order_id, customer_id, return_type,
+    reason, tax_invoice_no, total_amount, currency_code, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, 'Draft', $10
+)
+RETURNING id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+          reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version;
+
+-- name: GetSalesReturn :one
+SELECT id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+       reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version
+FROM so.sales_return
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListSalesReturns :many
+SELECT id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+       reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version
+FROM so.sales_return
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+ORDER BY created_at DESC, rma_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountSalesReturns :one
+SELECT count(*)
+FROM so.sales_return
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status));
+
+-- name: TransitionSalesReturnStatus :one
+UPDATE so.sales_return
+SET status = $3,
+    updated_by = $4
+WHERE id = $1 AND status = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+          reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version;

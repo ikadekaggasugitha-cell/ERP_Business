@@ -85,6 +85,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /projects/{projectId}/budgets", s.listBudgets)
 	mux.HandleFunc("POST /projects/{projectId}/budgets", s.createBudget)
+	mux.HandleFunc("POST /projects/{id}/budget-check", s.budgetAvailabilityCheck)
 	mux.HandleFunc("POST /project-budgets/{id}/approve", s.approveBudget)
 
 	mux.HandleFunc("GET /projects/{projectId}/costs", s.listCosts)

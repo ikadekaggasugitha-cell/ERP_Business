@@ -130,6 +130,11 @@ func (r *SnapshotRepository) ConsumeSalesSummary(
 		if _, e = q.UpsertSalesSummary(ctx, up); e != nil {
 			return e
 		}
+		if mUp, merr := initialMarginFromSales(up); merr == nil {
+			if _, e = q.UpsertMarginAnalysis(ctx, mUp); e != nil {
+				return e
+			}
+		}
 		applied = true
 		return nil
 	})
@@ -225,4 +230,55 @@ func (r *SnapshotRepository) ListMarginAnalysisWithCount(
 		return e
 	})
 	return out, total, err
+}
+
+func initialMarginFromSales(up reportingdb.UpsertSalesSummaryParams) (reportingdb.UpsertMarginAnalysisParams, error) {
+	zero, err := platform.ParseNumeric("0.0000")
+	if err != nil {
+		return reportingdb.UpsertMarginAnalysisParams{}, err
+	}
+	pct, _ := platform.ParseNumeric("100.00")
+	return reportingdb.UpsertMarginAnalysisParams{
+		OrganizationID:   up.OrganizationID,
+		PeriodYear:       up.PeriodYear,
+		PeriodMonth:      up.PeriodMonth,
+		ProfitCenterCode: "DEFAULT",
+		CustomerID:       up.CustomerID,
+		ItemCode:         "ALL",
+		RevenueAmount:    up.TotalSalesAmount,
+		CogsAmount:       zero,
+		FreightCost:      zero,
+		GrossMargin:      up.TotalSalesAmount,
+		MarginPct:        pct,
+	}, nil
+}
+
+func (r *SnapshotRepository) UpsertMarginAnalysis(ctx context.Context, scope []uuid.UUID, arg reportingdb.UpsertMarginAnalysisParams) (reportingdb.UpsertMarginAnalysisRow, error) {
+	var out reportingdb.UpsertMarginAnalysisRow
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		var e error
+		out, e = r.q.WithTx(tx).UpsertMarginAnalysis(ctx, arg)
+		return e
+	})
+	return out, err
+}
+
+func (r *SnapshotRepository) ConsumeMarginAnalysis(
+	ctx context.Context, scope []uuid.UUID,
+	mark reportingdb.MarkEventProcessedParams,
+	up reportingdb.UpsertMarginAnalysisParams,
+) (applied bool, err error) {
+	err = r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		n, e := q.MarkEventProcessed(ctx, mark)
+		if e != nil || n == 0 {
+			return e
+		}
+		if _, e = q.UpsertMarginAnalysis(ctx, up); e != nil {
+			return e
+		}
+		applied = true
+		return nil
+	})
+	return applied, err
 }

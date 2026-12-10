@@ -1,5 +1,6 @@
-import { BarChart3, DollarSign, Percent, TrendingUp } from 'lucide-react';
+import { BarChart3, DollarSign, Percent, RefreshCw, TrendingUp } from 'lucide-react';
 import { VirtualizedTable, type ColumnDef } from '../../components/data-table/VirtualizedTable';
+import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Input } from '../../components/ui/Input';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -23,6 +24,8 @@ export interface MarginAnalysisTabProps {
   baseCurrency: string;
   locale: 'id' | 'en';
   isId: boolean;
+  onRefreshProjection?: () => void;
+  isRefreshingProjection?: boolean;
 }
 
 export function MarginAnalysisTab({
@@ -40,6 +43,8 @@ export function MarginAnalysisTab({
   baseCurrency,
   locale,
   isId,
+  onRefreshProjection,
+  isRefreshingProjection = false,
 }: MarginAnalysisTabProps) {
   if (!canReadReporting) {
     return (
@@ -192,13 +197,26 @@ export function MarginAnalysisTab({
             />
           </div>
         </div>
-        {data?.source ? (
-          <StatusBadge
-            status={data.source === 'projection' ? 'PROJECTION' : 'DERIVED'}
-            label={data.source === 'projection' ? 'Source: rpt.margin_analysis' : 'Source: Derived (Sales + GL COGS)'}
-            tone={data.source === 'projection' ? 'success' : 'info'}
-          />
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {data?.source ? (
+            <StatusBadge
+              status={data.source === 'projection' ? 'PROJECTION' : 'DERIVED'}
+              label={data.source === 'projection' ? 'Source: rpt.margin_analysis' : 'Source: Derived (Sales + GL COGS)'}
+              tone={data.source === 'projection' ? 'success' : 'info'}
+            />
+          ) : null}
+          {onRefreshProjection ? (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+              isLoading={isRefreshingProjection}
+              onClick={onRefreshProjection}
+            >
+              {isId ? 'Materialisasi CO-PA' : 'Materialize CO-PA'}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <VirtualizedTable

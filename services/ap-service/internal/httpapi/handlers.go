@@ -57,6 +57,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /payment-runs", s.listPaymentRuns)
 	mux.HandleFunc("POST /payment-runs", s.createPaymentRun)
 	mux.HandleFunc("GET /payment-runs/{id}", s.getPaymentRun)
+	mux.HandleFunc("GET /payment-runs/{id}/export-bank", s.exportPaymentRunBankCSV)
 	mux.HandleFunc("PATCH /payment-runs/{id}/items/{itemId}", s.togglePaymentRunItem)
 	mux.HandleFunc("POST /payment-runs/{id}/approve", s.approvePaymentRun)
 	mux.HandleFunc("POST /payment-runs/{id}/execute", s.executePaymentRun)

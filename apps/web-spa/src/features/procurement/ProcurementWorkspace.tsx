@@ -35,6 +35,7 @@ import {
 import { RequisitionFormDialog } from './ProcurementDialogs';
 import { GoodsReceiptDetailDrawer } from './ProcurementDrawers';
 import { PurchaseOrderFormDialog } from './PurchaseOrderFormDialog';
+import { ContractsVendorScoreTab } from './ContractsVendorScoreTab';
 import { PurchaseOrdersTab } from './PurchaseOrdersTab';
 import { ProcurementRfqTab } from './ProcurementRfqTab';
 import { RequisitionsTab } from './RequisitionsTab';
@@ -49,7 +50,7 @@ function ProcurementContent() {
   const canWrite = hasUserPermission(user, 'procurement:write');
   const canApprove = hasUserPermission(user, ['procurement:approve', 'procurement.approve']);
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'requisitions' | 'receipts' | 'rfqs'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'requisitions' | 'receipts' | 'rfqs' | 'contracts-score'>('orders');
   const [poPage, setPoPage] = useState(1);
   const [poStatusFilter, setPoStatusFilter] = useState('ALL');
   const [prPage, setPrPage] = useState(1);
@@ -321,6 +322,9 @@ function ProcurementContent() {
           <TabsTrigger value="rfqs">
             RFQ & Quotes
           </TabsTrigger>
+          <TabsTrigger value="contracts-score">
+            Contracts & Vendor Score
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="orders">
@@ -423,6 +427,18 @@ function ProcurementContent() {
             formatVendor={formatVendor}
             formatItem={formatItem}
             onPoCreated={invalidateProcurement}
+          />
+        </TabsContent>
+
+        <TabsContent value="contracts-score">
+          <ContractsVendorScoreTab
+            activeOrgId={activeOrgId}
+            isActive={activeTab === 'contracts-score'}
+            canWrite={canWrite}
+            defaultCurrency={defaultCurrency}
+            locale={locale}
+            vendorOptions={vendorOptions}
+            formatVendor={formatVendor}
           />
         </TabsContent>
       </Tabs>

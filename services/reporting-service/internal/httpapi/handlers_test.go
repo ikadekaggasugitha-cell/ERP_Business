@@ -40,6 +40,9 @@ func (f *fakeStore) ListInventoryWithCount(context.Context, []uuid.UUID, reporti
 func (f *fakeStore) ListMarginAnalysisWithCount(context.Context, []uuid.UUID, reportingdb.ListMarginAnalysisParams, reportingdb.CountMarginAnalysisParams) ([]reportingdb.RptMarginAnalysis, int64, error) {
 	return nil, 0, nil
 }
+func (f *fakeStore) UpsertMarginAnalysis(context.Context, []uuid.UUID, reportingdb.UpsertMarginAnalysisParams) (reportingdb.UpsertMarginAnalysisRow, error) {
+	return reportingdb.UpsertMarginAnalysisRow{ID: uuid.New()}, nil
+}
 
 func TestReportingEndpointsAndPaginationMeta(t *testing.T) {
 	mux := http.NewServeMux()

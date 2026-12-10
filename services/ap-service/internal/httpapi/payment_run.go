@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/csv"
 	"fmt"
 	"net/http"
 	"strings"
@@ -159,6 +160,19 @@ func (s *Server) approvePaymentRun(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	cur, err := s.repo.GetPaymentRun(r.Context(), scope, id)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if cur.CreatedBy != "" && cur.CreatedBy == user.String() && !httpx.HasRole(r.Context(), "SYSTEM_ADMIN") {
+		httpx.WriteError(w, r, &httpx.APIError{
+			Status:  http.StatusForbidden,
+			Code:    "SOD_VIOLATION",
+			Message: "pembuat payment run tidak boleh menyetujui proposal sendiri",
+		})
+		return
+	}
 	res, err := s.repo.ApprovePaymentRun(r.Context(), scope, id, ver, user)
 	if err != nil {
 		httpx.WriteError(w, r, err)
@@ -192,4 +206,40 @@ func (s *Server) executePaymentRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, res.RowVersion, res)
+}
+
+func (s *Server) exportPaymentRunBankCSV(w http.ResponseWriter, r *http.Request) {
+	if !httpx.HasPermission(r.Context(), "ap:read") && !httpx.HasPermission(r.Context(), "ap.read") {
+		httpx.WriteError(w, r, httpx.Forbidden("izin ap:read dibutuhkan"))
+		return
+	}
+	scope, err := httpx.RequireScope(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	id, err := httpx.ParseUUIDParam("id", r.PathValue("id"))
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	res, err := s.repo.GetPaymentRun(r.Context(), scope, id)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	filename := strings.ReplaceAll(res.RunNo, `"`, "")
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="bifast-%s.csv"`, filename))
+	w.WriteHeader(http.StatusOK)
+
+	cw := csv.NewWriter(w)
+	_ = cw.Write([]string{"RunNo", "VendorID", "InvoiceNo", "Currency", "Amount", "DueDate", "RunDate"})
+	for _, it := range res.Items {
+		if !it.Selected {
+			continue
+		}
+		_ = cw.Write([]string{res.RunNo, it.VendorID, it.InvoiceNo, res.CurrencyCode, it.PayAmount, it.DueDate, res.RunDate})
+	}
+	cw.Flush()
 }

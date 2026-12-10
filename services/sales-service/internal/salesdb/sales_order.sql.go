@@ -125,6 +125,20 @@ func (q *Queries) CountSalesQuotations(ctx context.Context, status *string) (int
 	return count, err
 }
 
+const countSalesReturns = `-- name: CountSalesReturns :one
+SELECT count(*)
+FROM so.sales_return
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountSalesReturns(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countSalesReturns, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createDelivery = `-- name: CreateDelivery :one
 INSERT INTO so.delivery (
     organization_id, delivery_no, sales_order_id, warehouse_id, delivery_date, status, correlation_id, created_by
@@ -557,6 +571,78 @@ func (q *Queries) CreateSalesQuotationLine(ctx context.Context, arg CreateSalesQ
 	return err
 }
 
+const createSalesReturn = `-- name: CreateSalesReturn :one
+INSERT INTO so.sales_return (
+    organization_id, rma_no, sales_order_id, customer_id, return_type,
+    reason, tax_invoice_no, total_amount, currency_code, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, 'Draft', $10
+)
+RETURNING id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+          reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version
+`
+
+type CreateSalesReturnParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RmaNo          string         `json:"rma_no"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	ReturnType     string         `json:"return_type"`
+	Reason         string         `json:"reason"`
+	TaxInvoiceNo   *string        `json:"tax_invoice_no"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateSalesReturnRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RmaNo          string         `json:"rma_no"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	ReturnType     string         `json:"return_type"`
+	Reason         string         `json:"reason"`
+	TaxInvoiceNo   *string        `json:"tax_invoice_no"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateSalesReturn(ctx context.Context, arg CreateSalesReturnParams) (CreateSalesReturnRow, error) {
+	row := q.db.QueryRow(ctx, createSalesReturn,
+		arg.OrganizationID,
+		arg.RmaNo,
+		arg.SalesOrderID,
+		arg.CustomerID,
+		arg.ReturnType,
+		arg.Reason,
+		arg.TaxInvoiceNo,
+		arg.TotalAmount,
+		arg.CurrencyCode,
+		arg.CreatedBy,
+	)
+	var i CreateSalesReturnRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RmaNo,
+		&i.SalesOrderID,
+		&i.CustomerID,
+		&i.ReturnType,
+		&i.Reason,
+		&i.TaxInvoiceNo,
+		&i.TotalAmount,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.CreatedBy,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const deletePricingCondition = `-- name: DeletePricingCondition :execrows
 UPDATE so.pricing_condition
 SET deleted_at = now(), updated_by = $2
@@ -857,6 +943,50 @@ func (q *Queries) GetSalesQuotationForUpdate(ctx context.Context, id uuid.UUID) 
 		&i.TotalAmount,
 		&i.Status,
 		&i.SalesOrderID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getSalesReturn = `-- name: GetSalesReturn :one
+SELECT id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+       reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version
+FROM so.sales_return
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetSalesReturnRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RmaNo          string         `json:"rma_no"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	ReturnType     string         `json:"return_type"`
+	Reason         string         `json:"reason"`
+	TaxInvoiceNo   *string        `json:"tax_invoice_no"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) GetSalesReturn(ctx context.Context, id uuid.UUID) (GetSalesReturnRow, error) {
+	row := q.db.QueryRow(ctx, getSalesReturn, id)
+	var i GetSalesReturnRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RmaNo,
+		&i.SalesOrderID,
+		&i.CustomerID,
+		&i.ReturnType,
+		&i.Reason,
+		&i.TaxInvoiceNo,
+		&i.TotalAmount,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.CreatedBy,
 		&i.RowVersion,
 	)
 	return i, err
@@ -1455,6 +1585,72 @@ func (q *Queries) ListSalesQuotations(ctx context.Context, arg ListSalesQuotatio
 	return items, nil
 }
 
+const listSalesReturns = `-- name: ListSalesReturns :many
+SELECT id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+       reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version
+FROM so.sales_return
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY created_at DESC, rma_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListSalesReturnsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListSalesReturnsRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RmaNo          string         `json:"rma_no"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	ReturnType     string         `json:"return_type"`
+	Reason         string         `json:"reason"`
+	TaxInvoiceNo   *string        `json:"tax_invoice_no"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListSalesReturns(ctx context.Context, arg ListSalesReturnsParams) ([]ListSalesReturnsRow, error) {
+	rows, err := q.db.Query(ctx, listSalesReturns, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSalesReturnsRow
+	for rows.Next() {
+		var i ListSalesReturnsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.RmaNo,
+			&i.SalesOrderID,
+			&i.CustomerID,
+			&i.ReturnType,
+			&i.Reason,
+			&i.TaxInvoiceNo,
+			&i.TotalAmount,
+			&i.CurrencyCode,
+			&i.Status,
+			&i.CreatedBy,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEventProcessed = `-- name: MarkEventProcessed :execrows
 INSERT INTO so.processed_event (event_id, event_type)
 VALUES ($1, $2)
@@ -1673,6 +1869,64 @@ func (q *Queries) TransitionFreightOrderStatus(ctx context.Context, arg Transiti
 		&i.FreightCost,
 		&i.CurrencyCode,
 		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const transitionSalesReturnStatus = `-- name: TransitionSalesReturnStatus :one
+UPDATE so.sales_return
+SET status = $3,
+    updated_by = $4
+WHERE id = $1 AND status = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, rma_no, sales_order_id, customer_id, return_type,
+          reason, tax_invoice_no, total_amount, currency_code, status, created_by, row_version
+`
+
+type TransitionSalesReturnStatusParams struct {
+	ID        uuid.UUID  `json:"id"`
+	Status    string     `json:"status"`
+	Status_2  string     `json:"status_2"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+}
+
+type TransitionSalesReturnStatusRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	RmaNo          string         `json:"rma_no"`
+	SalesOrderID   *uuid.UUID     `json:"sales_order_id"`
+	CustomerID     uuid.UUID      `json:"customer_id"`
+	ReturnType     string         `json:"return_type"`
+	Reason         string         `json:"reason"`
+	TaxInvoiceNo   *string        `json:"tax_invoice_no"`
+	TotalAmount    pgtype.Numeric `json:"total_amount"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) TransitionSalesReturnStatus(ctx context.Context, arg TransitionSalesReturnStatusParams) (TransitionSalesReturnStatusRow, error) {
+	row := q.db.QueryRow(ctx, transitionSalesReturnStatus,
+		arg.ID,
+		arg.Status,
+		arg.Status_2,
+		arg.UpdatedBy,
+	)
+	var i TransitionSalesReturnStatusRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.RmaNo,
+		&i.SalesOrderID,
+		&i.CustomerID,
+		&i.ReturnType,
+		&i.Reason,
+		&i.TaxInvoiceNo,
+		&i.TotalAmount,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.CreatedBy,
 		&i.RowVersion,
 	)
 	return i, err

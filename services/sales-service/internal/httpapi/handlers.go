@@ -35,6 +35,10 @@ type Store interface {
 	ListFreightOrders(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.FreightOrderDTO, int64, error)
 	GetFreightOrder(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.FreightOrderDTO, error)
 	TransitionFreightOrder(ctx context.Context, scope []uuid.UUID, id uuid.UUID, fromStatus, toStatus string, actor, corrID uuid.UUID) (repository.FreightOrderDTO, error)
+	CreateSalesReturn(ctx context.Context, scope []uuid.UUID, arg salesdb.CreateSalesReturnParams) (repository.SalesReturnDTO, error)
+	GetSalesReturn(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.SalesReturnDTO, error)
+	ListSalesReturns(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.SalesReturnDTO, int64, error)
+	TransitionSalesReturn(ctx context.Context, scope []uuid.UUID, id uuid.UUID, fromStatus, toStatus string, actor uuid.UUID) (repository.SalesReturnDTO, error)
 }
 
 type Handler struct {
@@ -68,6 +72,7 @@ func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessChe
 
 	mux.HandleFunc("POST /sales-orders", h.handleCreateSO)
 	mux.HandleFunc("GET /sales-orders", h.handleListSO)
+	mux.HandleFunc("POST /sales-orders/aatp-check", h.handleAatpCheck)
 	mux.HandleFunc("GET /sales-orders/{id}", h.handleGetSO)
 	mux.HandleFunc("PUT /sales-orders/{id}", h.handleUpdateDraftSO)
 	mux.HandleFunc("DELETE /sales-orders/{id}", h.handleDeleteDraftSO)
@@ -83,5 +88,10 @@ func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessChe
 	mux.HandleFunc("POST /freight-orders/{id}/dispatch", h.handleDispatchFreightOrder)
 	mux.HandleFunc("POST /freight-orders/{id}/in-transit", h.handleInTransitFreightOrder)
 	mux.HandleFunc("POST /freight-orders/{id}/deliver", h.handleDeliverFreightOrder)
+
+	mux.HandleFunc("GET /sales-returns", h.handleListSalesReturns)
+	mux.HandleFunc("POST /sales-returns", h.handleCreateSalesReturn)
+	mux.HandleFunc("POST /sales-returns/{id}/approve", h.handleApproveSalesReturn)
+	mux.HandleFunc("POST /sales-returns/{id}/complete", h.handleCompleteSalesReturn)
 	return metrics.Wrap(httpx.Middleware(mux))
 }

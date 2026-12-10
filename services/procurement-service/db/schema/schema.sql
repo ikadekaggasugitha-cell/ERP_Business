@@ -180,3 +180,43 @@ CREATE TABLE pr.rfq_quote (
     row_version       integer       NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE pr.outline_agreement (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    agreement_no    varchar(50)   NOT NULL,
+    vendor_id       uuid          NOT NULL,
+    agreement_type  varchar(30)   NOT NULL DEFAULT 'Contract',
+    valid_from      date          NOT NULL,
+    valid_to        date          NOT NULL,
+    target_value    numeric(20,4) NOT NULL DEFAULT 0,
+    consumed_value  numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code   varchar(3)    NOT NULL DEFAULT 'IDR',
+    status          varchar(20)   NOT NULL DEFAULT 'Active',
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE pr.supplier_evaluation (
+    id              uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid         NOT NULL,
+    vendor_id       uuid         NOT NULL,
+    eval_period     varchar(20)  NOT NULL,
+    otd_score       numeric(5,2) NOT NULL DEFAULT 0,
+    quality_score   numeric(5,2) NOT NULL DEFAULT 0,
+    price_score     numeric(5,2) NOT NULL DEFAULT 0,
+    overall_score   numeric(5,2) NOT NULL DEFAULT 0,
+    notes           text,
+    created_at      timestamptz  NOT NULL DEFAULT now(),
+    created_by      uuid         NOT NULL,
+    updated_at      timestamptz  NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

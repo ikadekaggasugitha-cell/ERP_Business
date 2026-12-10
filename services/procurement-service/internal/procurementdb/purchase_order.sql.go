@@ -68,6 +68,65 @@ func (q *Queries) AwardRFQ(ctx context.Context, arg AwardRFQParams) (AwardRFQRow
 	return i, err
 }
 
+const consumeOutlineAgreement = `-- name: ConsumeOutlineAgreement :one
+UPDATE pr.outline_agreement
+SET consumed_value = $3,
+    status = $4,
+    updated_by = $5
+WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+          target_value, consumed_value, currency_code, status, row_version
+`
+
+type ConsumeOutlineAgreementParams struct {
+	ID            uuid.UUID      `json:"id"`
+	RowVersion    int32          `json:"row_version"`
+	ConsumedValue pgtype.Numeric `json:"consumed_value"`
+	Status        string         `json:"status"`
+	UpdatedBy     *uuid.UUID     `json:"updated_by"`
+}
+
+type ConsumeOutlineAgreementRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	AgreementNo    string         `json:"agreement_no"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	AgreementType  string         `json:"agreement_type"`
+	ValidFrom      pgtype.Date    `json:"valid_from"`
+	ValidTo        pgtype.Date    `json:"valid_to"`
+	TargetValue    pgtype.Numeric `json:"target_value"`
+	ConsumedValue  pgtype.Numeric `json:"consumed_value"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ConsumeOutlineAgreement(ctx context.Context, arg ConsumeOutlineAgreementParams) (ConsumeOutlineAgreementRow, error) {
+	row := q.db.QueryRow(ctx, consumeOutlineAgreement,
+		arg.ID,
+		arg.RowVersion,
+		arg.ConsumedValue,
+		arg.Status,
+		arg.UpdatedBy,
+	)
+	var i ConsumeOutlineAgreementRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AgreementNo,
+		&i.VendorID,
+		&i.AgreementType,
+		&i.ValidFrom,
+		&i.ValidTo,
+		&i.TargetValue,
+		&i.ConsumedValue,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const countGoodsReceipts = `-- name: CountGoodsReceipts :one
 SELECT count(*)
 FROM gr.goods_receipt
@@ -76,6 +135,20 @@ WHERE deleted_at IS NULL
 
 func (q *Queries) CountGoodsReceipts(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, countGoodsReceipts)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countOutlineAgreements = `-- name: CountOutlineAgreements :one
+SELECT count(*)
+FROM pr.outline_agreement
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR status = $1)
+`
+
+func (q *Queries) CountOutlineAgreements(ctx context.Context, status *string) (int64, error) {
+	row := q.db.QueryRow(ctx, countOutlineAgreements, status)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -118,6 +191,20 @@ WHERE deleted_at IS NULL
 
 func (q *Queries) CountRFQs(ctx context.Context, status *string) (int64, error) {
 	row := q.db.QueryRow(ctx, countRFQs, status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countSupplierEvaluations = `-- name: CountSupplierEvaluations :one
+SELECT count(*)
+FROM pr.supplier_evaluation
+WHERE deleted_at IS NULL
+  AND ($1::uuid IS NULL OR vendor_id = $1)
+`
+
+func (q *Queries) CountSupplierEvaluations(ctx context.Context, vendorID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countSupplierEvaluations, vendorID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -195,6 +282,74 @@ func (q *Queries) CreateGoodsReceiptLine(ctx context.Context, arg CreateGoodsRec
 		arg.CreatedBy,
 	)
 	return err
+}
+
+const createOutlineAgreement = `-- name: CreateOutlineAgreement :one
+INSERT INTO pr.outline_agreement (
+    organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+    target_value, consumed_value, currency_code, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, 0, $8, 'Active', $9
+)
+RETURNING id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+          target_value, consumed_value, currency_code, status, row_version
+`
+
+type CreateOutlineAgreementParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	AgreementNo    string         `json:"agreement_no"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	AgreementType  string         `json:"agreement_type"`
+	ValidFrom      pgtype.Date    `json:"valid_from"`
+	ValidTo        pgtype.Date    `json:"valid_to"`
+	TargetValue    pgtype.Numeric `json:"target_value"`
+	CurrencyCode   string         `json:"currency_code"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateOutlineAgreementRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	AgreementNo    string         `json:"agreement_no"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	AgreementType  string         `json:"agreement_type"`
+	ValidFrom      pgtype.Date    `json:"valid_from"`
+	ValidTo        pgtype.Date    `json:"valid_to"`
+	TargetValue    pgtype.Numeric `json:"target_value"`
+	ConsumedValue  pgtype.Numeric `json:"consumed_value"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateOutlineAgreement(ctx context.Context, arg CreateOutlineAgreementParams) (CreateOutlineAgreementRow, error) {
+	row := q.db.QueryRow(ctx, createOutlineAgreement,
+		arg.OrganizationID,
+		arg.AgreementNo,
+		arg.VendorID,
+		arg.AgreementType,
+		arg.ValidFrom,
+		arg.ValidTo,
+		arg.TargetValue,
+		arg.CurrencyCode,
+		arg.CreatedBy,
+	)
+	var i CreateOutlineAgreementRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AgreementNo,
+		&i.VendorID,
+		&i.AgreementType,
+		&i.ValidFrom,
+		&i.ValidTo,
+		&i.TargetValue,
+		&i.ConsumedValue,
+		&i.CurrencyCode,
+		&i.Status,
+		&i.RowVersion,
+	)
+	return i, err
 }
 
 const createPurchaseOrder = `-- name: CreatePurchaseOrder :one
@@ -412,6 +567,68 @@ func (q *Queries) CreateRFQQuote(ctx context.Context, arg CreateRFQQuoteParams) 
 	return i, err
 }
 
+const createSupplierEvaluation = `-- name: CreateSupplierEvaluation :one
+INSERT INTO pr.supplier_evaluation (
+    organization_id, vendor_id, eval_period, otd_score, quality_score, price_score, overall_score, notes, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9
+)
+RETURNING id, organization_id, vendor_id, eval_period, otd_score, quality_score, price_score, overall_score, notes, row_version
+`
+
+type CreateSupplierEvaluationParams struct {
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	EvalPeriod     string         `json:"eval_period"`
+	OtdScore       pgtype.Numeric `json:"otd_score"`
+	QualityScore   pgtype.Numeric `json:"quality_score"`
+	PriceScore     pgtype.Numeric `json:"price_score"`
+	OverallScore   pgtype.Numeric `json:"overall_score"`
+	Notes          *string        `json:"notes"`
+	CreatedBy      uuid.UUID      `json:"created_by"`
+}
+
+type CreateSupplierEvaluationRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	EvalPeriod     string         `json:"eval_period"`
+	OtdScore       pgtype.Numeric `json:"otd_score"`
+	QualityScore   pgtype.Numeric `json:"quality_score"`
+	PriceScore     pgtype.Numeric `json:"price_score"`
+	OverallScore   pgtype.Numeric `json:"overall_score"`
+	Notes          *string        `json:"notes"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) CreateSupplierEvaluation(ctx context.Context, arg CreateSupplierEvaluationParams) (CreateSupplierEvaluationRow, error) {
+	row := q.db.QueryRow(ctx, createSupplierEvaluation,
+		arg.OrganizationID,
+		arg.VendorID,
+		arg.EvalPeriod,
+		arg.OtdScore,
+		arg.QualityScore,
+		arg.PriceScore,
+		arg.OverallScore,
+		arg.Notes,
+		arg.CreatedBy,
+	)
+	var i CreateSupplierEvaluationRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.VendorID,
+		&i.EvalPeriod,
+		&i.OtdScore,
+		&i.QualityScore,
+		&i.PriceScore,
+		&i.OverallScore,
+		&i.Notes,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
 const deletePurchaseOrderLines = `-- name: DeletePurchaseOrderLines :exec
 DELETE FROM po.po_line
 WHERE purchase_order_id = $1
@@ -501,6 +718,48 @@ func (q *Queries) GetGoodsReceipt(ctx context.Context, id uuid.UUID) (GetGoodsRe
 		&i.ReceiptDate,
 		&i.Status,
 		&i.CorrelationID,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getOutlineAgreement = `-- name: GetOutlineAgreement :one
+SELECT id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+       target_value, consumed_value, currency_code, status, row_version
+FROM pr.outline_agreement
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetOutlineAgreementRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	AgreementNo    string         `json:"agreement_no"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	AgreementType  string         `json:"agreement_type"`
+	ValidFrom      pgtype.Date    `json:"valid_from"`
+	ValidTo        pgtype.Date    `json:"valid_to"`
+	TargetValue    pgtype.Numeric `json:"target_value"`
+	ConsumedValue  pgtype.Numeric `json:"consumed_value"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) GetOutlineAgreement(ctx context.Context, id uuid.UUID) (GetOutlineAgreementRow, error) {
+	row := q.db.QueryRow(ctx, getOutlineAgreement, id)
+	var i GetOutlineAgreementRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AgreementNo,
+		&i.VendorID,
+		&i.AgreementType,
+		&i.ValidFrom,
+		&i.ValidTo,
+		&i.TargetValue,
+		&i.ConsumedValue,
+		&i.CurrencyCode,
+		&i.Status,
 		&i.RowVersion,
 	)
 	return i, err
@@ -738,6 +997,70 @@ func (q *Queries) ListGoodsReceipts(ctx context.Context, arg ListGoodsReceiptsPa
 			&i.ReceiptDate,
 			&i.Status,
 			&i.CorrelationID,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOutlineAgreements = `-- name: ListOutlineAgreements :many
+SELECT id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+       target_value, consumed_value, currency_code, status, row_version
+FROM pr.outline_agreement
+WHERE deleted_at IS NULL
+  AND ($3::text IS NULL OR status = $3)
+ORDER BY valid_to DESC, agreement_no DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListOutlineAgreementsParams struct {
+	Limit  int32   `json:"limit"`
+	Offset int32   `json:"offset"`
+	Status *string `json:"status"`
+}
+
+type ListOutlineAgreementsRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	AgreementNo    string         `json:"agreement_no"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	AgreementType  string         `json:"agreement_type"`
+	ValidFrom      pgtype.Date    `json:"valid_from"`
+	ValidTo        pgtype.Date    `json:"valid_to"`
+	TargetValue    pgtype.Numeric `json:"target_value"`
+	ConsumedValue  pgtype.Numeric `json:"consumed_value"`
+	CurrencyCode   string         `json:"currency_code"`
+	Status         string         `json:"status"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListOutlineAgreements(ctx context.Context, arg ListOutlineAgreementsParams) ([]ListOutlineAgreementsRow, error) {
+	rows, err := q.db.Query(ctx, listOutlineAgreements, arg.Limit, arg.Offset, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOutlineAgreementsRow
+	for rows.Next() {
+		var i ListOutlineAgreementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.AgreementNo,
+			&i.VendorID,
+			&i.AgreementType,
+			&i.ValidFrom,
+			&i.ValidTo,
+			&i.TargetValue,
+			&i.ConsumedValue,
+			&i.CurrencyCode,
+			&i.Status,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
@@ -1060,6 +1383,65 @@ func (q *Queries) ListRFQs(ctx context.Context, arg ListRFQsParams) ([]ListRFQsR
 			&i.Status,
 			&i.AwardedVendorID,
 			&i.AwardedPoID,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSupplierEvaluations = `-- name: ListSupplierEvaluations :many
+SELECT id, organization_id, vendor_id, eval_period, otd_score, quality_score, price_score, overall_score, notes, row_version
+FROM pr.supplier_evaluation
+WHERE deleted_at IS NULL
+  AND ($3::uuid IS NULL OR vendor_id = $3)
+ORDER BY eval_period DESC, overall_score DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListSupplierEvaluationsParams struct {
+	Limit    int32      `json:"limit"`
+	Offset   int32      `json:"offset"`
+	VendorID *uuid.UUID `json:"vendor_id"`
+}
+
+type ListSupplierEvaluationsRow struct {
+	ID             uuid.UUID      `json:"id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
+	VendorID       uuid.UUID      `json:"vendor_id"`
+	EvalPeriod     string         `json:"eval_period"`
+	OtdScore       pgtype.Numeric `json:"otd_score"`
+	QualityScore   pgtype.Numeric `json:"quality_score"`
+	PriceScore     pgtype.Numeric `json:"price_score"`
+	OverallScore   pgtype.Numeric `json:"overall_score"`
+	Notes          *string        `json:"notes"`
+	RowVersion     int32          `json:"row_version"`
+}
+
+func (q *Queries) ListSupplierEvaluations(ctx context.Context, arg ListSupplierEvaluationsParams) ([]ListSupplierEvaluationsRow, error) {
+	rows, err := q.db.Query(ctx, listSupplierEvaluations, arg.Limit, arg.Offset, arg.VendorID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSupplierEvaluationsRow
+	for rows.Next() {
+		var i ListSupplierEvaluationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.VendorID,
+			&i.EvalPeriod,
+			&i.OtdScore,
+			&i.QualityScore,
+			&i.PriceScore,
+			&i.OverallScore,
+			&i.Notes,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

@@ -25,6 +25,7 @@ type memSalesStore struct {
 	quotations      map[uuid.UUID]repository.SalesQuotationDTO
 	pricingConds    map[uuid.UUID]salesdb.SoPricingCondition
 	freightOrders   map[uuid.UUID]repository.FreightOrderDTO
+	salesReturns    map[uuid.UUID]repository.SalesReturnDTO
 	freightEvents   int
 	creditBlockedBy map[uuid.UUID]bool
 	confirmWH       *uuid.UUID
@@ -37,6 +38,7 @@ func newMemSalesStore() *memSalesStore {
 		quotations:      make(map[uuid.UUID]repository.SalesQuotationDTO),
 		pricingConds:    make(map[uuid.UUID]salesdb.SoPricingCondition),
 		freightOrders:   make(map[uuid.UUID]repository.FreightOrderDTO),
+		salesReturns:    make(map[uuid.UUID]repository.SalesReturnDTO),
 		creditBlockedBy: make(map[uuid.UUID]bool),
 	}
 }
@@ -474,6 +476,54 @@ func (m *memSalesStore) TransitionFreightOrder(_ context.Context, _ []uuid.UUID,
 	}
 	m.freightOrders[id] = fo
 	return fo, nil
+}
+
+func (m *memSalesStore) CreateSalesReturn(_ context.Context, _ []uuid.UUID, arg salesdb.CreateSalesReturnParams) (repository.SalesReturnDTO, error) {
+	id := uuid.New()
+	dto := repository.SalesReturnDTO{
+		ID: id.String(), OrganizationID: arg.OrganizationID.String(), RmaNo: arg.RmaNo,
+		CustomerID: arg.CustomerID.String(), ReturnType: arg.ReturnType, Reason: arg.Reason,
+		TotalAmount: platform.FormatNumeric(arg.TotalAmount, 4), CurrencyCode: arg.CurrencyCode,
+		Status: "Draft", CreatedBy: arg.CreatedBy.String(), RowVersion: 1,
+	}
+	if arg.SalesOrderID != nil {
+		dto.SalesOrderID = arg.SalesOrderID.String()
+	}
+	if arg.TaxInvoiceNo != nil {
+		dto.TaxInvoiceNo = *arg.TaxInvoiceNo
+	}
+	m.salesReturns[id] = dto
+	return dto, nil
+}
+
+func (m *memSalesStore) GetSalesReturn(_ context.Context, _ []uuid.UUID, id uuid.UUID) (repository.SalesReturnDTO, error) {
+	sr, ok := m.salesReturns[id]
+	if !ok {
+		return repository.SalesReturnDTO{}, httpx.NotFound("sales return tidak ditemukan")
+	}
+	return sr, nil
+}
+
+func (m *memSalesStore) ListSalesReturns(_ context.Context, _ []uuid.UUID, status *string, _, _ int32) ([]repository.SalesReturnDTO, int64, error) {
+	out := make([]repository.SalesReturnDTO, 0, len(m.salesReturns))
+	for _, sr := range m.salesReturns {
+		if status != nil && sr.Status != *status {
+			continue
+		}
+		out = append(out, sr)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (m *memSalesStore) TransitionSalesReturn(_ context.Context, _ []uuid.UUID, id uuid.UUID, fromStatus, toStatus string, _ uuid.UUID) (repository.SalesReturnDTO, error) {
+	sr, ok := m.salesReturns[id]
+	if !ok || sr.Status != fromStatus {
+		return repository.SalesReturnDTO{}, httpx.Conflict("INVALID_STATE", "status tidak sesuai")
+	}
+	sr.Status = toStatus
+	sr.RowVersion++
+	m.salesReturns[id] = sr
+	return sr, nil
 }
 
 func doSalesReq(t *testing.T, h http.Handler, method, path, body, perm, ifMatch string) *httptest.ResponseRecorder {

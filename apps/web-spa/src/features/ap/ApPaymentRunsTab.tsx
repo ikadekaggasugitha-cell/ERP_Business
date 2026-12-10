@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { apiClient, unwrapListResponse } from '@/lib/api';
+import { apiClient, resolveApiBaseUrl, unwrapListResponse } from '@/lib/api';
 import { formatCurrency, formatDate, type SupportedLocale } from '@/lib/decimal';
 import { exportToCsv } from '@/lib/export';
 import { formatShortRef } from '@/lib/format';
 import { showApiError, todayIso } from '@/lib/feature-utils';
+import { useAuthStore } from '@/store/auth-store';
 import type { ListEnvelope } from '@/types';
 
 export interface PaymentRunItemDto {
@@ -140,9 +141,37 @@ export function ApPaymentRunsTab({
   const runs = runsQuery.data ?? [];
   const activeRun = detailQuery.data ?? runs.find((r) => r.id === selectedRunId) ?? null;
 
-  const handleExportBatchCsv = () => {
+  const handleExportBatchCsv = async () => {
     if (!activeRun) return;
     const rows = (activeRun.items ?? []).filter((it) => it.selected);
+    const { token, activeOrg } = useAuthStore.getState();
+    if (token) {
+      try {
+        const res = await fetch(
+          `${resolveApiBaseUrl()}/payment-runs/${encodeURIComponent(activeRun.id)}/export-bank`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              ...(activeOrg?.id ? { 'X-Organization-Id': activeOrg.id } : {}),
+            },
+          }
+        );
+        if (res.ok) {
+          const csvText = await res.text();
+          const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bifast-${activeRun.runNo}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+          toast.success(`Exported ${rows.length} BI-FAST items from server`);
+          return;
+        }
+      } catch {
+        // Fallback to local CSV generation below
+      }
+    }
     exportToCsv(
       rows,
       [
@@ -250,7 +279,7 @@ export function ApPaymentRunsTab({
                     size="xs"
                     variant="outline"
                     leftIcon={<Download className="h-3.5 w-3.5" />}
-                    onClick={handleExportBatchCsv}
+                    onClick={() => void handleExportBatchCsv()}
                   >
                     Export Bank CSV
                   </Button>

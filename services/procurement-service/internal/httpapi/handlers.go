@@ -34,6 +34,11 @@ type Store interface {
 	GetRFQDetail(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.RFQDetail, error)
 	AddRFQQuote(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateRFQQuoteParams) (procurementdb.CreateRFQQuoteRow, error)
 	AwardRFQAndCreatePO(ctx context.Context, scope []uuid.UUID, rfqID, vendorID, actor uuid.UUID, poNo, currencyCode string, orderDate pgtype.Date, quoteIDs []uuid.UUID) (repository.AwardRFQResult, error)
+	CreateOutlineAgreement(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateOutlineAgreementParams) (procurementdb.CreateOutlineAgreementRow, error)
+	ListOutlineAgreementsWithCount(ctx context.Context, scope []uuid.UUID, arg procurementdb.ListOutlineAgreementsParams) ([]procurementdb.ListOutlineAgreementsRow, int64, error)
+	ConsumeOutlineAgreementAmount(ctx context.Context, scope []uuid.UUID, id uuid.UUID, amount pgtype.Numeric, actor uuid.UUID) (procurementdb.ConsumeOutlineAgreementRow, error)
+	CreateSupplierEvaluation(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateSupplierEvaluationParams) (procurementdb.CreateSupplierEvaluationRow, error)
+	ListSupplierEvaluationsWithCount(ctx context.Context, scope []uuid.UUID, arg procurementdb.ListSupplierEvaluationsParams) ([]procurementdb.ListSupplierEvaluationsRow, int64, error)
 }
 
 // Server serves HTTP endpoints for procurement-service.
@@ -73,5 +78,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rfqs/{id}", s.getRFQ)
 	mux.HandleFunc("POST /rfqs/{id}/quotes", s.addRFQQuote)
 	mux.HandleFunc("POST /rfqs/{id}/award", s.awardRFQ)
+
+	mux.HandleFunc("GET /outline-agreements", s.listOutlineAgreements)
+	mux.HandleFunc("POST /outline-agreements", s.createOutlineAgreement)
+	mux.HandleFunc("POST /outline-agreements/{id}/consume", s.consumeOutlineAgreement)
+	mux.HandleFunc("GET /supplier-evaluations", s.listSupplierEvaluations)
+	mux.HandleFunc("POST /supplier-evaluations", s.createSupplierEvaluation)
 }
 

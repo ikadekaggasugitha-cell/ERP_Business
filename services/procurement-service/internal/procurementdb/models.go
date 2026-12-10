@@ -97,6 +97,26 @@ type PrOutbox struct {
 	PublishedAt    pgtype.Timestamptz `json:"published_at"`
 }
 
+type PrOutlineAgreement struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	AgreementNo    string             `json:"agreement_no"`
+	VendorID       uuid.UUID          `json:"vendor_id"`
+	AgreementType  string             `json:"agreement_type"`
+	ValidFrom      pgtype.Date        `json:"valid_from"`
+	ValidTo        pgtype.Date        `json:"valid_to"`
+	TargetValue    pgtype.Numeric     `json:"target_value"`
+	ConsumedValue  pgtype.Numeric     `json:"consumed_value"`
+	CurrencyCode   string             `json:"currency_code"`
+	Status         string             `json:"status"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type PrPrLine struct {
 	ID                    uuid.UUID          `json:"id"`
 	OrganizationID        uuid.UUID          `json:"organization_id"`
@@ -170,4 +190,22 @@ type PrRfqQuote struct {
 	UpdatedBy       *uuid.UUID         `json:"updated_by"`
 	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
 	RowVersion      int32              `json:"row_version"`
+}
+
+type PrSupplierEvaluation struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	VendorID       uuid.UUID          `json:"vendor_id"`
+	EvalPeriod     string             `json:"eval_period"`
+	OtdScore       pgtype.Numeric     `json:"otd_score"`
+	QualityScore   pgtype.Numeric     `json:"quality_score"`
+	PriceScore     pgtype.Numeric     `json:"price_score"`
+	OverallScore   pgtype.Numeric     `json:"overall_score"`
+	Notes          *string            `json:"notes"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
 }

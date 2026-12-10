@@ -80,7 +80,7 @@ func (s *stubStore) ApplyDebitNoteAndEmit(_ context.Context, _ []uuid.UUID, _ ap
 	return 1, nil
 }
 
-func (s *stubStore) CreatePaymentRunProposal(_ context.Context, _ []uuid.UUID, _, _ uuid.UUID, runNo string, runDate, dueCutoff pgtype.Date, _ *uuid.UUID, curr string) (repository.PaymentRunDTO, error) {
+func (s *stubStore) CreatePaymentRunProposal(_ context.Context, _ []uuid.UUID, _, actor uuid.UUID, runNo string, runDate, dueCutoff pgtype.Date, _ *uuid.UUID, curr string) (repository.PaymentRunDTO, error) {
 	runID := uuid.NewString()
 	dto := repository.PaymentRunDTO{
 		ID:            runID,
@@ -91,6 +91,7 @@ func (s *stubStore) CreatePaymentRunProposal(_ context.Context, _ []uuid.UUID, _
 		Status:        "Proposal",
 		TotalAmount:   "250000.0000",
 		InvoiceCount:  1,
+		CreatedBy:     actor.String(),
 		RowVersion:    1,
 		Items: []repository.PaymentRunItemDTO{{
 			ID:           uuid.NewString(),

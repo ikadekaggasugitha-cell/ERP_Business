@@ -19,6 +19,7 @@ type fakeProjector struct {
 	coa    reportingdb.UpsertCOACacheParams
 	sales  reportingdb.UpsertSalesSummaryParams
 	invs   []reportingdb.UpsertInventoryPositionParams
+	margin reportingdb.UpsertMarginAnalysisParams
 }
 
 func (f *fakeProjector) ConsumeGL(_ context.Context, _ []uuid.UUID, _ reportingdb.MarkEventProcessedParams, d []repository.GLAccountDelta) (bool, error) {
@@ -35,6 +36,10 @@ func (f *fakeProjector) ConsumeSalesSummary(_ context.Context, _ []uuid.UUID, _ 
 }
 func (f *fakeProjector) ConsumeInventoryPosition(_ context.Context, _ []uuid.UUID, _ reportingdb.MarkEventProcessedParams, ups ...reportingdb.UpsertInventoryPositionParams) (bool, error) {
 	f.invs = append(f.invs, ups...)
+	return true, nil
+}
+func (f *fakeProjector) ConsumeMarginAnalysis(_ context.Context, _ []uuid.UUID, _ reportingdb.MarkEventProcessedParams, u reportingdb.UpsertMarginAnalysisParams) (bool, error) {
+	f.margin = u
 	return true, nil
 }
 
@@ -151,5 +156,24 @@ func TestHandleInventoryReceiptsReleasesAndMultiLineIssues(t *testing.T) {
 	}
 	if fp.invs[3].ItemCode != "ITEM-B" || platform.FormatNumeric(fp.invs[3].OnHandQty, 4) != "-2.0000" {
 		t.Fatalf("unexpected issue line 2 delta: %+v", fp.invs[3])
+	}
+}
+
+func TestHandleFreightDeliveredProjectsMarginFreightCost(t *testing.T) {
+	fp := &fakeProjector{}
+	c := &Consumer{repo: fp}
+	org := uuid.New()
+	if err := c.handle(context.Background(), eventbus.Envelope{
+		EventID:        uuid.NewString(),
+		EventType:      "sales.freight.delivered",
+		AggregateID:    uuid.NewString(),
+		OrganizationID: org.String(),
+		OccurredAt:     time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC),
+		Data:           json.RawMessage(`{"freightNo":"FO-99","freightCost":"125000.0000"}`),
+	}); err != nil {
+		t.Fatalf("freight delivered failed: %v", err)
+	}
+	if fp.margin.ItemCode != "FO-99" || platform.FormatNumeric(fp.margin.FreightCost, 4) != "125000.0000" {
+		t.Fatalf("unexpected margin freight projection: %+v", fp.margin)
 	}
 }

@@ -51,6 +51,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /journal-entries/{id}/post", s.post)
 	mux.HandleFunc("POST /journal-entries/{id}/reverse", s.reverse)
 	mux.HandleFunc("GET /trial-balance", s.trialBalance)
+	mux.HandleFunc("GET /parallel-ledgers/compare", s.parallelLedgersCompare)
 }
 
 // ---- DTOs ------------------------------------------------------------------

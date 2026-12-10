@@ -257,3 +257,87 @@ func buildMarginSummary(totalRev, totalCogs, totalFreight, totalMargin, hundred 
 		AvgMarginPct:     avgPct.FloatString(2),
 	}
 }
+
+func (s *Server) refreshProfitabilityAnalysis(w http.ResponseWriter, r *http.Request) {
+	if !httpx.HasPermission(r.Context(), "reporting.read") && !httpx.HasPermission(r.Context(), "reporting:read") && !httpx.HasPermission(r.Context(), "reporting:write") {
+		httpx.WriteError(w, r, httpx.Forbidden("izin reporting dibutuhkan"))
+		return
+	}
+	scope, err := httpx.RequireScope(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	salesRows, _, err := s.repo.ListSalesWithCount(r.Context(), scope, reportingdb.ListSalesSummariesParams{Limit: 1000, Offset: 0})
+	if err != nil {
+		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
+		return
+	}
+	glRows, _, err := s.repo.ListGLWithCount(r.Context(), scope, reportingdb.ListGLBalanceSnapshotsParams{Limit: 10000, Offset: 0})
+	if err != nil {
+		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
+		return
+	}
+
+	totalGLCogs := new(big.Rat)
+	for _, gl := range glRows {
+		if strings.HasPrefix(strings.TrimSpace(gl.AccountCode), "5") {
+			if bal := ratOrZero(gl.ClosingBalance); bal.Sign() > 0 {
+				totalGLCogs.Add(totalGLCogs, bal)
+			}
+		}
+	}
+	totalRev := new(big.Rat)
+	for _, sr := range salesRows {
+		totalRev.Add(totalRev, ratOrZero(sr.TotalSalesAmount))
+	}
+
+	hundred := big.NewRat(100, 1)
+	totalCogs := new(big.Rat)
+	totalFreight := new(big.Rat)
+	totalMargin := new(big.Rat)
+	materialized := 0
+	zeroNum, _ := platform.ParseNumeric("0.0000")
+
+	for _, sr := range salesRows {
+		rev := ratOrZero(sr.TotalSalesAmount)
+		cogs := new(big.Rat)
+		if totalRev.Sign() > 0 && totalGLCogs.Sign() > 0 {
+			cogs.Quo(new(big.Rat).Mul(totalGLCogs, rev), totalRev)
+		}
+		margin := new(big.Rat).Sub(rev, cogs)
+		pct := new(big.Rat)
+		if rev.Sign() != 0 {
+			pct.Mul(new(big.Rat).Quo(margin, rev), hundred)
+		}
+		revNum, _ := platform.RatToNumeric(rev, 4)
+		cogsNum, _ := platform.RatToNumeric(cogs, 4)
+		marNum, _ := platform.RatToNumeric(margin, 4)
+		pctNum, _ := platform.RatToNumeric(pct, 2)
+
+		if _, err := s.repo.UpsertMarginAnalysis(r.Context(), scope, reportingdb.UpsertMarginAnalysisParams{
+			OrganizationID:   sr.OrganizationID,
+			PeriodYear:       sr.PeriodYear,
+			PeriodMonth:      sr.PeriodMonth,
+			ProfitCenterCode: "DEFAULT",
+			CustomerID:       sr.CustomerID,
+			ItemCode:         "ALL",
+			RevenueAmount:    revNum,
+			CogsAmount:       cogsNum,
+			FreightCost:      zeroNum,
+			GrossMargin:      marNum,
+			MarginPct:        pctNum,
+		}); err != nil {
+			httpx.WriteError(w, r, httpx.MapDBError(err, ""))
+			return
+		}
+		totalCogs.Add(totalCogs, cogs)
+		totalMargin.Add(totalMargin, margin)
+		materialized++
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"materializedRows": materialized,
+		"summary":          buildMarginSummary(totalRev, totalCogs, totalFreight, totalMargin, hundred),
+	})
+}

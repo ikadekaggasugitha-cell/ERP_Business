@@ -24,6 +24,7 @@ var Topics = []string{
 	eventbus.TopicFor("coa.account.upserted"),
 	eventbus.TopicFor("coa.account.created"),
 	eventbus.TopicFor("sales.order.confirmed"),
+	eventbus.TopicFor("sales.freight.delivered"),
 	eventbus.TopicFor("inventory.stock.reserved"),
 	eventbus.TopicFor("inventory.stock.released"),
 	eventbus.TopicFor("inventory.goods.issued"),
@@ -38,6 +39,7 @@ type Projector interface {
 	ConsumeCOAAccount(ctx context.Context, scope []uuid.UUID, mark reportingdb.MarkEventProcessedParams, up reportingdb.UpsertCOACacheParams) (bool, error)
 	ConsumeSalesSummary(ctx context.Context, scope []uuid.UUID, mark reportingdb.MarkEventProcessedParams, up reportingdb.UpsertSalesSummaryParams) (bool, error)
 	ConsumeInventoryPosition(ctx context.Context, scope []uuid.UUID, mark reportingdb.MarkEventProcessedParams, ups ...reportingdb.UpsertInventoryPositionParams) (bool, error)
+	ConsumeMarginAnalysis(ctx context.Context, scope []uuid.UUID, mark reportingdb.MarkEventProcessedParams, up reportingdb.UpsertMarginAnalysisParams) (bool, error)
 }
 
 var _ Projector = (*repository.SnapshotRepository)(nil)
@@ -72,6 +74,8 @@ func (x *Consumer) handle(ctx context.Context, env eventbus.Envelope) error {
 		return x.handleCOAAccount(ctx, org, mark, env)
 	case "sales.order.confirmed":
 		return x.handleSales(ctx, org, mark, env)
+	case "sales.freight.delivered":
+		return x.handleFreightDelivered(ctx, org, mark, env)
 	case "inventory.stock.reserved", "inventory.stock.released", "inventory.goods.issued",
 		"procurement.goods.received", "manufacturing.workorder.completed":
 		return x.handleInventory(ctx, org, mark, env)
@@ -213,6 +217,48 @@ func (x *Consumer) handleSales(ctx context.Context, org uuid.UUID, mark reportin
 		OrderCount:       1,
 	}
 	_, err = x.repo.ConsumeSalesSummary(ctx, []uuid.UUID{org}, mark, up)
+	return err
+}
+
+func (x *Consumer) handleFreightDelivered(ctx context.Context, org uuid.UUID, mark reportingdb.MarkEventProcessedParams, env eventbus.Envelope) error {
+	var d struct {
+		FreightCost string `json:"freightCost"`
+		FreightNo   string `json:"freightNo"`
+	}
+	if err := json.Unmarshal(env.Data, &d); err != nil {
+		return eventbus.ErrPoison{Err: err}
+	}
+	costNum, err := platform.ParseOptionalNumeric(d.FreightCost)
+	if err != nil {
+		return eventbus.ErrPoison{Err: err}
+	}
+	costRat := platform.NumericToRat(costNum)
+	if costRat == nil {
+		costRat = new(big.Rat)
+	}
+	negMargin, _ := platform.RatToNumeric(new(big.Rat).Neg(costRat), 4)
+	zeroNum, _ := platform.ParseNumeric("0.0000")
+	zeroPct, _ := platform.ParseNumeric("0.00")
+	when := env.OccurredAt
+	if when.IsZero() {
+		when = time.Now().UTC()
+	}
+	itemCode := firstNonEmpty(strings.TrimSpace(d.FreightNo), "FREIGHT")
+	if len(itemCode) > 50 {
+		itemCode = itemCode[:50]
+	}
+	_, err = x.repo.ConsumeMarginAnalysis(ctx, []uuid.UUID{org}, mark, reportingdb.UpsertMarginAnalysisParams{
+		OrganizationID:   org,
+		PeriodYear:       int32(when.Year()),
+		PeriodMonth:      int32(when.Month()),
+		ProfitCenterCode: "DEFAULT",
+		ItemCode:         itemCode,
+		RevenueAmount:    zeroNum,
+		CogsAmount:       zeroNum,
+		FreightCost:      costNum,
+		GrossMargin:      negMargin,
+		MarginPct:        zeroPct,
+	})
 	return err
 }
 

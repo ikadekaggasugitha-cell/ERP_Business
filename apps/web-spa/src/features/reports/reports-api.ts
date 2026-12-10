@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, resolveApiBaseUrl } from '../../lib/api';
 import { exportToCsv, exportToJson } from '../../lib/export';
 import type {
@@ -62,7 +62,8 @@ export type ReportTab =
   | 'income-statement'
   | 'balance-sheet'
   | 'cash-flow'
-  | 'profitability';
+  | 'profitability'
+  | 'parallel-ledgers';
 
 export interface MarginRowDto {
   id: string;
@@ -111,6 +112,60 @@ export function useProfitabilityQuery(
     },
     enabled: Boolean(orgId) && enabled,
     retry: false,
+  });
+}
+
+// ============================================================
+// Gelombang 5 — FI Parallel Ledgers & CO-PA Materialize
+// ============================================================
+
+export interface ParallelLedgerRowDto {
+  accountId: string;
+  baseClosing: string;
+  compareClosing: string;
+  variance: string;
+  hasAdjustment: boolean;
+}
+
+export interface ParallelLedgerCompareResponse {
+  baseLedgerId: string;
+  compareLedgerId: string;
+  fiscalPeriodId: string;
+  rows: ParallelLedgerRowDto[];
+  summary: {
+    totalBase: string;
+    totalCompare: string;
+    totalVariance: string;
+  };
+}
+
+export function useParallelLedgersCompareQuery(
+  orgId: string | undefined,
+  baseLedgerId: string,
+  compareLedgerId: string,
+  fiscalPeriodId: string,
+  enabled: boolean
+) {
+  return useQuery<ParallelLedgerCompareResponse>({
+    queryKey: ['parallel-ledgers-compare', orgId, baseLedgerId, compareLedgerId, fiscalPeriodId],
+    queryFn: () =>
+      apiClient<ParallelLedgerCompareResponse>('/parallel-ledgers/compare', {
+        query: new URLSearchParams({ baseLedgerId, compareLedgerId, fiscalPeriodId }),
+      }),
+    enabled: Boolean(orgId && baseLedgerId && compareLedgerId && fiscalPeriodId) && enabled,
+    retry: false,
+  });
+}
+
+export function useRefreshProfitabilityMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiClient<{ materializedRows: number; summary: MarginSummaryDto }>(
+        '/profitability-analysis/refresh',
+        { method: 'POST' }
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['profitability-analysis'] }),
   });
 }
 

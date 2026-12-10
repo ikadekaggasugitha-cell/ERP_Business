@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -26,21 +27,24 @@ type fakePOStore struct {
 	grLines   map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow
 	prs       map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow
 	prLines   map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow
-	rfqs      map[uuid.UUID]procurementdb.GetRFQRow
-	rfqQuotes map[uuid.UUID][]procurementdb.ListRFQQuotesRow
-	outbox    []procurementdb.InsertOutboxParams
+	rfqs       map[uuid.UUID]procurementdb.GetRFQRow
+	rfqQuotes  map[uuid.UUID][]procurementdb.ListRFQQuotesRow
+	agreements map[uuid.UUID]procurementdb.ListOutlineAgreementsRow
+	evals      []procurementdb.ListSupplierEvaluationsRow
+	outbox     []procurementdb.InsertOutboxParams
 }
 
 func newFakePOStore() *fakePOStore {
 	return &fakePOStore{
-		pos:       make(map[uuid.UUID]procurementdb.GetPurchaseOrderRow),
-		poLines:   make(map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow),
-		grs:       make(map[uuid.UUID]procurementdb.GetGoodsReceiptRow),
-		grLines:   make(map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow),
-		prs:       make(map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow),
-		prLines:   make(map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow),
-		rfqs:      make(map[uuid.UUID]procurementdb.GetRFQRow),
-		rfqQuotes: make(map[uuid.UUID][]procurementdb.ListRFQQuotesRow),
+		pos:        make(map[uuid.UUID]procurementdb.GetPurchaseOrderRow),
+		poLines:    make(map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow),
+		grs:        make(map[uuid.UUID]procurementdb.GetGoodsReceiptRow),
+		grLines:    make(map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow),
+		prs:        make(map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow),
+		prLines:    make(map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow),
+		rfqs:       make(map[uuid.UUID]procurementdb.GetRFQRow),
+		rfqQuotes:  make(map[uuid.UUID][]procurementdb.ListRFQQuotesRow),
+		agreements: make(map[uuid.UUID]procurementdb.ListOutlineAgreementsRow),
 	}
 }
 
@@ -431,6 +435,73 @@ func (f *fakePOStore) AwardRFQAndCreatePO(_ context.Context, scope []uuid.UUID, 
 		PoNo:       poNo,
 		Total:      total,
 	}, nil
+}
+
+func (f *fakePOStore) CreateOutlineAgreement(_ context.Context, _ []uuid.UUID, arg procurementdb.CreateOutlineAgreementParams) (procurementdb.CreateOutlineAgreementRow, error) {
+	id := uuid.New()
+	zero, _ := platform.ParseNumeric("0.0000")
+	row := procurementdb.ListOutlineAgreementsRow{
+		ID: id, OrganizationID: arg.OrganizationID, AgreementNo: arg.AgreementNo, VendorID: arg.VendorID,
+		AgreementType: arg.AgreementType, ValidFrom: arg.ValidFrom, ValidTo: arg.ValidTo,
+		TargetValue: arg.TargetValue, ConsumedValue: zero, CurrencyCode: arg.CurrencyCode,
+		Status: "Active", RowVersion: 1,
+	}
+	f.agreements[id] = row
+	return procurementdb.CreateOutlineAgreementRow(row), nil
+}
+
+func (f *fakePOStore) ListOutlineAgreementsWithCount(_ context.Context, _ []uuid.UUID, arg procurementdb.ListOutlineAgreementsParams) ([]procurementdb.ListOutlineAgreementsRow, int64, error) {
+	out := make([]procurementdb.ListOutlineAgreementsRow, 0, len(f.agreements))
+	for _, a := range f.agreements {
+		if arg.Status != nil && a.Status != *arg.Status {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out, int64(len(out)), nil
+}
+
+func (f *fakePOStore) ConsumeOutlineAgreementAmount(_ context.Context, _ []uuid.UUID, id uuid.UUID, amount pgtype.Numeric, _ uuid.UUID) (procurementdb.ConsumeOutlineAgreementRow, error) {
+	a, ok := f.agreements[id]
+	if !ok {
+		return procurementdb.ConsumeOutlineAgreementRow{}, pgx.ErrNoRows
+	}
+	tRat := platform.NumericToRat(a.TargetValue)
+	cRat := platform.NumericToRat(a.ConsumedValue)
+	dRat := platform.NumericToRat(amount)
+	next := new(big.Rat).Add(cRat, dRat)
+	if next.Cmp(tRat) > 0 {
+		return procurementdb.ConsumeOutlineAgreementRow{}, repository.ErrAgreementExceeded
+	}
+	a.ConsumedValue, _ = platform.RatToNumeric(next, 4)
+	if next.Cmp(tRat) == 0 {
+		a.Status = "Exhausted"
+	}
+	a.RowVersion++
+	f.agreements[id] = a
+	return procurementdb.ConsumeOutlineAgreementRow(a), nil
+}
+
+func (f *fakePOStore) CreateSupplierEvaluation(_ context.Context, _ []uuid.UUID, arg procurementdb.CreateSupplierEvaluationParams) (procurementdb.CreateSupplierEvaluationRow, error) {
+	id := uuid.New()
+	row := procurementdb.ListSupplierEvaluationsRow{
+		ID: id, OrganizationID: arg.OrganizationID, VendorID: arg.VendorID, EvalPeriod: arg.EvalPeriod,
+		OtdScore: arg.OtdScore, QualityScore: arg.QualityScore, PriceScore: arg.PriceScore,
+		OverallScore: arg.OverallScore, Notes: arg.Notes, RowVersion: 1,
+	}
+	f.evals = append(f.evals, row)
+	return procurementdb.CreateSupplierEvaluationRow(row), nil
+}
+
+func (f *fakePOStore) ListSupplierEvaluationsWithCount(_ context.Context, _ []uuid.UUID, arg procurementdb.ListSupplierEvaluationsParams) ([]procurementdb.ListSupplierEvaluationsRow, int64, error) {
+	out := make([]procurementdb.ListSupplierEvaluationsRow, 0, len(f.evals))
+	for _, e := range f.evals {
+		if arg.VendorID != nil && e.VendorID != *arg.VendorID {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out, int64(len(out)), nil
 }
 
 func doPOReq(t *testing.T, handler http.Handler, method, path, orgID, userID, perms string, headers map[string]string, body any) *httptest.ResponseRecorder {

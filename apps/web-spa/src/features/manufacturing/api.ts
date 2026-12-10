@@ -244,3 +244,61 @@ export async function calculateBomCostRollup(
     }
   );
 }
+
+// ============================================================
+// Gelombang 5 — PP MRP Live & Capacity Leveling
+// ============================================================
+
+export interface MrpRequirementLine {
+  lineNo: number;
+  componentItemId: string;
+  perUnitQty: string;
+  requiredQty: string;
+  availableQty: string;
+  shortageQty: string;
+  needsPurchase: boolean;
+}
+
+export interface MrpPlanResult {
+  bomId: string;
+  bomCode: string;
+  targetQty: string;
+  shortageItemsCount: number;
+  requirements: MrpRequirementLine[];
+}
+
+export interface WorkCenterCapacityItem {
+  workCenterId: string;
+  code: string;
+  name: string;
+  horizonDays: number;
+  capacityHoursPerDay: string;
+  availableHours: string;
+  requiredHours: string;
+  utilizationPct: string;
+  activeWorkOrders: number;
+  overloaded: boolean;
+  recommendation: string;
+}
+
+export interface CapacityLoadResponse {
+  horizonDays: number;
+  overloadedCount: number;
+  data: WorkCenterCapacityItem[];
+}
+
+export async function runMrpPlan(payload: {
+  bomId: string;
+  targetQty: string;
+  availableStock?: Record<string, string>;
+}): Promise<MrpPlanResult> {
+  return apiClient<MrpPlanResult>('/work-orders/mrp-plan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getWorkCenterCapacityLoad(horizonDays = 5): Promise<CapacityLoadResponse> {
+  const query = new URLSearchParams({ horizonDays: String(horizonDays) });
+  return apiClient<CapacityLoadResponse>('/work-centers/capacity-load', { query });
+}

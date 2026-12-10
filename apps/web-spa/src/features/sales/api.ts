@@ -237,3 +237,88 @@ export async function transitionFreightOrder(
     method: 'POST',
   });
 }
+
+// ============================================================
+// Gelombang 5 — SD Returns (RMA / Credit-Debit Memo) & aATP
+// ============================================================
+
+export interface SalesReturnRecord {
+  id: string;
+  organizationId: string;
+  rmaNo: string;
+  salesOrderId?: string;
+  customerId: string;
+  returnType: 'RMA' | 'CreditMemo' | 'DebitMemo' | string;
+  reason: string;
+  taxInvoiceNo?: string;
+  totalAmount: string;
+  currencyCode: string;
+  status: string;
+  createdBy: string;
+  rowVersion: number;
+}
+
+export interface AatpOrderResult {
+  salesOrderId: string;
+  soNo: string;
+  orderDate: string;
+  orderStatus: string;
+  atpStatus: 'FullATP' | 'PartialATP' | 'Backorder' | string;
+  requestedQty: string;
+  allocatedQty: string;
+  backorderQty: string;
+}
+
+export interface AatpCheckResponse {
+  evaluatedOrders: number;
+  backorderOrders: number;
+  data: AatpOrderResult[];
+}
+
+export async function listSalesReturns(page = 1, size = 50): Promise<{
+  items: SalesReturnRecord[];
+  page: PageMeta;
+}> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  const raw = await apiClient<ListEnvelope<SalesReturnRecord> | SalesReturnRecord[]>(
+    '/sales-returns',
+    { query }
+  );
+  return unwrapListResponse(raw);
+}
+
+export async function createSalesReturn(payload: {
+  rmaNo: string;
+  salesOrderId?: string;
+  customerId: string;
+  returnType: 'RMA' | 'CreditMemo' | 'DebitMemo';
+  reason: string;
+  taxInvoiceNo?: string;
+  totalAmount: string;
+  currencyCode?: string;
+}): Promise<SalesReturnRecord> {
+  return apiClient<SalesReturnRecord>('/sales-returns', {
+    method: 'POST',
+    idempotencyKey: crypto.randomUUID(),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function transitionSalesReturn(
+  id: string,
+  action: 'approve' | 'complete'
+): Promise<SalesReturnRecord> {
+  return apiClient<SalesReturnRecord>(`/sales-returns/${encodeURIComponent(id)}/${action}`, {
+    method: 'POST',
+  });
+}
+
+export async function runAatpCheck(payload: {
+  availableStock?: Record<string, string>;
+  defaultAvailableQty?: string;
+}): Promise<AatpCheckResponse> {
+  return apiClient<AatpCheckResponse>('/sales-orders/aatp-check', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

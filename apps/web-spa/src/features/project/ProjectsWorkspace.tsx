@@ -27,6 +27,7 @@ import {
   type ProjectBillingDto,
   type ProjectDto,
 } from './project-api';
+import { ProjectAvcTab } from './ProjectAvcTab';
 
 export function ProjectsWorkspace() {
   const { user, activeOrg } = useAuthStore();
@@ -153,6 +154,7 @@ export function ProjectsWorkspace() {
         <TabsList>
           <TabsTrigger value="projects">Projects ({projects.length})</TabsTrigger>
           <TabsTrigger value="billings">Billings ({billings.length})</TabsTrigger>
+          <TabsTrigger value="budget-avc">Budget Control (AVC)</TabsTrigger>
         </TabsList>
 
         <TabsContent value="projects" className="pt-4">
@@ -183,6 +185,15 @@ export function ProjectsWorkspace() {
         </TabsContent>
         <TabsContent value="billings" className="pt-4">
           <VirtualizedTable data={billings} columns={billingCols} isLoading={billingsQ.isLoading} error={billingsQ.error} onRetry={() => void billingsQ.refetch()} emptyTitle="No project billings" />
+        </TabsContent>
+        <TabsContent value="budget-avc" className="pt-4">
+          <ProjectAvcTab
+            orgId={orgId}
+            isActive={tab === 'budget-avc'}
+            currency={currency}
+            locale={locale}
+            projects={projects}
+          />
         </TabsContent>
       </Tabs>
 

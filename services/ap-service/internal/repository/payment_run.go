@@ -38,6 +38,7 @@ type PaymentRunDTO struct {
 	Status        string              `json:"status"`
 	TotalAmount   string              `json:"totalAmount"`
 	InvoiceCount  int32               `json:"invoiceCount"`
+	CreatedBy     string              `json:"createdBy,omitempty"`
 	RowVersion    int32               `json:"rowVersion"`
 	Items         []PaymentRunItemDTO `json:"items,omitempty"`
 }
@@ -334,6 +335,7 @@ func toPaymentRunDTO(r apdb.CreatePaymentRunRow, items []PaymentRunItemDTO) Paym
 		Status:        r.Status,
 		TotalAmount:   platform.FormatNumeric(r.TotalAmount, 4),
 		InvoiceCount:  r.InvoiceCount,
+		CreatedBy:     r.CreatedBy.String(),
 		RowVersion:    r.RowVersion,
 		Items:         items,
 	}

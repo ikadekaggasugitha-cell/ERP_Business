@@ -186,6 +186,26 @@ type SoSalesQuotationLine struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type SoSalesReturn struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	RmaNo          string             `json:"rma_no"`
+	SalesOrderID   *uuid.UUID         `json:"sales_order_id"`
+	CustomerID     uuid.UUID          `json:"customer_id"`
+	ReturnType     string             `json:"return_type"`
+	Reason         string             `json:"reason"`
+	TaxInvoiceNo   *string            `json:"tax_invoice_no"`
+	TotalAmount    pgtype.Numeric     `json:"total_amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	Status         string             `json:"status"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type SoSoLine struct {
 	ID             uuid.UUID          `json:"id"`
 	OrganizationID uuid.UUID          `json:"organization_id"`

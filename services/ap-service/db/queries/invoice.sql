@@ -157,7 +157,7 @@ INSERT INTO ap.payment_run (
     organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code,
     status, total_amount, invoice_count, created_by
 ) VALUES ($1, $2, $3, $4, $5, $6, 'Proposal', $7, $8, $9)
-RETURNING id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version;
+RETURNING id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, created_by, row_version;
 
 -- name: CreatePaymentRunItem :one
 INSERT INTO ap.payment_run_item (
@@ -166,7 +166,7 @@ INSERT INTO ap.payment_run_item (
 RETURNING id, payment_run_id, ap_invoice_id, invoice_date, invoice_no, vendor_id, due_date, pay_amount, selected, row_version;
 
 -- name: ListPaymentRuns :many
-SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, created_by, row_version
 FROM ap.payment_run
 WHERE deleted_at IS NULL
 ORDER BY run_date DESC, run_no DESC
@@ -178,7 +178,7 @@ FROM ap.payment_run
 WHERE deleted_at IS NULL;
 
 -- name: GetPaymentRun :one
-SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, row_version
+SELECT id, organization_id, run_no, run_date, due_date_cutoff, bank_account_id, currency_code, status, total_amount, invoice_count, created_by, row_version
 FROM ap.payment_run
 WHERE id = $1 AND deleted_at IS NULL;
 

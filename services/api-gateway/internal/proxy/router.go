@@ -33,7 +33,7 @@ type routeConfig struct {
 
 func NewRouter() (*Router, error) {
 	configs := []routeConfig{
-		{"GL_SERVICE_URL", "http://gl-service:8080", []string{"/journal-entries", "/trial-balance"}},
+		{"GL_SERVICE_URL", "http://gl-service:8080", []string{"/journal-entries", "/trial-balance", "/parallel-ledgers"}},
 		{"AP_SERVICE_URL", "http://ap-service:8080", []string{"/vendor-invoices", "/payment-runs"}},
 		{"AUDIT_SERVICE_URL", "http://audit-service:8080", []string{"/audit-events"}},
 		{"AR_SERVICE_URL", "http://ar-service:8080", []string{"/customer-invoices", "/dunning-runs"}},
@@ -45,10 +45,10 @@ func NewRouter() (*Router, error) {
 		{"MASTERDATA_SERVICE_URL", "http://masterdata-service:8080", []string{"/parties", "/items"}},
 		{"ORG_SERVICE_URL", "http://org-service:8080", []string{"/organization-types", "/organizations", "/org-units"}},
 		{"WORKFLOW_SERVICE_URL", "http://workflow-service:8080", []string{"/workflow-definitions", "/workflow-instances", "/workflow-tasks"}},
-		{"PROCUREMENT_SERVICE_URL", "http://procurement-service:8080", []string{"/purchase-orders", "/purchase-requisitions", "/goods-receipts", "/rfqs"}},
+		{"PROCUREMENT_SERVICE_URL", "http://procurement-service:8080", []string{"/purchase-orders", "/purchase-requisitions", "/goods-receipts", "/rfqs", "/outline-agreements", "/supplier-evaluations"}},
 		{"INVENTORY_SERVICE_URL", "http://inventory-service:8080", []string{"/warehouses", "/reservations", "/stock-movements", "/stock-balances", "/physical-counts", "/storage-bins", "/stock-batches", "/inspection-plans", "/inspection-lots"}},
 		{"MANUFACTURING_SERVICE_URL", "http://manufacturing-service:8080", []string{"/bill-of-materials", "/work-orders", "/work-centers", "/routings"}},
-		{"SALES_SERVICE_URL", "http://sales-service:8080", []string{"/sales-orders", "/sales-quotations", "/deliveries", "/pricing-conditions", "/freight-orders"}},
+		{"SALES_SERVICE_URL", "http://sales-service:8080", []string{"/sales-orders", "/sales-quotations", "/deliveries", "/pricing-conditions", "/freight-orders", "/sales-returns"}},
 		{"HR_SERVICE_URL", "http://hr-service:8080", []string{"/employees", "/positions", "/leave-requests", "/attendance-logs", "/expense-claims"}},
 		{"PAYROLL_SERVICE_URL", "http://payroll-service:8080", []string{"/payroll-runs"}},
 		{"REPORTING_SERVICE_URL", "http://reporting-service:8080", []string{"/gl-balance-snapshots", "/sales-summaries", "/inventory-positions", "/financial-statements", "/profitability-analysis"}},

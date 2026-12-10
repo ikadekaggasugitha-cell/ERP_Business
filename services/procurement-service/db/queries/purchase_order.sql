@@ -230,3 +230,65 @@ SET status = 'Awarded',
     updated_by = $5
 WHERE id = $1 AND row_version = $2 AND status = 'Open' AND deleted_at IS NULL
 RETURNING status, row_version;
+
+-- name: CreateOutlineAgreement :one
+INSERT INTO pr.outline_agreement (
+    organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+    target_value, consumed_value, currency_code, status, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, 0, $8, 'Active', $9
+)
+RETURNING id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+          target_value, consumed_value, currency_code, status, row_version;
+
+-- name: GetOutlineAgreement :one
+SELECT id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+       target_value, consumed_value, currency_code, status, row_version
+FROM pr.outline_agreement
+WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: ListOutlineAgreements :many
+SELECT id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+       target_value, consumed_value, currency_code, status, row_version
+FROM pr.outline_agreement
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
+ORDER BY valid_to DESC, agreement_no DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountOutlineAgreements :one
+SELECT count(*)
+FROM pr.outline_agreement
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status));
+
+-- name: ConsumeOutlineAgreement :one
+UPDATE pr.outline_agreement
+SET consumed_value = $3,
+    status = $4,
+    updated_by = $5
+WHERE id = $1 AND row_version = $2 AND deleted_at IS NULL
+RETURNING id, organization_id, agreement_no, vendor_id, agreement_type, valid_from, valid_to,
+          target_value, consumed_value, currency_code, status, row_version;
+
+-- name: CreateSupplierEvaluation :one
+INSERT INTO pr.supplier_evaluation (
+    organization_id, vendor_id, eval_period, otd_score, quality_score, price_score, overall_score, notes, created_by
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9
+)
+RETURNING id, organization_id, vendor_id, eval_period, otd_score, quality_score, price_score, overall_score, notes, row_version;
+
+-- name: ListSupplierEvaluations :many
+SELECT id, organization_id, vendor_id, eval_period, otd_score, quality_score, price_score, overall_score, notes, row_version
+FROM pr.supplier_evaluation
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(vendor_id)::uuid IS NULL OR vendor_id = sqlc.narg(vendor_id))
+ORDER BY eval_period DESC, overall_score DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountSupplierEvaluations :one
+SELECT count(*)
+FROM pr.supplier_evaluation
+WHERE deleted_at IS NULL
+  AND (sqlc.narg(vendor_id)::uuid IS NULL OR vendor_id = sqlc.narg(vendor_id));

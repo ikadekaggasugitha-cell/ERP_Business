@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileJson, Printer } from 'lucide-react';
+import { toast } from 'sonner';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
@@ -14,11 +15,14 @@ import { FinancialStatementView } from './FinancialStatementSection';
 import { GlSnapshotsTab } from './GlSnapshotsTab';
 import { InventoryPositionsTab } from './InventoryPositionsTab';
 import { MarginAnalysisTab } from './MarginAnalysisTab';
+import { ParallelLedgersTab } from './ParallelLedgersTab';
 import {
   exportActiveReportCsv,
   exportActiveReportJson,
   useFinancialStatementQuery,
+  useParallelLedgersCompareQuery,
   useProfitabilityQuery,
+  useRefreshProfitabilityMutation,
   type ReportTab,
 } from './reports-api';
 import type {
@@ -54,6 +58,7 @@ export function ReportsWorkspace() {
   const [copaYearFilter, setCopaYearFilter] = useState('ALL');
   const [copaMonthFilter, setCopaMonthFilter] = useState('ALL');
   const [copaPcFilter, setCopaPcFilter] = useState('');
+  const [compareLedgerId, setCompareLedgerId] = useState('');
 
   const canReadReporting = hasUserPermission(user, ['reporting.read', 'reporting:read']);
   const canReadGl = hasUserPermission(user, ['gl:read', 'gl.read', 'gl.*']);
@@ -136,7 +141,9 @@ export function ReportsWorkspace() {
 
   useEffect(() => {
     if (!selectedTbLedgerId && ledgers.length > 0) setSelectedTbLedgerId(ledgers[0].id);
-  }, [selectedTbLedgerId, ledgers]);
+    if (!compareLedgerId && ledgers.length > 1) setCompareLedgerId(ledgers[1].id);
+    else if (!compareLedgerId && ledgers.length === 1) setCompareLedgerId(ledgers[0].id);
+  }, [selectedTbLedgerId, compareLedgerId, ledgers]);
 
   useEffect(() => {
     if (!selectedTbPeriodId && periods.length > 0) {
@@ -165,6 +172,14 @@ export function ReportsWorkspace() {
     orgId,
     { year: copaYearFilter, month: copaMonthFilter, profitCenterCode: copaPcFilter },
     canReadReporting && activeTab === 'profitability'
+  );
+  const refreshProfitabilityMutation = useRefreshProfitabilityMutation();
+  const parallelLedgersQuery = useParallelLedgersCompareQuery(
+    orgId,
+    selectedTbLedgerId,
+    compareLedgerId,
+    selectedTbPeriodId,
+    canReadGl && activeTab === 'parallel-ledgers'
   );
 
   const trialBalanceQuery = useQuery({
@@ -321,6 +336,9 @@ export function ReportsWorkspace() {
           <TabsTrigger value="profitability">
             {isId ? 'Analisis Margin (CO-PA)' : 'Margin Analysis (CO-PA)'}
           </TabsTrigger>
+          <TabsTrigger value="parallel-ledgers">
+            {isId ? 'Parallel Ledgers' : 'Parallel Ledgers'}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="gl-snapshots" className="space-y-4 min-h-[560px]">
@@ -456,6 +474,40 @@ export function ReportsWorkspace() {
             onMonthFilterChange={setCopaMonthFilter}
             profitCenterFilter={copaPcFilter}
             onProfitCenterFilterChange={setCopaPcFilter}
+            baseCurrency={baseCurrency}
+            locale={locale}
+            isId={isId}
+            onRefreshProjection={() =>
+              refreshProfitabilityMutation.mutate(undefined, {
+                onSuccess: (r) =>
+                  toast.success(
+                    isId
+                      ? `${r.materializedRows} baris CO-PA dimaterialisasi`
+                      : `Materialized ${r.materializedRows} CO-PA rows`
+                  ),
+                onError: (err) => toast.error(err instanceof Error ? err.message : 'Refresh failed'),
+              })
+            }
+            isRefreshingProjection={refreshProfitabilityMutation.isPending}
+          />
+        </TabsContent>
+
+        <TabsContent value="parallel-ledgers" className="space-y-4 min-h-[560px]">
+          <ParallelLedgersTab
+            canReadGl={canReadGl}
+            ledgers={ledgers}
+            periods={periods}
+            accountsById={accountsById}
+            baseLedgerId={selectedTbLedgerId}
+            onSelectBaseLedgerId={setSelectedTbLedgerId}
+            compareLedgerId={compareLedgerId}
+            onSelectCompareLedgerId={setCompareLedgerId}
+            periodId={selectedTbPeriodId}
+            onSelectPeriodId={setSelectedTbPeriodId}
+            data={parallelLedgersQuery.data}
+            isLoading={parallelLedgersQuery.isLoading}
+            error={parallelLedgersQuery.error}
+            onRetry={() => void parallelLedgersQuery.refetch()}
             baseCurrency={baseCurrency}
             locale={locale}
             isId={isId}

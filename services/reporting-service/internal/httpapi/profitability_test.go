@@ -125,4 +125,36 @@ func TestProfitabilityAnalysisProjectionAndDerivedFallback(t *testing.T) {
 			t.Fatalf("expected 400, got %d", rec.Code)
 		}
 	})
+
+	t.Run("refresh materializes derived sales + GL COGS rows", func(t *testing.T) {
+		mux := http.NewServeMux()
+		custID := uuid.New()
+		NewServer(&copaFakeStore{
+			fakeStore: fakeStore{
+				rows: []reportingdb.ListGLBalanceSnapshotsRow{
+					{ID: uuid.New(), FiscalPeriodID: uuid.New(), AccountCode: "5100", ClosingBalance: mustNum("300.0000"), RefreshedAt: now},
+				},
+			},
+			salesRows: []reportingdb.RptSalesSummary{
+				{ID: uuid.New(), OrganizationID: orgID, PeriodYear: 2026, PeriodMonth: 12, CustomerID: &custID, TotalSalesAmount: mustNum("1000.0000"), OrderCount: 1, RefreshedAt: now},
+			},
+		}).Register(mux)
+
+		req := httptest.NewRequest(http.MethodPost, "/profitability-analysis/refresh", nil)
+		req.Header.Set("X-Organization-Id", orgID.String())
+		req.Header.Set("X-Permissions", "reporting.read")
+		rec := httptest.NewRecorder()
+		httpx.Middleware(mux).ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		var out struct {
+			MaterializedRows int              `json:"materializedRows"`
+			Summary          marginSummaryDTO `json:"summary"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		if out.MaterializedRows != 1 || out.Summary.TotalGrossMargin != "700.0000" {
+			t.Fatalf("unexpected refresh result: %+v", out)
+		}
+	})
 }

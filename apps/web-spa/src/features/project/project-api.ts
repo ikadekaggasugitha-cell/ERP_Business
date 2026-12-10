@@ -123,3 +123,86 @@ export function useApproveProjectBillingMutation() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['project-billings'] }),
   });
 }
+
+// ============================================================
+// Gelombang 5 — PS Budget Availability Control (AVC)
+// ============================================================
+
+export interface ProjectBudgetDto {
+  id: string;
+  wbsElementId: string;
+  version: number;
+  budgetAmount: string;
+  status: string;
+  isBaseline: boolean;
+}
+
+export interface ProjectCostDto {
+  id: string;
+  wbsElementId: string;
+  costType: string;
+  amount: string;
+  sourceDocumentRef?: string;
+  postingDate: string;
+}
+
+export interface ProjectBudgetCheckResult {
+  projectId: string;
+  wbsElementId?: string;
+  budgetTotal: string;
+  actualSpent: string;
+  availableBudget: string;
+  requestedAmount: string;
+  projectedSpent: string;
+  utilizationPct: string;
+  controlStatus: 'ALLOWED' | 'WARNING' | 'BLOCKED' | 'NO_BUDGET' | string;
+}
+
+export function useProjectBudgetsQuery(orgId?: string, projectId?: string, enabled = true) {
+  return useQuery<ProjectBudgetDto[]>({
+    queryKey: ['project-budgets', orgId, projectId],
+    queryFn: async () => {
+      const raw = await apiClient<ListEnvelope<ProjectBudgetDto> | ProjectBudgetDto[]>(
+        `/projects/${encodeURIComponent(projectId!)}/budgets`
+      );
+      return unwrapListResponse<ProjectBudgetDto>(raw).items;
+    },
+    enabled: Boolean(orgId && projectId) && enabled,
+    retry: false,
+  });
+}
+
+export function useProjectCostsQuery(orgId?: string, projectId?: string, enabled = true) {
+  return useQuery<ProjectCostDto[]>({
+    queryKey: ['project-costs', orgId, projectId],
+    queryFn: async () => {
+      const raw = await apiClient<ListEnvelope<ProjectCostDto> | ProjectCostDto[]>(
+        `/projects/${encodeURIComponent(projectId!)}/costs`
+      );
+      return unwrapListResponse<ProjectCostDto>(raw).items;
+    },
+    enabled: Boolean(orgId && projectId) && enabled,
+    retry: false,
+  });
+}
+
+export function useProjectBudgetCheckMutation() {
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      wbsElementId,
+      requestedAmount,
+    }: {
+      projectId: string;
+      wbsElementId?: string;
+      requestedAmount: string;
+    }) =>
+      apiClient<ProjectBudgetCheckResult>(`/projects/${encodeURIComponent(projectId)}/budget-check`, {
+        method: 'POST',
+        body: JSON.stringify({
+          wbsElementId: wbsElementId && wbsElementId !== 'ALL' ? wbsElementId : undefined,
+          requestedAmount,
+        }),
+      }),
+  });
+}
