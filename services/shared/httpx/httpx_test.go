@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/telemetry"
 )
 
 func TestDecodeJSONRejectsTrailingDataAndUnknownFields(t *testing.T) {
@@ -642,5 +643,57 @@ func TestHealthzHandlerAndRegisterOpsRoutes(t *testing.T) {
 	}
 	if strings.Contains(body, "# TYPE erp_http_request_duration_ms_sum counter") {
 		t.Fatalf("GET /metrics must not emit duplicate counter TYPE for histogram _sum: %s", body)
+	}
+}
+
+type otlpRoundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f otlpRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestMiddlewareExportsOTLPSpanWhenInitFromEnvSet(t *testing.T) {
+	received := make(chan string, 4)
+	origTransport := http.DefaultTransport
+	http.DefaultTransport = otlpRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+		b, _ := io.ReadAll(r.Body)
+		received <- string(b)
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader("{}")),
+			Header:     make(http.Header),
+		}, nil
+	})
+	defer func() { http.DefaultTransport = origTransport }()
+
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4318")
+	tr := telemetry.InitFromEnv("gl-service-test")
+	if !tr.Enabled() {
+		t.Fatal("expected telemetry tracer enabled")
+	}
+
+	h := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/journal-entries", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("middleware status=%d, want 200", rec.Code)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := tr.Shutdown(ctx); err != nil {
+		t.Fatalf("tracer Shutdown: %v", err)
+	}
+	// Reset default tracer back to no-op so subsequent tests do not export spans.
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+	_ = telemetry.InitFromEnv("noop")
+
+	select {
+	case payload := <-received:
+		if !strings.Contains(payload, "gl-service-test") || !strings.Contains(payload, "GET /journal-entries") {
+			t.Fatalf("unexpected OTLP span payload: %s", payload)
+		}
+	default:
+		t.Fatal("expected OTLP collector to receive exported span")
 	}
 }

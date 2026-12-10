@@ -3,6 +3,7 @@ node_modules/
 dist/
 .tanstack/
 .pnpm-store/
+.npm/
 *.tsbuildinfo
 coverage/
 bin/
@@ -41,18 +42,30 @@ venv/
 *.db
 *.sqlite
 
-# OS / editor / local AI tooling state
+# OS, editor & temp
 .DS_Store
 ._*
 Thumbs.db
 *.log
 tmp/
-.codebase-memory/
-.claude/
-.superpowers/
-.agent/
-.agents/
-tasks/
-.cursor/
 .vscode/
 .idea/
+
+# AI tooling & local scratch
+.agent/
+.agents/
+.antigravity/
+.claude/
+.codebase-memory/
+.cursor/
+.cursorrules
+.docs/
+.flowise/
+.gemini/
+.hallmark/
+.superpowers/
+tasks/
+
+# Markdown (except README.md)
+*.md
+!README.md

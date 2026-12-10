@@ -201,3 +201,958 @@ spec:
   config:
     retention.ms: "604800000"
     min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.coa.account.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.coa.period.updated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.ap.debit-note.issued.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.ap.debit_note.issued.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.ar.invoice.paid.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.ar.credit-note.issued.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.ar.credit_note.issued.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.ar.invoice.written-off.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.ar.invoice.written_off.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.tax.invoice.issued.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.tax.efaktur.reported.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.treasury.payment.reconciled.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.cashbank.payment.settled.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.hr.employee.updated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.payroll.run.calculated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.payroll.run.approved.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.payroll.run.posted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.procurement.goods.received.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.inventory.stock.reserved.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.inventory.reservation.failed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.sales.delivery.completed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.manufacturing.workorder.released.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.manufacturing.workorder.completed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.masterdata.party.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.masterdata.item.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.org.unit.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.security.role.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.user.account.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.user.privacy.deletion-requested.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.user.privacy.deletion_requested.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.workflow.approval.requested.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.workflow.approval.completed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.currency.created.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.currency.rate.created.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.currency.rate.updated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.dimension.cost-center.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.dimension.cost_center.upserted.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.dimension.profit-center.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.dimension.profit_center.upserted.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.dimension.allocation-rule.upserted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.dimension.allocation_rule.upserted.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.dimension.allocation-rule.executed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.dimension.allocation_rule.executed.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.localization.language.updated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.localization.bundle.updated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.localization.locale-format.updated.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.localization.locale_format.updated.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.fixedasset.asset.acquired.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.fixedasset.depreciation.posted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.fixedasset.asset.disposed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.budget.approved.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.budget.commitment.created.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.financialclose.period.locked.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.financialclose.period.reopened.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.consolidation.run.finalized.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.project.billing.approved.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.asset.movement.completed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.asset.verification.recorded.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.maintenance.workorder.parts-requested.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.maintenance.workorder.parts_requested.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.maintenance.workorder.completed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.crm.opportunity.won.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.ap.payment-run.executed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.ap.payment_run.executed.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.ar.dunning.sent.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.crm.lead.qualified.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.crm.lead.converted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.dimension.internal-order.settled.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.dimension.internal_order.settled.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.financialclose.fx-revaluation.completed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.financialclose.fx_revaluation.completed.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.fixedasset.asset.transferred.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.fixedasset.asset.revalued.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.hr.expense.reimbursed.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.inventory.stock-opname.posted.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.inventory.stock_opname.posted.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.inventory.qm.decision-recorded.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.inventory.qm.decision_recorded.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.maintenance.work-order.created.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.maintenance.work_order.created.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.project.change-order.approved.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  topicName: erp.project.change_order.approved.v1
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.sales.freight.delivered.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.treasury.payment.unreconciled.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"

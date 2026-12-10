@@ -52,17 +52,17 @@ type PayrollRunDetail struct {
 }
 
 type PayrollRunRepository struct {
-	db     *platform.DB
-	q      *payrolldb.Queries
-	piiKey []byte
+	db         *platform.DB
+	q          *payrolldb.Queries
+	piiKeyring *platform.PIIKeyring
 }
 
-func NewPayrollRunRepository(db *platform.DB, piiKey []byte) *PayrollRunRepository {
+func NewPayrollRunRepository(db *platform.DB, piiKeyring *platform.PIIKeyring) *PayrollRunRepository {
 	var q *payrolldb.Queries
 	if db != nil && db.Pool != nil {
 		q = payrolldb.New(db.Pool)
 	}
-	return &PayrollRunRepository{db: db, q: q, piiKey: piiKey}
+	return &PayrollRunRepository{db: db, q: q, piiKeyring: piiKeyring}
 }
 
 func (r *PayrollRunRepository) CreateRun(ctx context.Context, scope []uuid.UUID, orgID uuid.UUID, runNo string, month, year int32, corrID, createdBy uuid.UUID) (PayrollRunDetail, error) {

@@ -61,6 +61,63 @@ func TestCryptoEncryptDecryptAndBlindIndex(t *testing.T) {
 	}
 }
 
+func TestPIIKeyringRotationDecryptAndBlindIndex(t *testing.T) {
+	oldKeyHex := "1111111111111111111111111111111111111111111111111111111111111111"
+	newKeyHex := "2222222222222222222222222222222222222222222222222222222222222222"
+
+	// Encrypt and hash with old key before rotation.
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("PII_ENCRYPTION_KEY", oldKeyHex)
+	t.Setenv("PII_ENCRYPTION_KEY_CURRENT_VERSION", "1")
+	oldKR, err := LoadPIIKeyring()
+	if err != nil {
+		t.Fatalf("LoadPIIKeyring old: %v", err)
+	}
+	if oldKR.CurrentVersionTag() != "v1" {
+		t.Fatalf("CurrentVersionTag = %q, want v1", oldKR.CurrentVersionTag())
+	}
+	oldCipher, err := oldKR.EncryptField("3174011234560009")
+	if err != nil {
+		t.Fatalf("oldKR.EncryptField: %v", err)
+	}
+	oldHash := oldKR.HashLookup("3174011234560009")
+
+	// Rotate to new key while keeping old key via PII_ENCRYPTION_KEY_PREVIOUS.
+	t.Setenv("PII_ENCRYPTION_KEY", newKeyHex)
+	t.Setenv("PII_ENCRYPTION_KEY_PREVIOUS", oldKeyHex)
+	t.Setenv("PII_ENCRYPTION_KEY_CURRENT_VERSION", "2")
+	newKR, err := LoadPIIKeyring()
+	if err != nil {
+		t.Fatalf("LoadPIIKeyring rotated: %v", err)
+	}
+	if newKR.CurrentVersionTag() != "v2" {
+		t.Fatalf("CurrentVersionTag = %q, want v2", newKR.CurrentVersionTag())
+	}
+	gotOld, err := newKR.DecryptField("v1", oldCipher)
+	if err != nil || gotOld != "3174011234560009" {
+		t.Fatalf("DecryptField after rotation got=%q err=%v", gotOld, err)
+	}
+	newCipher, err := newKR.EncryptField("9876543210")
+	if err != nil {
+		t.Fatalf("newKR.EncryptField: %v", err)
+	}
+	gotNew, err := newKR.DecryptField("", newCipher)
+	if err != nil || gotNew != "9876543210" {
+		t.Fatalf("DecryptField new cipher got=%q err=%v", gotNew, err)
+	}
+	candidates := newKR.HashLookupCandidates("3174011234560009")
+	var matchedOld bool
+	for _, h := range candidates {
+		if h == oldHash {
+			matchedOld = true
+			break
+		}
+	}
+	if !matchedOld || len(candidates) < 2 {
+		t.Fatalf("HashLookupCandidates missing previous key hash: candidates=%v", candidates)
+	}
+}
+
 func TestClassifyPGErrorAndEmptyScope(t *testing.T) {
 	if ClassifyPGError(pgx.ErrNoRows) != PGNotFound {
 		t.Fatal("expected PGNotFound for ErrNoRows")

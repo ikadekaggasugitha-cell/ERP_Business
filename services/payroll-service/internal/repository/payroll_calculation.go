@@ -18,13 +18,13 @@ import (
 )
 
 func (r *PayrollRunRepository) EncryptAmounts(gross, tax, net string) (encGross, encTax, encNet string, err error) {
-	if encGross, err = platform.EncryptField(r.piiKey, gross); err != nil {
+	if encGross, err = r.piiKeyring.EncryptField(gross); err != nil {
 		return "", "", "", err
 	}
-	if encTax, err = platform.EncryptField(r.piiKey, tax); err != nil {
+	if encTax, err = r.piiKeyring.EncryptField(tax); err != nil {
 		return "", "", "", err
 	}
-	if encNet, err = platform.EncryptField(r.piiKey, net); err != nil {
+	if encNet, err = r.piiKeyring.EncryptField(net); err != nil {
 		return "", "", "", err
 	}
 	return encGross, encTax, encNet, nil
@@ -63,7 +63,7 @@ func (r *PayrollRunRepository) CalculateAndEmit(
 		}
 
 		zeroNum, _ := platform.ParseNumeric("0.0000")
-		piiVer := "v1"
+		piiVer := r.piiKeyring.CurrentVersionTag()
 		grossSum := new(big.Rat)
 		taxSum := new(big.Rat)
 		netSum := new(big.Rat)
@@ -93,7 +93,7 @@ func (r *PayrollRunRepository) CalculateAndEmit(
 			if err != nil {
 				return err
 			}
-			encD, err := platform.EncryptField(r.piiKey, dStr)
+			encD, err := r.piiKeyring.EncryptField(dStr)
 			if err != nil {
 				return err
 			}
@@ -133,7 +133,7 @@ func (r *PayrollRunRepository) CalculateAndEmit(
 				if rVal := platform.NumericToRat(lp.amt); rVal == nil || rVal.Sign() == 0 {
 					continue
 				}
-				encAmt, err := platform.EncryptField(r.piiKey, platform.FormatNumeric(lp.amt, 4))
+				encAmt, err := r.piiKeyring.EncryptField(platform.FormatNumeric(lp.amt, 4))
 				if err != nil {
 					return err
 				}
@@ -166,11 +166,11 @@ func (r *PayrollRunRepository) CalculateAndEmit(
 				if rEmr := platform.NumericToRat(sp.emr); rEmr != nil {
 					emprBpjsSum.Add(emprBpjsSum, rEmr)
 				}
-				encEmp, err := platform.EncryptField(r.piiKey, platform.FormatNumeric(sp.emp, 4))
+				encEmp, err := r.piiKeyring.EncryptField(platform.FormatNumeric(sp.emp, 4))
 				if err != nil {
 					return err
 				}
-				encEmr, err := platform.EncryptField(r.piiKey, platform.FormatNumeric(sp.emr, 4))
+				encEmr, err := r.piiKeyring.EncryptField(platform.FormatNumeric(sp.emr, 4))
 				if err != nil {
 					return err
 				}

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -290,6 +291,21 @@ func TestAllTopicsContainsExpectedDomainTopics(t *testing.T) {
 		eventbus.TopicFor("maintenance.workorder.parts_requested"),
 		eventbus.TopicFor("maintenance.workorder.completed"),
 		eventbus.TopicFor("crm.opportunity.won"),
+		eventbus.TopicFor("ap.payment_run.executed"),
+		eventbus.TopicFor("ar.dunning.sent"),
+		eventbus.TopicFor("crm.lead.qualified"),
+		eventbus.TopicFor("crm.lead.converted"),
+		eventbus.TopicFor("dimension.internal_order.settled"),
+		eventbus.TopicFor("financialclose.fx_revaluation.completed"),
+		eventbus.TopicFor("fixedasset.asset.transferred"),
+		eventbus.TopicFor("fixedasset.asset.revalued"),
+		eventbus.TopicFor("hr.expense.reimbursed"),
+		eventbus.TopicFor("inventory.stock_opname.posted"),
+		eventbus.TopicFor("inventory.qm.decision_recorded"),
+		eventbus.TopicFor("maintenance.work_order.created"),
+		eventbus.TopicFor("project.change_order.approved"),
+		eventbus.TopicFor("sales.freight.delivered"),
+		eventbus.TopicFor("treasury.payment.unreconciled"),
 	}
 
 	seen := make(map[string]bool, len(AllTopics))
@@ -337,6 +353,80 @@ func TestAllTopicsParityWithGatewayDomainTopics(t *testing.T) {
 			t.Fatalf("audit-service AllTopics has %q missing from api-gateway DomainTopics", topic)
 		}
 	}
+}
+
+func TestAllTopicsParityWithStrimziKafkaTopics(t *testing.T) {
+	strimziPath := filepath.Join("..", "..", "..", "..", "deploy", "k8s", "base", "kafka-strimzi.yaml")
+	raw, err := os.ReadFile(strimziPath)
+	if os.IsNotExist(err) {
+		t.Skipf("strimzi manifest not present at %s", strimziPath)
+	} else if err != nil {
+		t.Fatalf("read %s: %v", strimziPath, err)
+	}
+
+	strimziTopics := parseStrimziKafkaTopics(string(raw))
+	strimziSet := make(map[string]bool, len(strimziTopics))
+	for _, topic := range strimziTopics {
+		if strimziSet[topic] {
+			t.Fatalf("duplicate KafkaTopic %q in %s", topic, strimziPath)
+		}
+		strimziSet[topic] = true
+	}
+
+	auditSet := make(map[string]bool, len(AllTopics))
+	for _, topic := range AllTopics {
+		auditSet[topic] = true
+		if !strimziSet[topic] {
+			t.Fatalf("audit-service AllTopics has %q missing from %s", topic, strimziPath)
+		}
+	}
+	for _, topic := range strimziTopics {
+		if !auditSet[topic] {
+			t.Fatalf("%s has KafkaTopic %q missing from audit-service AllTopics", strimziPath, topic)
+		}
+	}
+}
+
+func parseStrimziKafkaTopics(yamlText string) []string {
+	var topics []string
+	for _, doc := range strings.Split(yamlText, "\n---") {
+		var isKafkaTopic bool
+		var metaName, specTopicName string
+		section := ""
+		for _, line := range strings.Split(doc, "\n") {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+				continue
+			}
+			indent := len(line) - len(strings.TrimLeft(line, " "))
+			if indent == 0 {
+				section = ""
+				if trimmed == "kind: KafkaTopic" {
+					isKafkaTopic = true
+				} else if trimmed == "metadata:" {
+					section = "metadata"
+				} else if trimmed == "spec:" {
+					section = "spec"
+				}
+				continue
+			}
+			if section == "metadata" && indent == 2 && strings.HasPrefix(trimmed, "name:") {
+				metaName = strings.Trim(strings.TrimSpace(strings.TrimPrefix(trimmed, "name:")), `"'`)
+			}
+			if section == "spec" && indent == 2 && strings.HasPrefix(trimmed, "topicName:") {
+				specTopicName = strings.Trim(strings.TrimSpace(strings.TrimPrefix(trimmed, "topicName:")), `"'`)
+			}
+		}
+		if !isKafkaTopic {
+			continue
+		}
+		if specTopicName != "" {
+			topics = append(topics, specTopicName)
+		} else if metaName != "" {
+			topics = append(topics, metaName)
+		}
+	}
+	return topics
 }
 
 func parseStringSliceVar(t *testing.T, filePath, varName string) []string {

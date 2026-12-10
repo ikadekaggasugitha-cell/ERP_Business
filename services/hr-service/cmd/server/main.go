@@ -17,9 +17,9 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	piiKey, err := platform.LoadPIIKey()
+	piiKeyring, err := platform.LoadPIIKeyring()
 	if err != nil {
-		log.Fatalf("hr-service pii key init: %v", err)
+		log.Fatalf("hr-service pii keyring init: %v", err)
 	}
 	dsn := httpx.Getenv("DATABASE_URL", "postgres://erp_app_rw@localhost:5432/hr_db?sslmode=disable")
 	db, err := platform.New(ctx, dsn)
@@ -28,7 +28,7 @@ func main() {
 	}
 	defer db.Close()
 
-	repo := repository.NewEmployeeRepository(db, piiKey)
+	repo := repository.NewEmployeeRepository(db, piiKeyring)
 	brokers := httpx.SplitCSV(httpx.Getenv("KAFKA_BROKERS", "localhost:9092"))
 	var wg sync.WaitGroup
 	pub := eventbus.StartOutboxRelay(ctx, &wg, "hr-service", brokers, 300*time.Millisecond, func(c context.Context, p *eventbus.Publisher) (int, error) {

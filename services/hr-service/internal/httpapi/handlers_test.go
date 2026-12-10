@@ -27,15 +27,15 @@ type memHRStore struct {
 	attendances   []repository.AttendanceLogDTO
 	expenseClaims []repository.ExpenseClaimDTO
 	reimbursedEvs int
-	key           []byte
+	kr            *platform.PIIKeyring
 }
 
 func newMemHRStore() *memHRStore {
-	key, _ := platform.LoadPIIKey()
+	kr, _ := platform.LoadPIIKeyring()
 	return &memHRStore{
 		employees: make(map[uuid.UUID]repository.EmployeeDTO),
 		byHash:    make(map[string]uuid.UUID),
-		key:       key,
+		kr:        kr,
 	}
 }
 
@@ -54,7 +54,7 @@ func (m *memHRStore) CreateAndEmit(_ context.Context, _ []uuid.UUID, in reposito
 	}
 	if in.NationalID != "" {
 		dto.NationalIDMasked = platform.MaskNationalID(in.NationalID)
-		m.byHash[platform.HashLookup(m.key, in.NationalID)] = id
+		m.byHash[m.kr.HashLookup(in.NationalID)] = id
 	}
 	m.employees[id] = dto
 	return dto, nil
@@ -69,11 +69,12 @@ func (m *memHRStore) GetByID(_ context.Context, _ []uuid.UUID, id uuid.UUID) (re
 }
 
 func (m *memHRStore) FindByNationalID(_ context.Context, _ []uuid.UUID, nik string) (repository.EmployeeDTO, error) {
-	id, ok := m.byHash[platform.HashLookup(m.key, nik)]
-	if !ok {
-		return repository.EmployeeDTO{}, httpx.NotFound("employee tidak ditemukan")
+	for _, h := range m.kr.HashLookupCandidates(nik) {
+		if id, ok := m.byHash[h]; ok {
+			return m.employees[id], nil
+		}
 	}
-	return m.employees[id], nil
+	return repository.EmployeeDTO{}, httpx.NotFound("employee tidak ditemukan")
 }
 
 func (m *memHRStore) ListWithCount(_ context.Context, _ []uuid.UUID, status *string, _, _ int32) ([]repository.EmployeeDTO, int64, error) {

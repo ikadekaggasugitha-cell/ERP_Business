@@ -42,11 +42,18 @@ func (r *PayrollRunRepository) loadDetail(ctx context.Context, qt *payrolldb.Que
 		return out, httpx.MapDBError(err, "")
 	}
 
+	verByResultID := make(map[uuid.UUID]string, len(resRows))
+	for _, row := range resRows {
+		if row.PiiKeyVersion != nil {
+			verByResultID[row.ID] = *row.PiiKeyVersion
+		}
+	}
+
 	lineMap := make(map[uuid.UUID][]PayrollResultLineDTO)
 	for _, l := range lineRows {
 		amtStr := platform.FormatNumeric(l.Amount, 4)
 		if l.EncryptedAmount != nil && *l.EncryptedAmount != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *l.EncryptedAmount); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verByResultID[l.PayrollResultID], *l.EncryptedAmount); err == nil {
 				amtStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt result_line amount: %w", err)
@@ -62,15 +69,16 @@ func (r *PayrollRunRepository) loadDetail(ctx context.Context, qt *payrolldb.Que
 	for _, c := range contribRows {
 		empAmtStr := platform.FormatNumeric(c.EmployeeAmount, 4)
 		emprAmtStr := platform.FormatNumeric(c.EmployerAmount, 4)
+		verHint := verByResultID[c.PayrollResultID]
 		if c.EncryptedEmployeeAmount != nil && *c.EncryptedEmployeeAmount != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *c.EncryptedEmployeeAmount); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verHint, *c.EncryptedEmployeeAmount); err == nil {
 				empAmtStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt statutory employee_amount: %w", err)
 			}
 		}
 		if c.EncryptedEmployerAmount != nil && *c.EncryptedEmployerAmount != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *c.EncryptedEmployerAmount); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verHint, *c.EncryptedEmployerAmount); err == nil {
 				emprAmtStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt statutory employer_amount: %w", err)
@@ -89,29 +97,33 @@ func (r *PayrollRunRepository) loadDetail(ctx context.Context, qt *payrolldb.Que
 		dedStr := platform.FormatNumeric(row.DeductionAmount, 4)
 		taxStr := platform.FormatNumeric(row.TaxAmount, 4)
 		netStr := platform.FormatNumeric(row.NetAmount, 4)
+		verHint := ""
+		if row.PiiKeyVersion != nil {
+			verHint = *row.PiiKeyVersion
+		}
 		if row.EncryptedGross != nil && *row.EncryptedGross != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *row.EncryptedGross); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verHint, *row.EncryptedGross); err == nil {
 				grossStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt gross_amount: %w", err)
 			}
 		}
 		if row.EncryptedDeduction != nil && *row.EncryptedDeduction != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *row.EncryptedDeduction); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verHint, *row.EncryptedDeduction); err == nil {
 				dedStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt deduction_amount: %w", err)
 			}
 		}
 		if row.EncryptedTax != nil && *row.EncryptedTax != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *row.EncryptedTax); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verHint, *row.EncryptedTax); err == nil {
 				taxStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt tax_amount: %w", err)
 			}
 		}
 		if row.EncryptedNet != nil && *row.EncryptedNet != "" {
-			if pt, err := platform.DecryptField(r.piiKey, *row.EncryptedNet); err == nil {
+			if pt, err := r.piiKeyring.DecryptField(verHint, *row.EncryptedNet); err == nil {
 				netStr = pt
 			} else {
 				return out, fmt.Errorf("decrypt net_amount: %w", err)

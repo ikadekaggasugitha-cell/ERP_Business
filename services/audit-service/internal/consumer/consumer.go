@@ -80,6 +80,21 @@ var AllTopics = []string{
 	eventbus.TopicFor("maintenance.workorder.parts_requested"),
 	eventbus.TopicFor("maintenance.workorder.completed"),
 	eventbus.TopicFor("crm.opportunity.won"),
+	eventbus.TopicFor("ap.payment_run.executed"),
+	eventbus.TopicFor("ar.dunning.sent"),
+	eventbus.TopicFor("crm.lead.qualified"),
+	eventbus.TopicFor("crm.lead.converted"),
+	eventbus.TopicFor("dimension.internal_order.settled"),
+	eventbus.TopicFor("financialclose.fx_revaluation.completed"),
+	eventbus.TopicFor("fixedasset.asset.transferred"),
+	eventbus.TopicFor("fixedasset.asset.revalued"),
+	eventbus.TopicFor("hr.expense.reimbursed"),
+	eventbus.TopicFor("inventory.stock_opname.posted"),
+	eventbus.TopicFor("inventory.qm.decision_recorded"),
+	eventbus.TopicFor("maintenance.work_order.created"),
+	eventbus.TopicFor("project.change_order.approved"),
+	eventbus.TopicFor("sales.freight.delivered"),
+	eventbus.TopicFor("treasury.payment.unreconciled"),
 }
 
 // Recorder persists processed domain events into audit_db.

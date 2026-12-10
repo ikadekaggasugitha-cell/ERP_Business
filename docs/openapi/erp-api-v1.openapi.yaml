@@ -1,0 +1,452 @@
+openapi: 3.1.0
+info:
+  title: Sinergi ERP Platform API
+  version: 1.0.0
+  description: >-
+    Canonical REST & SSE gateway contract for Sinergi ERP Platform (30 domain
+    microservices behind api-gateway and Kong Edge). All tenant-scoped endpoints
+    require JWT/OIDC bearer authentication and X-Organization-Id scope header.
+servers:
+  - url: https://api.erp.sinergibusiness.com
+    description: Production Kong Edge
+  - url: http://127.0.0.1:8000
+    description: Local API Gateway
+security:
+  - bearerAuth: []
+    orgScopeHeader: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    orgScopeHeader:
+      type: apiKey
+      in: header
+      name: X-Organization-Id
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      schema:
+        type: string
+    IfMatch:
+      name: If-Match
+      in: header
+      schema:
+        type: string
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            correlationId:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Service alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /readyz:
+    get:
+      summary: Readiness probe (dependencies healthy)
+      security: []
+      responses:
+        "200":
+          description: Service ready
+        "503":
+          description: Dependency unavailable
+  /openapi.yaml:
+    get:
+      summary: OpenAPI 3.1 specification
+      security: []
+      responses:
+        "200":
+          description: YAML specification
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate user and issue JWT + refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated session
+        "401":
+          description: Invalid credentials
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate refresh token and issue new access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Token rotated
+        "401":
+          description: Invalid or revoked refresh token
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke access JTI and refresh token family
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: Logged out
+  /api/v1/auth/me:
+    get:
+      summary: Current authenticated principal, roles, permissions, and org scope
+      responses:
+        "200":
+          description: User identity context
+  /api/v1/auth/stream-ticket:
+    post:
+      summary: Mint short-lived opaque ticket for EventSource SSE stream
+      responses:
+        "200":
+          description: Stream ticket issued
+  /api/v1/stream/events:
+    get:
+      summary: Server-Sent Events stream filtered by organization scope
+      responses:
+        "200":
+          description: text/event-stream domain events
+  /api/v1/document-flow:
+    get:
+      summary: Cross-service P2P/O2C document flow graph
+      responses:
+        "200":
+          description: Document flow nodes and edges
+  # GL Service
+  /api/v1/journal-entries:
+    get:
+      summary: List GL journal entries
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create GL journal entry
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201": { description: Created }
+  /api/v1/trial-balance:
+    get:
+      summary: Get GL trial balance
+      responses:
+        "200": { description: OK }
+  /api/v1/parallel-ledgers:
+    get:
+      summary: Compare parallel ledger balances (GAAP vs IFRS vs Tax)
+      responses:
+        "200": { description: OK }
+  # AP Service
+  /api/v1/vendor-invoices:
+    get:
+      summary: List vendor invoices
+      responses:
+        "200": { description: OK }
+  /api/v1/payment-runs:
+    get:
+      summary: List F110 payment runs
+      responses:
+        "200": { description: OK }
+  # Audit Service
+  /api/v1/audit-events:
+    get:
+      summary: List immutable audit trail events
+      responses:
+        "200": { description: OK }
+  # AR Service
+  /api/v1/customer-invoices:
+    get:
+      summary: List customer invoices
+      responses:
+        "200": { description: OK }
+  /api/v1/dunning-runs:
+    get:
+      summary: List AR dunning runs
+      responses:
+        "200": { description: OK }
+  # COA & Fiscal Service
+  /api/v1/charts-of-accounts:
+    get: { summary: List charts of accounts, responses: { "200": { description: OK } } }
+  /api/v1/accounts:
+    get: { summary: List GL accounts, responses: { "200": { description: OK } } }
+  /api/v1/ledgers:
+    get: { summary: List ledgers, responses: { "200": { description: OK } } }
+  /api/v1/fiscal-calendars:
+    get: { summary: List fiscal calendars, responses: { "200": { description: OK } } }
+  /api/v1/fiscal-years:
+    get: { summary: List fiscal years, responses: { "200": { description: OK } } }
+  /api/v1/fiscal-periods:
+    get: { summary: List fiscal periods, responses: { "200": { description: OK } } }
+  /api/v1/financial-organizations:
+    get: { summary: List financial organizations, responses: { "200": { description: OK } } }
+  # Tax Service
+  /api/v1/tax-codes:
+    get: { summary: List tax codes, responses: { "200": { description: OK } } }
+  /api/v1/tax-invoices:
+    get: { summary: List tax invoices (e-Faktur), responses: { "200": { description: OK } } }
+  /api/v1/withholding-tax:
+    get: { summary: List withholding tax transactions, responses: { "200": { description: OK } } }
+  # Treasury Cashbank Service
+  /api/v1/bank-accounts:
+    get: { summary: List bank accounts, responses: { "200": { description: OK } } }
+  /api/v1/payments:
+    get: { summary: List treasury payments, responses: { "200": { description: OK } } }
+  /api/v1/bank-statement-lines:
+    get: { summary: List MT940/CSV bank statement lines, responses: { "200": { description: OK } } }
+  /api/v1/cash-position:
+    get: { summary: Get treasury cash position, responses: { "200": { description: OK } } }
+  # User, Security, Masterdata, Org, Workflow Services
+  /api/v1/users:
+    get: { summary: List users, responses: { "200": { description: OK } } }
+  /api/v1/roles:
+    get: { summary: List RBAC roles, responses: { "200": { description: OK } } }
+  /api/v1/permissions:
+    get: { summary: List RBAC permissions, responses: { "200": { description: OK } } }
+  /api/v1/parties:
+    get: { summary: List business partners, responses: { "200": { description: OK } } }
+  /api/v1/items:
+    get: { summary: List master items, responses: { "200": { description: OK } } }
+  /api/v1/organization-types:
+    get: { summary: List organization types, responses: { "200": { description: OK } } }
+  /api/v1/organizations:
+    get: { summary: List organizations, responses: { "200": { description: OK } } }
+  /api/v1/org-units:
+    get: { summary: List organizational units, responses: { "200": { description: OK } } }
+  /api/v1/workflow-definitions:
+    get: { summary: List workflow definitions, responses: { "200": { description: OK } } }
+  /api/v1/workflow-instances:
+    get: { summary: List workflow instances, responses: { "200": { description: OK } } }
+  /api/v1/workflow-tasks:
+    get: { summary: List workflow tasks, responses: { "200": { description: OK } } }
+  # Procurement Service
+  /api/v1/purchase-orders:
+    get: { summary: List purchase orders, responses: { "200": { description: OK } } }
+  /api/v1/purchase-requisitions:
+    get: { summary: List purchase requisitions, responses: { "200": { description: OK } } }
+  /api/v1/goods-receipts:
+    get: { summary: List goods receipts, responses: { "200": { description: OK } } }
+  /api/v1/rfqs:
+    get: { summary: List RFQs, responses: { "200": { description: OK } } }
+  /api/v1/outline-agreements:
+    get: { summary: List outline agreements, responses: { "200": { description: OK } } }
+  /api/v1/supplier-evaluations:
+    get: { summary: List supplier evaluations, responses: { "200": { description: OK } } }
+  # Inventory Service (incl. EWM & QM)
+  /api/v1/warehouses:
+    get: { summary: List warehouses, responses: { "200": { description: OK } } }
+  /api/v1/reservations:
+    get: { summary: List stock reservations, responses: { "200": { description: OK } } }
+  /api/v1/stock-movements:
+    get: { summary: List stock movements, responses: { "200": { description: OK } } }
+  /api/v1/stock-balances:
+    get: { summary: List stock balances, responses: { "200": { description: OK } } }
+  /api/v1/physical-counts:
+    get: { summary: List physical counts, responses: { "200": { description: OK } } }
+  /api/v1/storage-bins:
+    get: { summary: List EWM storage bins, responses: { "200": { description: OK } } }
+  /api/v1/stock-batches:
+    get: { summary: List EWM stock batches, responses: { "200": { description: OK } } }
+  /api/v1/inspection-plans:
+    get: { summary: List QM inspection plans, responses: { "200": { description: OK } } }
+  /api/v1/inspection-lots:
+    get: { summary: List QM inspection lots, responses: { "200": { description: OK } } }
+  # Manufacturing Service
+  /api/v1/bill-of-materials:
+    get: { summary: List BOMs, responses: { "200": { description: OK } } }
+  /api/v1/work-orders:
+    get: { summary: List manufacturing work orders, responses: { "200": { description: OK } } }
+  /api/v1/work-centers:
+    get: { summary: List work centers, responses: { "200": { description: OK } } }
+  /api/v1/routings:
+    get: { summary: List routings, responses: { "200": { description: OK } } }
+  # Sales Service
+  /api/v1/sales-orders:
+    get: { summary: List sales orders, responses: { "200": { description: OK } } }
+  /api/v1/sales-quotations:
+    get: { summary: List sales quotations, responses: { "200": { description: OK } } }
+  /api/v1/deliveries:
+    get: { summary: List deliveries, responses: { "200": { description: OK } } }
+  /api/v1/pricing-conditions:
+    get: { summary: List pricing conditions, responses: { "200": { description: OK } } }
+  /api/v1/freight-orders:
+    get: { summary: List TM freight orders, responses: { "200": { description: OK } } }
+  /api/v1/sales-returns:
+    get: { summary: List RMA sales returns, responses: { "200": { description: OK } } }
+  # HR & Payroll Services
+  /api/v1/employees:
+    get: { summary: List employees (PII decrypted & masked), responses: { "200": { description: OK } } }
+  /api/v1/positions:
+    get: { summary: List HR positions, responses: { "200": { description: OK } } }
+  /api/v1/leave-requests:
+    get: { summary: List leave requests, responses: { "200": { description: OK } } }
+  /api/v1/attendance-logs:
+    get: { summary: List attendance logs, responses: { "200": { description: OK } } }
+  /api/v1/expense-claims:
+    get: { summary: List expense claims, responses: { "200": { description: OK } } }
+  /api/v1/payroll-runs:
+    get: { summary: List payroll runs, responses: { "200": { description: OK } } }
+  # Reporting, Currency, Dimension, Localization
+  /api/v1/gl-balance-snapshots:
+    get: { summary: List GL balance snapshots, responses: { "200": { description: OK } } }
+  /api/v1/sales-summaries:
+    get: { summary: List sales summaries, responses: { "200": { description: OK } } }
+  /api/v1/inventory-positions:
+    get: { summary: List inventory positions, responses: { "200": { description: OK } } }
+  /api/v1/financial-statements:
+    get: { summary: Get financial statements, responses: { "200": { description: OK } } }
+  /api/v1/profitability-analysis:
+    get: { summary: Get CO-PA margin analysis, responses: { "200": { description: OK } } }
+  /api/v1/currencies:
+    get: { summary: List currencies, responses: { "200": { description: OK } } }
+  /api/v1/exchange-rates:
+    get: { summary: List exchange rates, responses: { "200": { description: OK } } }
+  /api/v1/exchange-rate-types:
+    get: { summary: List exchange rate types, responses: { "200": { description: OK } } }
+  /api/v1/cost-centers:
+    get: { summary: List cost centers, responses: { "200": { description: OK } } }
+  /api/v1/profit-centers:
+    get: { summary: List profit centers, responses: { "200": { description: OK } } }
+  /api/v1/allocation-rules:
+    get: { summary: List allocation rules, responses: { "200": { description: OK } } }
+  /api/v1/cost-center-assignments:
+    get: { summary: List cost center assignments, responses: { "200": { description: OK } } }
+  /api/v1/profit-center-assignments:
+    get: { summary: List profit center assignments, responses: { "200": { description: OK } } }
+  /api/v1/internal-orders:
+    get: { summary: List CO internal orders, responses: { "200": { description: OK } } }
+  /api/v1/languages:
+    get: { summary: List localization languages, responses: { "200": { description: OK } } }
+  /api/v1/translations:
+    get: { summary: List translations, responses: { "200": { description: OK } } }
+  /api/v1/translation-bundles:
+    get: { summary: List translation bundles, responses: { "200": { description: OK } } }
+  /api/v1/locale-formats:
+    get: { summary: List locale formats, responses: { "200": { description: OK } } }
+  /api/v1/user-preferences:
+    get: { summary: List user locale preferences, responses: { "200": { description: OK } } }
+  /api/v1/organization-languages:
+    get: { summary: List organization languages, responses: { "200": { description: OK } } }
+  # Fixed Asset, Budget, Financial Close, Consolidation, Project, Asset, Maintenance, CRM
+  /api/v1/asset-categories:
+    get: { summary: List fixed asset categories, responses: { "200": { description: OK } } }
+  /api/v1/fixed-assets:
+    get: { summary: List fixed assets, responses: { "200": { description: OK } } }
+  /api/v1/budgets:
+    get: { summary: List budgets, responses: { "200": { description: OK } } }
+  /api/v1/budget-policies:
+    get: { summary: List budget AVC policies, responses: { "200": { description: OK } } }
+  /api/v1/budget-commitments:
+    get: { summary: List budget commitments, responses: { "200": { description: OK } } }
+  /api/v1/closing-templates:
+    get: { summary: List financial close templates, responses: { "200": { description: OK } } }
+  /api/v1/closing-runs:
+    get: { summary: List closing runs, responses: { "200": { description: OK } } }
+  /api/v1/closing-tasks:
+    get: { summary: List closing tasks, responses: { "200": { description: OK } } }
+  /api/v1/period-statuses:
+    get: { summary: List fiscal period close statuses, responses: { "200": { description: OK } } }
+  /api/v1/period-reopenings:
+    get: { summary: List period reopenings, responses: { "200": { description: OK } } }
+  /api/v1/consolidation-groups:
+    get: { summary: List consolidation groups, responses: { "200": { description: OK } } }
+  /api/v1/elimination-rules:
+    get: { summary: List intercompany elimination rules, responses: { "200": { description: OK } } }
+  /api/v1/consolidation-runs:
+    get: { summary: List consolidation runs, responses: { "200": { description: OK } } }
+  /api/v1/projects:
+    get: { summary: List projects, responses: { "200": { description: OK } } }
+  /api/v1/wbs-elements:
+    get: { summary: List WBS elements, responses: { "200": { description: OK } } }
+  /api/v1/project-budgets:
+    get: { summary: List project budgets, responses: { "200": { description: OK } } }
+  /api/v1/project-billings:
+    get: { summary: List project billings, responses: { "200": { description: OK } } }
+  /api/v1/change-orders:
+    get: { summary: List project change orders, responses: { "200": { description: OK } } }
+  /api/v1/assets:
+    get: { summary: List enterprise physical assets, responses: { "200": { description: OK } } }
+  /api/v1/asset-movements:
+    get: { summary: List asset movements, responses: { "200": { description: OK } } }
+  /api/v1/asset-verifications:
+    get: { summary: List asset verifications, responses: { "200": { description: OK } } }
+  /api/v1/functional-locations:
+    get: { summary: List functional locations, responses: { "200": { description: OK } } }
+  /api/v1/maintenance-schedules:
+    get: { summary: List maintenance schedules, responses: { "200": { description: OK } } }
+  /api/v1/maintenance-work-orders:
+    get: { summary: List maintenance work orders, responses: { "200": { description: OK } } }
+  /api/v1/maintenance-checklist:
+    get: { summary: List maintenance checklists, responses: { "200": { description: OK } } }
+  /api/v1/maintenance-notifications:
+    get: { summary: List maintenance notifications, responses: { "200": { description: OK } } }
+  /api/v1/leads:
+    get: { summary: List CRM leads, responses: { "200": { description: OK } } }
+  /api/v1/opportunities:
+    get: { summary: List CRM opportunities, responses: { "200": { description: OK } } }
+  /api/v1/customer-segments:
+    get: { summary: List CRM customer segments, responses: { "200": { description: OK } } }
+  /api/v1/interactions:
+    get: { summary: List CRM interactions, responses: { "200": { description: OK } } }
+  /api/v1/support-cases:
+    get: { summary: List CRM support cases, responses: { "200": { description: OK } } }
+  /api/v1/activity-tasks:
+    get: { summary: List CRM activity tasks, responses: { "200": { description: OK } } }

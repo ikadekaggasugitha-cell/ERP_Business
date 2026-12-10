@@ -93,11 +93,10 @@ jobs:
           reg="$(echo "${REGISTRY}" | tr '[:upper:]' '[:lower:]')"
           cosign sign --yes "${reg}/erp-${{ matrix.name }}@${{ steps.build.outputs.digest }}"
 
-  # Advisory until a real domain is configured: the gate is expected to fail on REPLACE_ME_DOMAIN.
+  # Blocking release gate: fails if prod overlay uses mutable tags, unset domains, or plaintext DB DSN.
   release-gate:
     needs: build
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Render prod overlay with this build's tag and run the gate

@@ -12,6 +12,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -57,13 +58,16 @@ func LoadPIIKey() ([]byte, error) {
 	return decodeAES256Key(raw, isProd)
 }
 
-// PIIKeyring supports versioned AES-256-GCM keys (PII_ENCRYPTION_KEY_V1, V2, ...) for zero-downtime key rotation.
+// PIIKeyring supports versioned AES-256-GCM keys (PII_ENCRYPTION_KEY_V1..V9 and
+// PII_ENCRYPTION_KEY_PREVIOUS) for zero-downtime key rotation.
 type PIIKeyring struct {
 	CurrentVersion int32
 	Keys           map[int32][]byte
+	PreviousKey    []byte
 }
 
-// LoadPIIKeyring loads the active key and any versioned keys (PII_ENCRYPTION_KEY_V1..V9).
+// LoadPIIKeyring loads the active key, optional PII_ENCRYPTION_KEY_PREVIOUS,
+// and any versioned keys (PII_ENCRYPTION_KEY_V1..V9).
 func LoadPIIKeyring() (*PIIKeyring, error) {
 	isProd := strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "production")
 	baseKey, err := LoadPIIKey()
@@ -80,6 +84,13 @@ func LoadPIIKeyring() (*PIIKeyring, error) {
 		CurrentVersion: curVer,
 		Keys:           map[int32][]byte{1: baseKey, curVer: baseKey},
 	}
+	if prevRaw := strings.TrimSpace(os.Getenv("PII_ENCRYPTION_KEY_PREVIOUS")); prevRaw != "" {
+		k, err := decodeAES256Key(prevRaw, isProd)
+		if err != nil {
+			return nil, err
+		}
+		kr.PreviousKey = k
+	}
 	for v := int32(1); v <= 9; v++ {
 		envName := "PII_ENCRYPTION_KEY_V" + strconv.Itoa(int(v))
 		if raw := strings.TrimSpace(os.Getenv(envName)); raw != "" {
@@ -90,7 +101,135 @@ func LoadPIIKeyring() (*PIIKeyring, error) {
 			kr.Keys[v] = k
 		}
 	}
+	// Keep CurrentVersion bound to PII_ENCRYPTION_KEY when PII_ENCRYPTION_KEY_V<cur> is absent.
+	kr.Keys[curVer] = baseKey
+	if _, ok := kr.Keys[curVer]; !ok {
+		kr.Keys[curVer] = baseKey
+	}
 	return kr, nil
+}
+
+// CurrentVersionTag returns the persisted key-version marker (e.g. "v1", "v2").
+func (kr *PIIKeyring) CurrentVersionTag() string {
+	if kr == nil || kr.CurrentVersion <= 0 {
+		return "v1"
+	}
+	return "v" + strconv.Itoa(int(kr.CurrentVersion))
+}
+
+func parseKeyVersionHint(hint string) int32 {
+	s := strings.TrimSpace(strings.ToLower(hint))
+	s = strings.TrimPrefix(s, "v")
+	if s == "" {
+		return 0
+	}
+	n, err := strconv.ParseInt(s, 10, 32)
+	if err != nil || n <= 0 {
+		return 0
+	}
+	return int32(n)
+}
+
+func (kr *PIIKeyring) orderedCandidateKeys(versionHint string) [][]byte {
+	if kr == nil {
+		return nil
+	}
+	var out [][]byte
+	seen := make(map[string]bool)
+	add := func(k []byte) {
+		if len(k) != 32 {
+			return
+		}
+		sig := string(k)
+		if !seen[sig] {
+			seen[sig] = true
+			out = append(out, k)
+		}
+	}
+	if hv := parseKeyVersionHint(versionHint); hv > 0 {
+		if k, ok := kr.Keys[hv]; ok {
+			add(k)
+		}
+	}
+	if k, ok := kr.Keys[kr.CurrentVersion]; ok {
+		add(k)
+	}
+	vers := make([]int, 0, len(kr.Keys))
+	for v := range kr.Keys {
+		vers = append(vers, int(v))
+	}
+	sort.Ints(vers)
+	for _, v := range vers {
+		add(kr.Keys[int32(v)])
+	}
+	add(kr.PreviousKey)
+	return out
+}
+
+// EncryptField encrypts plaintext with the active keyring version.
+func (kr *PIIKeyring) EncryptField(plaintext string) (string, error) {
+	if plaintext == "" {
+		return "", nil
+	}
+	var ver int32
+	if kr != nil {
+		ver = kr.CurrentVersion
+	}
+	key, err := kr.KeyFor(ver)
+	if err != nil {
+		return "", err
+	}
+	return EncryptField(key, plaintext)
+}
+
+// DecryptField decrypts ciphertext, trying versionHint, active key, sorted keyring
+// versions, and PII_ENCRYPTION_KEY_PREVIOUS so rotated data remains readable.
+func (kr *PIIKeyring) DecryptField(versionHint, encoded string) (string, error) {
+	if encoded == "" {
+		return "", nil
+	}
+	candidates := kr.orderedCandidateKeys(versionHint)
+	if len(candidates) == 0 {
+		return "", errors.New("pii keyring not initialized")
+	}
+	var lastErr error
+	for _, k := range candidates {
+		pt, err := DecryptField(k, encoded)
+		if err == nil {
+			return pt, nil
+		}
+		lastErr = err
+	}
+	return "", lastErr
+}
+
+// HashLookup computes the blind-index HMAC-SHA256 using the active keyring key.
+func (kr *PIIKeyring) HashLookup(value string) string {
+	var ver int32
+	if kr != nil {
+		ver = kr.CurrentVersion
+	}
+	key, err := kr.KeyFor(ver)
+	if err != nil {
+		return ""
+	}
+	return HashLookup(key, value)
+}
+
+// HashLookupCandidates returns unique blind-index hashes ordered from active key
+// through older keyring versions and PreviousKey for zero-downtime NIK lookups.
+func (kr *PIIKeyring) HashLookupCandidates(value string) []string {
+	keys := kr.orderedCandidateKeys("")
+	out := make([]string, 0, len(keys))
+	seen := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		h := HashLookup(k, value)
+		if h != "" && !seen[h] {
+			seen[h] = true
+			out = append(out, h)
+		}
+	}
+	return out
 }
 
 // KeyFor returns the key for version (falling back to CurrentVersion if version <= 0).

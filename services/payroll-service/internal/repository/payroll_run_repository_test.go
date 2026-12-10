@@ -7,11 +7,11 @@ import (
 )
 
 func TestPayrollAmountEncryptionRoundTrip(t *testing.T) {
-	key, err := platform.LoadPIIKey()
+	kr, err := platform.LoadPIIKeyring()
 	if err != nil {
-		t.Fatalf("LoadPIIKey: %v", err)
+		t.Fatalf("LoadPIIKeyring: %v", err)
 	}
-	repo := NewPayrollRunRepository(nil, key)
+	repo := NewPayrollRunRepository(nil, kr)
 	encG, encT, encN, err := repo.EncryptAmounts("15000000.0000", "939925.0000", "13539652.0000")
 	if err != nil {
 		t.Fatalf("EncryptAmounts: %v", err)
@@ -19,11 +19,11 @@ func TestPayrollAmountEncryptionRoundTrip(t *testing.T) {
 	if encG == "15000000.0000" || encT == "939925.0000" || encN == "13539652.0000" {
 		t.Fatal("sensitive payroll amounts must be encrypted")
 	}
-	g, err := platform.DecryptField(key, encG)
+	g, err := kr.DecryptField("v1", encG)
 	if err != nil || g != "15000000.0000" {
 		t.Fatalf("decrypt gross mismatch: %q %v", g, err)
 	}
-	n, err := platform.DecryptField(key, encN)
+	n, err := kr.DecryptField("v1", encN)
 	if err != nil || n != "13539652.0000" {
 		t.Fatalf("decrypt net mismatch: %q %v", n, err)
 	}

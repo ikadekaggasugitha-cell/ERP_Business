@@ -69,22 +69,22 @@ type encryptedEmployeeFields struct {
 // EmployeeRepository persists HR employees, positions, employments, compensations,
 // and outbox events while transparently encrypting PII fields at rest.
 type EmployeeRepository struct {
-	db     *platform.DB
-	q      *hrdb.Queries
-	piiKey []byte
+	db         *platform.DB
+	q          *hrdb.Queries
+	piiKeyring *platform.PIIKeyring
 }
 
-func NewEmployeeRepository(db *platform.DB, piiKey []byte) *EmployeeRepository {
+func NewEmployeeRepository(db *platform.DB, piiKeyring *platform.PIIKeyring) *EmployeeRepository {
 	var q *hrdb.Queries
 	if db != nil && db.Pool != nil {
 		q = hrdb.New(db.Pool)
 	}
-	return &EmployeeRepository{db: db, q: q, piiKey: piiKey}
+	return &EmployeeRepository{db: db, q: q, piiKeyring: piiKeyring}
 }
 
 func (r *EmployeeRepository) encryptPII(fullName, nationalID, dob, email string) (encryptedEmployeeFields, error) {
 	var out encryptedEmployeeFields
-	encName, err := platform.EncryptField(r.piiKey, strings.TrimSpace(fullName))
+	encName, err := r.piiKeyring.EncryptField(strings.TrimSpace(fullName))
 	if err != nil {
 		return out, fmt.Errorf("encrypt full_name: %w", err)
 	}
@@ -92,11 +92,11 @@ func (r *EmployeeRepository) encryptPII(fullName, nationalID, dob, email string)
 	out.EncryptedFullName = &encName
 
 	if nik := strings.TrimSpace(nationalID); nik != "" {
-		encNIK, err := platform.EncryptField(r.piiKey, nik)
+		encNIK, err := r.piiKeyring.EncryptField(nik)
 		if err != nil {
 			return out, fmt.Errorf("encrypt national_id: %w", err)
 		}
-		hash := platform.HashLookup(r.piiKey, nik)
+		hash := r.piiKeyring.HashLookup(nik)
 		// Store HMAC blind-index in national_id too so uq_employee_national_id
 		// enforces per-org uniqueness without storing plaintext NIK at rest.
 		out.NationalID = &hash
@@ -104,14 +104,14 @@ func (r *EmployeeRepository) encryptPII(fullName, nationalID, dob, email string)
 		out.EncryptedNationalID = &encNIK
 	}
 	if d := strings.TrimSpace(dob); d != "" {
-		encDOB, err := platform.EncryptField(r.piiKey, d)
+		encDOB, err := r.piiKeyring.EncryptField(d)
 		if err != nil {
 			return out, fmt.Errorf("encrypt date_of_birth: %w", err)
 		}
 		out.EncryptedDob = &encDOB
 	}
 	if em := strings.TrimSpace(email); em != "" {
-		encEm, err := platform.EncryptField(r.piiKey, em)
+		encEm, err := r.piiKeyring.EncryptField(em)
 		if err != nil {
 			return out, fmt.Errorf("encrypt email: %w", err)
 		}
@@ -122,7 +122,7 @@ func (r *EmployeeRepository) encryptPII(fullName, nationalID, dob, email string)
 
 func (r *EmployeeRepository) decryptString(enc *string, legacyPlain string) (string, error) {
 	if enc != nil && *enc != "" {
-		return platform.DecryptField(r.piiKey, *enc)
+		return r.piiKeyring.DecryptField("", *enc)
 	}
 	return legacyPlain, nil
 }

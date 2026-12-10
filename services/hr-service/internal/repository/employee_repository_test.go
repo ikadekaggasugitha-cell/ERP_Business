@@ -11,11 +11,11 @@ import (
 )
 
 func TestEmployeePIIEncryptionRoundTripAndMasking(t *testing.T) {
-	key, err := platform.LoadPIIKey()
+	kr, err := platform.LoadPIIKeyring()
 	if err != nil {
-		t.Fatalf("LoadPIIKey: %v", err)
+		t.Fatalf("LoadPIIKeyring: %v", err)
 	}
-	repo := NewEmployeeRepository(nil, key)
+	repo := NewEmployeeRepository(nil, kr)
 
 	enc, err := repo.encryptPII("Budi Santoso", "3174011234560009", "1992-08-17", "budi@sinergi.co.id")
 	if err != nil {

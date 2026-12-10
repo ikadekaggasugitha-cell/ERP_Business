@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sinergiinvestasiproperti/erp/services/shared/telemetry"
 )
 
 // CorrelationUUID converts the request Correlation ID into a UUID for DB storage.
@@ -135,6 +136,7 @@ func strconvQuoteVersion(v int32) string {
 // ServeHTTP starts the HTTP server, waits for SIGINT/SIGTERM, drains HTTP first,
 // then cancels background workers and waits for wg before returning.
 func ServeHTTP(ctx context.Context, cancel context.CancelFunc, service, addr string, handler http.Handler, wg *sync.WaitGroup, cleanup ...func()) {
+	tracer := telemetry.InitFromEnv(service)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -175,6 +177,9 @@ func ServeHTTP(ctx context.Context, cancel context.CancelFunc, service, addr str
 			fn()
 		}
 	}
+	tsc, tscCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	_ = tracer.Shutdown(tsc)
+	tscCancel()
 	log.Printf("%s stopped cleanly", service)
 }
 

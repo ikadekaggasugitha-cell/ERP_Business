@@ -81,6 +81,21 @@ var DomainTopics = []string{
 	"erp.maintenance.workorder.parts_requested.v1",
 	"erp.maintenance.workorder.completed.v1",
 	"erp.crm.opportunity.won.v1",
+	"erp.ap.payment_run.executed.v1",
+	"erp.ar.dunning.sent.v1",
+	"erp.crm.lead.qualified.v1",
+	"erp.crm.lead.converted.v1",
+	"erp.dimension.internal_order.settled.v1",
+	"erp.financialclose.fx_revaluation.completed.v1",
+	"erp.fixedasset.asset.transferred.v1",
+	"erp.fixedasset.asset.revalued.v1",
+	"erp.hr.expense.reimbursed.v1",
+	"erp.inventory.stock_opname.posted.v1",
+	"erp.inventory.qm.decision_recorded.v1",
+	"erp.maintenance.work_order.created.v1",
+	"erp.project.change_order.approved.v1",
+	"erp.sales.freight.delivered.v1",
+	"erp.treasury.payment.unreconciled.v1",
 }
 
 // StreamEvent matches both frontend RealtimeEvent (`timestamp`, `payload`) and Go EventEnvelope (`occurredAt`, `data`).

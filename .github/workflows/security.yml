@@ -1,7 +1,7 @@
 name: security-scan
 
-# Advisory phase: findings are reported (job summary + SARIF) but never fail the build.
-# To promote to blocking for Critical/High, remove `continue-on-error` and set Trivy `exit-code: "1"`.
+# Blocking gate mode: Critical/High vulnerabilities or audit failures fail CI.
+# CodeQL SARIF upload steps remain non-fatal when GitHub Code Scanning is disabled.
 on:
   push:
     branches: [main]
@@ -17,7 +17,6 @@ permissions:
 jobs:
   govulncheck:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -35,11 +34,10 @@ jobs:
             (cd "$dir" && govulncheck ./...) || status=1
             echo "::endgroup::"
           done
-          [ "$status" -eq 0 ] || echo "::warning::govulncheck reported findings (advisory)"
+          exit "$status"
 
   frontend-audit:
     runs-on: ubuntu-latest
-    continue-on-error: true
     defaults:
       run:
         working-directory: apps/web-spa
@@ -48,11 +46,10 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 9
-      - run: pnpm audit --prod --audit-level=high || echo "::warning::pnpm audit reported findings (advisory)"
+      - run: pnpm audit --prod --audit-level=high
 
   trivy-config:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: aquasecurity/trivy-action@v0.36.0
@@ -60,7 +57,7 @@ jobs:
           scan-type: config
           scan-ref: deploy
           severity: CRITICAL,HIGH
-          exit-code: "0"
+          exit-code: "1"
           format: sarif
           output: trivy-config.sarif
       - uses: github/codeql-action/upload-sarif@v3
@@ -72,7 +69,6 @@ jobs:
 
   trivy-fs:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: aquasecurity/trivy-action@v0.36.0
@@ -81,7 +77,7 @@ jobs:
           scan-ref: .
           scanners: vuln,secret
           severity: CRITICAL,HIGH
-          exit-code: "0"
+          exit-code: "1"
           format: sarif
           output: trivy-fs.sarif
       - uses: github/codeql-action/upload-sarif@v3

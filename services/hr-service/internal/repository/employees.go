@@ -93,24 +93,28 @@ func (r *EmployeeRepository) GetByID(ctx context.Context, scope []uuid.UUID, id 
 
 func (r *EmployeeRepository) FindByNationalID(ctx context.Context, scope []uuid.UUID, nationalID string) (EmployeeDTO, error) {
 	var out EmployeeDTO
-	hash := platform.HashLookup(r.piiKey, nationalID)
-	if hash == "" {
+	hashes := r.piiKeyring.HashLookupCandidates(nationalID)
+	if len(hashes) == 0 {
 		return out, httpx.BadRequest("nationalId tidak boleh kosong")
 	}
 	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
-		row, err := r.q.WithTx(tx).GetEmployeeByNationalIDHash(ctx, &hash)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return httpx.NotFound("employee tidak ditemukan")
+		qt := r.q.WithTx(tx)
+		for _, h := range hashes {
+			hash := h
+			row, err := qt.GetEmployeeByNationalIDHash(ctx, &hash)
+			if err == nil {
+				out, err = r.toDTO(
+					row.ID, row.OrganizationID, row.EmployeeNo, row.FullName,
+					row.EncryptedFullName, row.EncryptedNationalID, row.EncryptedDob, row.EncryptedEmail,
+					row.DateOfBirth, row.Email, row.HireDate, row.Status, row.UserRefID, row.RowVersion,
+				)
+				return err
 			}
-			return httpx.MapDBError(err, "")
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return httpx.MapDBError(err, "")
+			}
 		}
-		out, err = r.toDTO(
-			row.ID, row.OrganizationID, row.EmployeeNo, row.FullName,
-			row.EncryptedFullName, row.EncryptedNationalID, row.EncryptedDob, row.EncryptedEmail,
-			row.DateOfBirth, row.Email, row.HireDate, row.Status, row.UserRefID, row.RowVersion,
-		)
-		return err
+		return httpx.NotFound("employee tidak ditemukan")
 	})
 	return out, err
 }
