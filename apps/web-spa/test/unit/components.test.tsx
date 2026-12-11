@@ -14,6 +14,7 @@ import { MoneyInput } from '../../src/components/ui/MoneyInput';
 import { SideDrawer } from '../../src/components/ui/SideDrawer';
 import { StatusBadge } from '../../src/components/ui/StatusBadge';
 import i18n from '../../src/lib/i18n';
+import { ERP_BARCODE_SCANNED_EVENT, useBarcodeScanner } from '../../src/lib/use-barcode-scanner';
 import { useUiStore } from '../../src/store/ui-store';
 
 function wrapWithProviders(ui: React.ReactNode) {
@@ -364,5 +365,101 @@ describe('4-Pillar UI Components', () => {
     );
     fireEvent.keyDown(window, { key: 's', ctrlKey: true });
     expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('VirtualizedTable focuses search on / shortcut without hijacking inputs', () => {
+    const onSearchChange = vi.fn();
+    wrapWithProviders(
+      <div>
+        <input aria-label="Other input" />
+        <VirtualizedTable
+          data={[{ id: '1', code: 'INV-01', name: 'Widget' }]}
+          columns={[
+            { header: 'Code', accessorKey: 'code' },
+            { header: 'Name', accessorKey: 'name' },
+          ]}
+          toolbar={{
+            searchValue: '',
+            onSearchChange,
+            searchPlaceholder: 'Filter items...',
+          }}
+        />
+      </div>
+    );
+
+    const otherInput = screen.getByLabelText('Other input');
+    const searchInput = screen.getByPlaceholderText('Filter items...');
+    otherInput.focus();
+    fireEvent.keyDown(otherInput, { key: '/' });
+    expect(document.activeElement).toBe(otherInput);
+
+    otherInput.blur();
+    fireEvent.keyDown(window, { key: '/' });
+    expect(document.activeElement).toBe(searchInput);
+  });
+
+  it('VirtualizedTable supports 2D arrow cell navigation and Enter row activation', () => {
+    const onRowClick = vi.fn();
+    wrapWithProviders(
+      <VirtualizedTable
+        data={[
+          { id: 'r1', code: 'A1', name: 'Row One' },
+          { id: 'r2', code: 'A2', name: 'Row Two' },
+        ]}
+        columns={[
+          { header: 'Code', accessorKey: 'code' },
+          { header: 'Name', accessorKey: 'name' },
+        ]}
+        onRowClick={onRowClick}
+      />
+    );
+
+    const grid = screen.getByRole('grid');
+    fireEvent.keyDown(grid, { key: 'ArrowDown' });
+    let focusedCell = grid.querySelector('[data-focused-cell="true"]');
+    expect(focusedCell?.textContent).toBe('A1');
+
+    fireEvent.keyDown(grid, { key: 'ArrowRight' });
+    focusedCell = grid.querySelector('[data-focused-cell="true"]');
+    expect(focusedCell?.textContent).toBe('Row One');
+
+    fireEvent.keyDown(grid, { key: 'ArrowDown' });
+    focusedCell = grid.querySelector('[data-focused-cell="true"]');
+    expect(focusedCell?.textContent).toBe('Row Two');
+
+    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
+    focusedCell = grid.querySelector('[data-focused-cell="true"]');
+    expect(focusedCell?.textContent).toBe('A2');
+
+    fireEvent.keyDown(grid, { key: 'Enter' });
+    expect(onRowClick).toHaveBeenCalledWith({ id: 'r2', code: 'A2', name: 'Row Two' });
+  });
+
+  it('useBarcodeScanner forwards erp:barcode-scanned CustomEvent payloads', () => {
+    const onScan = vi.fn();
+    function ScannerHarness() {
+      useBarcodeScanner(onScan);
+      return <div>scanner-ready</div>;
+    }
+    wrapWithProviders(<ScannerHarness />);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(ERP_BARCODE_SCANNED_EVENT, {
+          detail: { barcode: '  SKU-100  ', source: 'hid', timestamp: 1700000000000 },
+        })
+      );
+      window.dispatchEvent(
+        new CustomEvent(ERP_BARCODE_SCANNED_EVENT, {
+          detail: { barcode: '   ', source: 'hid', timestamp: 1700000000001 },
+        })
+      );
+    });
+
+    expect(onScan).toHaveBeenCalledTimes(1);
+    expect(onScan).toHaveBeenCalledWith(
+      'SKU-100',
+      expect.objectContaining({ barcode: 'SKU-100', source: 'hid' })
+    );
   });
 });

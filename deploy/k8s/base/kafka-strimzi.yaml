@@ -1156,3 +1156,87 @@ spec:
   config:
     retention.ms: "604800000"
     min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.document.uploaded.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.document.versioned.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.document.archived.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.notification.message.sent.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.notification.webhook.delivered.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: erp.notification.webhook.received.v1
+  namespace: erp-platform
+  labels:
+    strimzi.io/cluster: erp-kafka
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    retention.ms: "604800000"
+    min.insync.replicas: "2"

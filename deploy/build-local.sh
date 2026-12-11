@@ -13,7 +13,8 @@ SERVICES=(
   hr-service payroll-service reporting-service currency-service
   dimension-service fixedasset-service budget-service financialclose-service
   consolidation-service project-service asset-service maintenance-service
-  crm-service localization-service api-gateway
+  crm-service localization-service document-service notification-service
+  api-gateway
 )
 
 total=${#SERVICES[@]}

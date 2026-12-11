@@ -19,8 +19,27 @@ func (s *Server) exportDisbursement(w http.ResponseWriter, r *http.Request) {
 	format := strings.ToUpper(httpx.DefaultString(r.URL.Query().Get("format"), "BIFAST"))
 	switch format {
 	case "BIFAST", "LLG", "SKN":
+	case "ISO20022", "PAIN001":
+		payments, _, err := s.repo.ListWithCount(r.Context(), scope, treasurydb.ListPaymentsParams{
+			Limit:  1000,
+			Offset: 0,
+		})
+		if err != nil {
+			httpx.WriteError(w, r, httpx.MapDBError(err, ""))
+			return
+		}
+		xmlBytes, err := RenderPain001(payments)
+		if err != nil {
+			httpx.WriteError(w, r, httpx.Internal("gagal merender pain.001"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="disbursement-pain001.xml"`)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(xmlBytes)
+		return
 	default:
-		httpx.WriteError(w, r, httpx.BadRequest("format harus BIFAST, LLG, atau SKN"))
+		httpx.WriteError(w, r, httpx.BadRequest("format harus BIFAST, LLG, SKN, ISO20022, atau PAIN001"))
 		return
 	}
 

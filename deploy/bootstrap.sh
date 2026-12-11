@@ -9,7 +9,7 @@ APP_USER="${ERP_APP_USER:-erp_app}"
 APP_PASSWORD="${ERP_APP_PASSWORD:-app}"
 PSQL="psql -h $PGHOST -U $PGUSER -v ON_ERROR_STOP=1"
 
-ALL_DBS="gl_db ap_db ar_db coa_db tax_db treasury_db user_db security_db masterdata_db org_db workflow_db procurement_db inventory_db manufacturing_db sales_db hr_db payroll_db reporting_db audit_db currency_db asset_db budget_db consolidation_db crm_db dimension_db financialclose_db fixedasset_db localization_db maintenance_db project_db"
+ALL_DBS="gl_db ap_db ar_db coa_db tax_db treasury_db user_db security_db masterdata_db org_db workflow_db procurement_db inventory_db manufacturing_db sales_db hr_db payroll_db reporting_db audit_db currency_db asset_db budget_db consolidation_db crm_db dimension_db financialclose_db fixedasset_db localization_db maintenance_db project_db document_db notification_db"
 
 echo "bootstrap: waiting for postgres at $PGHOST..."
 until pg_isready -h "$PGHOST" -U "$PGUSER" >/dev/null 2>&1; do sleep 1; done
@@ -32,4 +32,4 @@ BEGIN
   END IF;
 END \$\$;
 "
-echo "bootstrap: done (30 DBs + roles + $APP_USER login)"
+echo "bootstrap: done (32 DBs + roles + $APP_USER login)"

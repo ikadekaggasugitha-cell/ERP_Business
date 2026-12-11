@@ -149,6 +149,46 @@ func (r *RoleRepository) RevokePermissionAndEmit(ctx context.Context, scope []uu
 	return n, err
 }
 
+func (r *RoleRepository) CreateRoleScopeAndEmit(ctx context.Context, scope []uuid.UUID, arg securitydb.CreateRoleScopeParams, ev securitydb.InsertOutboxParams) (securitydb.CreateRoleScopeRow, error) {
+	var out securitydb.CreateRoleScopeRow
+	err := r.db.WithTenantWriteScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		if _, e := q.GetRole(ctx, arg.RoleID); e != nil {
+			return e
+		}
+		var e error
+		if out, e = q.CreateRoleScope(ctx, arg); e != nil {
+			return e
+		}
+		return q.InsertOutbox(ctx, ev)
+	})
+	return out, err
+}
+
+func (r *RoleRepository) ListRoleScopes(ctx context.Context, scope []uuid.UUID, roleID uuid.UUID) ([]securitydb.ListRoleScopesRow, error) {
+	var out []securitydb.ListRoleScopesRow
+	err := r.db.WithOrgReadScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		if _, e := q.GetRole(ctx, roleID); e != nil {
+			return e
+		}
+		var e error
+		out, e = q.ListRoleScopes(ctx, roleID)
+		return e
+	})
+	return out, err
+}
+
+func (r *RoleRepository) DeleteRoleScope(ctx context.Context, scope []uuid.UUID, arg securitydb.DeleteRoleScopeParams) (int64, error) {
+	var n int64
+	err := r.db.WithTenantWriteScope(ctx, scope, func(tx pgx.Tx) error {
+		var e error
+		n, e = r.q.WithTx(tx).DeleteRoleScope(ctx, arg)
+		return e
+	})
+	return n, err
+}
+
 func (r *RoleRepository) DrainAndPublish(ctx context.Context, limit int32, pub *eventbus.Publisher) (int, error) {
 	return eventbus.DrainOutbox(ctx, r.db.Pool, pub, func(ctx context.Context, tx pgx.Tx) ([]eventbus.OutboxItem, error) {
 		q := r.q.WithTx(tx)

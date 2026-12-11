@@ -97,6 +97,7 @@ jobs:
           - crm_db
           - currency_db
           - dimension_db
+          - document_db
           - financialclose_db
           - fixedasset_db
           - gl_db
@@ -106,6 +107,7 @@ jobs:
           - maintenance_db
           - manufacturing_db
           - masterdata_db
+          - notification_db
           - org_db
           - payroll_db
           - procurement_db
@@ -172,6 +174,7 @@ jobs:
           - crm_db
           - currency_db
           - dimension_db
+          - document_db
           - financialclose_db
           - fixedasset_db
           - gl_db
@@ -181,6 +184,7 @@ jobs:
           - maintenance_db
           - manufacturing_db
           - masterdata_db
+          - notification_db
           - org_db
           - payroll_db
           - procurement_db

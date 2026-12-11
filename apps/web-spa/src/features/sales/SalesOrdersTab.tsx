@@ -36,6 +36,8 @@ export interface SalesOrdersTabProps {
   loadingEditSoId: string | null;
   onEditSo: (so: SalesOrderRecord) => void;
   onMutated: () => void;
+  search?: string;
+  onSearchChange?: (search: string) => void;
 }
 
 export function SalesOrdersTab({
@@ -58,8 +60,12 @@ export function SalesOrdersTab({
   loadingEditSoId,
   onEditSo,
   onMutated,
+  search: controlledSearch,
+  onSearchChange,
 }: SalesOrdersTabProps) {
-  const [search, setSearch] = useState('');
+  const [localSearch, setLocalSearch] = useState('');
+  const search = controlledSearch ?? localSearch;
+  const setSearch = onSearchChange ?? setLocalSearch;
   const [selectedSoId, setSelectedSoId] = useState<string | null>(null);
   const [deletingSo, setDeletingSo] = useState<SalesOrderRecord | null>(null);
   const [confirmingSo, setConfirmingSo] = useState<SalesOrderRecord | null>(null);

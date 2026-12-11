@@ -17,7 +17,7 @@ LIMIT $1 OFFSET $2;
 
 -- Filtered list of audit entries with optional entity_type / action / time-range / entity_id / correlation_id predicates.
 -- name: ListAuditLogsFiltered :many
-SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, correlation_id
+SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, correlation_id, prev_hash, row_hash
 FROM audit.audit_log
 WHERE (sqlc.arg(entity_type)::text = '' OR entity_type = sqlc.arg(entity_type)::text)
   AND (sqlc.arg(action)::text = '' OR action = sqlc.arg(action)::text)
@@ -46,14 +46,23 @@ WHERE organization_id = $1 AND entity_type = $2
 ORDER BY occurred_at DESC
 LIMIT $3 OFFSET $4;
 
+-- Latest persisted hash per organization for chaining new immutable entries.
+-- name: GetLatestAuditRowHash :one
+SELECT row_hash
+FROM audit.audit_log
+WHERE organization_id = $1 AND row_hash IS NOT NULL
+ORDER BY occurred_at DESC, id DESC
+LIMIT 1;
+
 -- Append path of the consumer: persists one consumed domain event into the
 -- append-only audit trail. RETURNING the composite PK (id, occurred_at).
 -- name: RecordAuditLog :one
 INSERT INTO audit.audit_log (
-    occurred_at, organization_id, actor_id, action, entity_type,
-    entity_id, before_value, after_value, reason, correlation_id
+    id, occurred_at, organization_id, actor_id, action, entity_type,
+    entity_id, before_value, after_value, reason, correlation_id,
+    prev_hash, row_hash
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 )
 RETURNING id, occurred_at;
 

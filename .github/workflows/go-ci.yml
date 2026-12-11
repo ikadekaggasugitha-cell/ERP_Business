@@ -63,6 +63,8 @@ jobs:
           - asset-service
           - maintenance-service
           - crm-service
+          - document-service
+          - notification-service
     defaults:
       run:
         working-directory: services/${{ matrix.service }}

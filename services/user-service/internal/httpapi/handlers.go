@@ -23,6 +23,10 @@ type Store interface {
 	DeleteUser(ctx context.Context, scope []uuid.UUID, arg userdb.DeleteAppUserParams) (int64, error)
 	AssignRoleAndEmit(ctx context.Context, scope []uuid.UUID, arg userdb.CreateUserOrgAssignmentParams, ev userdb.InsertOutboxParams) (userdb.CreateUserOrgAssignmentRow, error)
 	RemoveRoleAndEmit(ctx context.Context, scope []uuid.UUID, arg userdb.RemoveUserOrgAssignmentParams, ev userdb.InsertOutboxParams) (int64, error)
+	LinkIdentityAndEmit(ctx context.Context, scope []uuid.UUID, arg userdb.CreateUserIdentityParams, ev userdb.InsertOutboxParams) (userdb.CreateUserIdentityRow, error)
+	ListIdentities(ctx context.Context, scope []uuid.UUID, userID uuid.UUID) ([]userdb.ListUserIdentitiesRow, error)
+	GetByIdentityWithRoles(ctx context.Context, scope []uuid.UUID, provider, subject string) (userdb.UsrAppUser, []userdb.ListUserOrgAssignmentsRow, error)
+	UnlinkIdentity(ctx context.Context, scope []uuid.UUID, arg userdb.DeleteUserIdentityParams) (int64, error)
 }
 
 type Server struct {
@@ -39,6 +43,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /users/provision", s.provisionUser)
 	mux.HandleFunc("GET /users", s.list)
 	mux.HandleFunc("GET /users/lookup", s.getByUsername)
+	mux.HandleFunc("GET /users/by-identity", s.getByIdentity)
 	mux.HandleFunc("GET /users/{id}", s.get)
 	mux.HandleFunc("PUT /users/{id}", s.update)
 	mux.HandleFunc("DELETE /users/{id}", s.deleteUser)
@@ -46,6 +51,9 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /users/{id}/roles", s.listRoles)
 	mux.HandleFunc("POST /users/{id}/roles", s.assignRole)
 	mux.HandleFunc("DELETE /users/{id}/roles/{roleId}", s.removeRole)
+	mux.HandleFunc("GET /users/{id}/identities", s.listIdentities)
+	mux.HandleFunc("POST /users/{id}/identities", s.linkIdentity)
+	mux.HandleFunc("DELETE /users/{id}/identities/{identityId}", s.unlinkIdentity)
 }
 
 type createReq struct {

@@ -21,6 +21,8 @@ CREATE TABLE audit.audit_log (
     after_value      jsonb,
     reason           text,
     correlation_id   uuid         NOT NULL,
+    prev_hash        char(64),
+    row_hash         char(64),
     PRIMARY KEY (id, occurred_at)
 );
 

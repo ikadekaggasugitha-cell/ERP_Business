@@ -53,6 +53,21 @@ func TestRouterMatchAndStripPrefix(t *testing.T) {
 	if _, ok := router.Match("/api/v1/attendance-logs"); !ok {
 		t.Fatal("expected match for /api/v1/attendance-logs")
 	}
+	if _, ok := router.Match("/api/v1/documents"); !ok {
+		t.Fatal("expected match for /api/v1/documents")
+	}
+	if _, ok := router.Match("/api/v1/attachments"); !ok {
+		t.Fatal("expected match for /api/v1/attachments")
+	}
+	if _, ok := router.Match("/api/v1/notifications/send"); !ok {
+		t.Fatal("expected match for /api/v1/notifications/send")
+	}
+	if _, ok := router.Match("/api/v1/webhooks/endpoints"); !ok {
+		t.Fatal("expected match for /api/v1/webhooks/endpoints")
+	}
+	if _, ok := router.Match("/api/v1/webhooks/inbound/stripe"); !ok {
+		t.Fatal("expected match for /api/v1/webhooks/inbound/stripe")
+	}
 	if _, ok := router.Match("/api/v1/unknown-resource"); ok {
 		t.Fatal("unexpected match for /api/v1/unknown-resource")
 	}

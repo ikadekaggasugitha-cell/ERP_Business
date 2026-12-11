@@ -16,9 +16,11 @@ import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import { toast } from 'sonner';
 import { Decimal, formatCurrency, formatNumber, multiplyDecimals } from '@/lib/decimal';
 import { formatCodeName, indexById } from '@/lib/feature-utils';
 import { hasUserPermission } from '@/lib/permissions';
+import { useBarcodeScanner } from '@/lib/use-barcode-scanner';
 import { useAuthStore } from '@/store/auth-store';
 import { useUiStore } from '@/store/ui-store';
 import {
@@ -105,6 +107,31 @@ function InventoryContent() {
   const itemMap = useMemo(() => indexById(itemLookupQuery.data ?? []), [itemLookupQuery.data]);
   const formatWarehouseLabel = useCallback((whId: string) => formatCodeName(warehouseMap, whId), [warehouseMap]);
   const formatItemLabel = useCallback((itemId: string) => formatCodeName(itemMap, itemId), [itemMap]);
+
+  useBarcodeScanner(
+    (code) => {
+      const needle = code.toLowerCase();
+      if (activeTab === 'warehouses') {
+        setWarehouseSearch(code);
+        toast.info(`Filter warehouse: ${code}`);
+        return;
+      }
+      const matchedItem = (itemLookupQuery.data ?? []).find(
+        (it) =>
+          it.id.toLowerCase() === needle ||
+          it.code.toLowerCase() === needle ||
+          it.name.toLowerCase().includes(needle)
+      );
+      if (matchedItem) {
+        setBalanceItemFilter(matchedItem.id);
+        setBalancePage(1);
+        toast.info(`Stock filtered for ${matchedItem.code}`);
+      } else {
+        toast.info(`Scanned barcode: ${code}`);
+      }
+    },
+    activeTab !== 'rf-scanner'
+  );
 
   const invalidateInventory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['stock-balances'] });

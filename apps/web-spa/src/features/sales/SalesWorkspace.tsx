@@ -14,8 +14,10 @@ import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import { toast } from 'sonner';
 import { Decimal, formatCurrency } from '../../lib/decimal';
 import { hasUserPermission } from '../../lib/permissions';
+import { useBarcodeScanner } from '../../lib/use-barcode-scanner';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -46,6 +48,7 @@ function SalesContent() {
   const [activeTab, setActiveTab] = useState<'orders' | 'deliveries' | 'pricing' | 'freight' | 'returns-aatp'>('orders');
   const [soPage, setSoPage] = useState(1);
   const [soStatusFilter, setSoStatusFilter] = useState('ALL');
+  const [soSearch, setSoSearch] = useState('');
   const [delPage, setDelPage] = useState(1);
 
   const [soDialogOpen, setSoDialogOpen] = useState(false);
@@ -129,6 +132,26 @@ function SalesContent() {
     () => deliveriesQuery.data?.items ?? [],
     [deliveriesQuery.data?.items]
   );
+
+  useBarcodeScanner((code) => {
+    const needle = code.toLowerCase();
+    const matchedOrder = rawOrders.find(
+      (o) => o.id.toLowerCase() === needle || o.soNo.toLowerCase() === needle
+    );
+    if (matchedOrder) {
+      setSoSearch(matchedOrder.soNo);
+      toast.info(`Sales Order matched: ${matchedOrder.soNo}`);
+      return;
+    }
+    const matchedItem = (itemsLookupQuery.data ?? []).find(
+      (it) =>
+        it.id.toLowerCase() === needle ||
+        it.code.toLowerCase() === needle ||
+        it.name.toLowerCase().includes(needle)
+    );
+    setSoSearch(matchedItem ? matchedItem.code : code);
+    toast.info(matchedItem ? `Barcode SKU matched: ${matchedItem.code}` : `Barcode scanned: ${code}`);
+  });
 
   // Exact fixed-point Decimal KPI
   const totalSalesPipeline = useMemo(
@@ -279,6 +302,8 @@ function SalesContent() {
             loadingEditSoId={loadingEditSoId}
             onEditSo={(so) => void openEditSo(so)}
             onMutated={invalidateSales}
+            search={soSearch}
+            onSearchChange={setSoSearch}
           />
         </TabsContent>
 

@@ -81,6 +81,26 @@ DELETE FROM sec.role_permission
 WHERE role_id = $1 AND permission_id = $2
   AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid;
 
+-- name: CreateRoleScope :one
+INSERT INTO sec.role_scope (
+    organization_id, role_id, scope_type, organization_ref_id, created_by
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+RETURNING id, row_version;
+
+-- name: ListRoleScopes :many
+SELECT id, organization_id, role_id, scope_type, organization_ref_id, row_version
+FROM sec.role_scope
+WHERE role_id = $1 AND deleted_at IS NULL
+ORDER BY created_at;
+
+-- name: DeleteRoleScope :execrows
+UPDATE sec.role_scope
+SET deleted_at = now(), updated_by = $4
+WHERE id = $1 AND role_id = $2 AND row_version = $3 AND deleted_at IS NULL
+  AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid;
+
 -- name: InsertOutbox :exec
 INSERT INTO sec.outbox (aggregate_type, aggregate_id, event_type, payload, organization_id, correlation_id)
 VALUES ($1, $2, $3, $4, $5, $6);

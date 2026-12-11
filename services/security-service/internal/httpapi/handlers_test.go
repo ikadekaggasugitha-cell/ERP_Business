@@ -84,6 +84,24 @@ func (f *fakeSecurityStore) RevokePermissionAndEmit(_ context.Context, _ []uuid.
 	return 1, nil
 }
 
+func (f *fakeSecurityStore) CreateRoleScopeAndEmit(_ context.Context, scope []uuid.UUID, arg securitydb.CreateRoleScopeParams, _ securitydb.InsertOutboxParams) (securitydb.CreateRoleScopeRow, error) {
+	return securitydb.CreateRoleScopeRow{ID: uuid.MustParse("40000000-0000-0000-0000-000000000001"), RowVersion: 1}, nil
+}
+
+func (f *fakeSecurityStore) ListRoleScopes(_ context.Context, scope []uuid.UUID, roleID uuid.UUID) ([]securitydb.ListRoleScopesRow, error) {
+	return []securitydb.ListRoleScopesRow{{
+		ID:             uuid.MustParse("40000000-0000-0000-0000-000000000001"),
+		OrganizationID: scope[0],
+		RoleID:         roleID,
+		ScopeType:      "organization",
+		RowVersion:     1,
+	}}, nil
+}
+
+func (f *fakeSecurityStore) DeleteRoleScope(_ context.Context, _ []uuid.UUID, _ securitydb.DeleteRoleScopeParams) (int64, error) {
+	return 1, nil
+}
+
 func secHdrs(perms string) map[string]string {
 	return map[string]string{
 		"X-Org-Scope":   "00000000-0000-0000-0000-000000000001",
@@ -159,6 +177,30 @@ func TestSecurityRolesPermissionsAndSystemLock(t *testing.T) {
 		"permissionId": "30000000-0000-0000-0000-000000000099",
 	}, subHdrs); rr.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for SUBSIDIARY_ADMIN granting consolidation permission ID without code, got %d", rr.Code)
+	}
+}
+
+func TestRoleScopeEndpoints(t *testing.T) {
+	mux := http.NewServeMux()
+	NewServer(&fakeSecurityStore{}).Register(mux)
+	h := httpx.Middleware(mux)
+
+	hdrs := secHdrs("security:read,security:write")
+	hdrs["Idempotency-Key"] = "scope-create-1"
+	hdrs["If-Match"] = `"1"`
+	rolePath := "/roles/10000000-0000-0000-0000-000000000021/scopes"
+
+	if rr := sendReq(t, h, http.MethodPost, rolePath, map[string]any{"scopeType": "invalid"}, hdrs); rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on invalid scopeType, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := sendReq(t, h, http.MethodPost, rolePath, map[string]any{"scopeType": "branch", "organizationRefId": "00000000-0000-0000-0000-000000000001"}, hdrs); rr.Code != http.StatusCreated {
+		t.Fatalf("expected 201 creating role scope, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := sendReq(t, h, http.MethodGet, rolePath, nil, hdrs); rr.Code != http.StatusOK || !bytes.Contains(rr.Body.Bytes(), []byte(`"scopeType":"organization"`)) {
+		t.Fatalf("expected 200 listing role scopes, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := sendReq(t, h, http.MethodDelete, rolePath+"/40000000-0000-0000-0000-000000000001", nil, hdrs); rr.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 deleting role scope, got %d: %s", rr.Code, rr.Body.String())
 	}
 }
 

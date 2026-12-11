@@ -4,8 +4,6 @@ package httpapi
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"sort"
@@ -49,6 +47,8 @@ type auditEventDTO struct {
 	EntityType     string     `json:"entityType"`
 	EntityID       *uuid.UUID `json:"entityId,omitempty"`
 	CorrelationID  uuid.UUID  `json:"correlationId"`
+	PrevHash       *string    `json:"prevHash,omitempty"`
+	RowHash        *string    `json:"rowHash,omitempty"`
 }
 
 type auditEventDetailDTO struct {
@@ -87,6 +87,8 @@ func (s *Server) listAuditEvents(w http.ResponseWriter, r *http.Request) {
 			EntityType:     row.EntityType,
 			EntityID:       row.EntityID,
 			CorrelationID:  row.CorrelationID,
+			PrevHash:       trimHashPtr(row.PrevHash),
+			RowHash:        trimHashPtr(row.RowHash),
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, httpx.ListEnvelope{
@@ -120,11 +122,24 @@ func (s *Server) getAuditEvent(w http.ResponseWriter, r *http.Request) {
 			EntityType:     row.EntityType,
 			EntityID:       row.EntityID,
 			CorrelationID:  row.CorrelationID,
+			PrevHash:       trimHashPtr(row.PrevHash),
+			RowHash:        trimHashPtr(row.RowHash),
 		},
 		BeforeValue: rawOrNil(row.BeforeValue),
 		AfterValue:  rawOrNil(row.AfterValue),
 		Reason:      row.Reason,
 	})
+}
+
+func trimHashPtr(v *string) *string {
+	if v == nil {
+		return nil
+	}
+	s := strings.TrimSpace(*v)
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func rawOrNil(b []byte) json.RawMessage {
@@ -252,6 +267,8 @@ func (s *Server) exportAuditEvents(w http.ResponseWriter, r *http.Request) {
 			EntityType:     row.EntityType,
 			EntityID:       row.EntityID,
 			CorrelationID:  row.CorrelationID,
+			PrevHash:       trimHashPtr(row.PrevHash),
+			RowHash:        trimHashPtr(row.RowHash),
 		})
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="audit-events.json"`)
@@ -284,31 +301,59 @@ func (s *Server) verifyAuditChain(w http.ResponseWriter, r *http.Request) {
 		return ordered[i].ID.String() < ordered[j].ID.String()
 	})
 
-	genesisSum := sha256.Sum256([]byte("erp-audit-genesis"))
-	genesisHash := hex.EncodeToString(genesisSum[:])
+	genesisHash := repository.GenesisHash()
 	headHash := genesisHash
+	lastHashByOrg := make(map[uuid.UUID]string)
+	persistedCount := 0
+	mismatchCount := 0
+	brokenAtID := ""
+
 	for _, row := range ordered {
-		h := sha256.New()
-		h.Write([]byte(headHash))
-		h.Write([]byte("|"))
-		h.Write([]byte(row.ID.String()))
-		h.Write([]byte("|"))
-		h.Write([]byte(row.OccurredAt.Time.UTC().Format(time.RFC3339Nano)))
-		h.Write([]byte("|"))
-		h.Write([]byte(row.OrganizationID.String()))
-		h.Write([]byte("|"))
-		h.Write([]byte(row.Action))
-		h.Write([]byte("|"))
-		h.Write([]byte(row.EntityType))
-		h.Write([]byte("|"))
-		h.Write([]byte(row.CorrelationID.String()))
-		headHash = hex.EncodeToString(h.Sum(nil))
+		computedDynamic := repository.ComputeRowHash(
+			headHash, row.ID, row.OccurredAt.Time.UTC(), row.OrganizationID,
+			row.Action, row.EntityType, row.CorrelationID,
+		)
+		persistedRowHash := ""
+		if row.RowHash != nil {
+			persistedRowHash = strings.TrimSpace(*row.RowHash)
+		}
+		if persistedRowHash != "" {
+			persistedCount++
+			expectedPrev := lastHashByOrg[row.OrganizationID]
+			if expectedPrev == "" {
+				expectedPrev = genesisHash
+			}
+			rowPrev := ""
+			if row.PrevHash != nil {
+				rowPrev = strings.TrimSpace(*row.PrevHash)
+			}
+			expectedRow := repository.ComputeRowHash(
+				rowPrev, row.ID, row.OccurredAt.Time.UTC(), row.OrganizationID,
+				row.Action, row.EntityType, row.CorrelationID,
+			)
+			if rowPrev == "" || rowPrev != expectedPrev || persistedRowHash != expectedRow {
+				mismatchCount++
+				if brokenAtID == "" {
+					brokenAtID = row.ID.String()
+				}
+			}
+			lastHashByOrg[row.OrganizationID] = persistedRowHash
+			headHash = persistedRowHash
+			continue
+		}
+		headHash = computedDynamic
 	}
 
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"valid":       true,
-		"count":       len(ordered),
-		"genesisHash": genesisHash,
-		"headHash":    headHash,
-	})
+	resp := map[string]any{
+		"valid":          mismatchCount == 0,
+		"count":          len(ordered),
+		"persistedCount": persistedCount,
+		"mismatchCount":  mismatchCount,
+		"genesisHash":    genesisHash,
+		"headHash":       headHash,
+	}
+	if brokenAtID != "" {
+		resp["brokenAtId"] = brokenAtID
+	}
+	httpx.WriteJSON(w, http.StatusOK, resp)
 }

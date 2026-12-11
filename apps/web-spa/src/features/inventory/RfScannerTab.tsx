@@ -7,6 +7,7 @@ import { FormField } from '../../components/ui/FormField';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useBarcodeScanner } from '../../lib/use-barcode-scanner';
 import { createStockMovement } from './api';
 import type { MovementType } from './types';
 
@@ -54,6 +55,18 @@ export function RfScannerTab({
 
   const resolvedWh = warehouseId || defaultWarehouseId || warehouseSelectOptions.find((w) => w.value !== 'ALL')?.value || '';
   const resolvedItem = itemId || itemComboboxOptions[0]?.value || '';
+
+  useBarcodeScanner((code) => {
+    setBarcode(code);
+    const needle = code.toLowerCase();
+    const matched = itemComboboxOptions.find(
+      (i) => i.value.toLowerCase() === needle || i.label.toLowerCase().includes(needle)
+    );
+    if (matched) {
+      setItemId(matched.value);
+    }
+    toast.info(isId ? `Barcode dipindai: ${code}` : `Barcode scanned: ${code}`);
+  });
 
   const postMutation = useMutation({
     mutationFn: createStockMovement,

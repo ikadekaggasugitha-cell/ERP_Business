@@ -80,6 +80,33 @@ UPDATE usr.user_org_assignment
 SET deleted_at = now(), updated_by = $4
 WHERE user_id = $1 AND role_id = $2 AND organization_ref_id = $3 AND deleted_at IS NULL;
 
+-- name: CreateUserIdentity :one
+INSERT INTO usr.user_identity (
+    organization_id, user_id, provider, subject, created_by
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+RETURNING id, row_version;
+
+-- name: ListUserIdentities :many
+SELECT id, organization_id, user_id, provider, subject, row_version
+FROM usr.user_identity
+WHERE user_id = $1 AND deleted_at IS NULL
+ORDER BY provider, subject;
+
+-- name: GetAppUserByIdentity :one
+SELECT u.id, u.organization_id, u.username, u.email, u.full_name, u.status, u.default_organization_id,
+       u.created_at, u.created_by, u.updated_at, u.updated_by, u.deleted_at, u.row_version
+FROM usr.user_identity ui
+JOIN usr.app_user u ON u.id = ui.user_id
+WHERE LOWER(ui.provider) = LOWER($1) AND ui.subject = $2
+  AND ui.deleted_at IS NULL AND u.deleted_at IS NULL;
+
+-- name: DeleteUserIdentity :execrows
+UPDATE usr.user_identity
+SET deleted_at = now(), updated_by = $4
+WHERE id = $1 AND user_id = $2 AND row_version = $3 AND deleted_at IS NULL;
+
 -- name: InsertOutbox :exec
 -- Written inside the domain transaction (SDD-022): no dual-write.
 INSERT INTO usr.outbox (aggregate_type, aggregate_id, event_type, payload, organization_id, correlation_id)

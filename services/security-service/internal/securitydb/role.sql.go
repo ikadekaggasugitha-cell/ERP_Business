@@ -139,6 +139,41 @@ func (q *Queries) CreateRolePermission(ctx context.Context, arg CreateRolePermis
 	return result.RowsAffected(), nil
 }
 
+const createRoleScope = `-- name: CreateRoleScope :one
+INSERT INTO sec.role_scope (
+    organization_id, role_id, scope_type, organization_ref_id, created_by
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+RETURNING id, row_version
+`
+
+type CreateRoleScopeParams struct {
+	OrganizationID    uuid.UUID  `json:"organization_id"`
+	RoleID            uuid.UUID  `json:"role_id"`
+	ScopeType         string     `json:"scope_type"`
+	OrganizationRefID *uuid.UUID `json:"organization_ref_id"`
+	CreatedBy         uuid.UUID  `json:"created_by"`
+}
+
+type CreateRoleScopeRow struct {
+	ID         uuid.UUID `json:"id"`
+	RowVersion int32     `json:"row_version"`
+}
+
+func (q *Queries) CreateRoleScope(ctx context.Context, arg CreateRoleScopeParams) (CreateRoleScopeRow, error) {
+	row := q.db.QueryRow(ctx, createRoleScope,
+		arg.OrganizationID,
+		arg.RoleID,
+		arg.ScopeType,
+		arg.OrganizationRefID,
+		arg.CreatedBy,
+	)
+	var i CreateRoleScopeRow
+	err := row.Scan(&i.ID, &i.RowVersion)
+	return i, err
+}
+
 const deleteRole = `-- name: DeleteRole :execrows
 UPDATE sec.role
 SET deleted_at = now(), updated_by = $3
@@ -173,6 +208,33 @@ type DeleteRolePermissionParams struct {
 
 func (q *Queries) DeleteRolePermission(ctx context.Context, arg DeleteRolePermissionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteRolePermission, arg.RoleID, arg.PermissionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteRoleScope = `-- name: DeleteRoleScope :execrows
+UPDATE sec.role_scope
+SET deleted_at = now(), updated_by = $4
+WHERE id = $1 AND role_id = $2 AND row_version = $3 AND deleted_at IS NULL
+  AND organization_id <> '00000000-0000-0000-0000-000000000000'::uuid
+`
+
+type DeleteRoleScopeParams struct {
+	ID         uuid.UUID  `json:"id"`
+	RoleID     uuid.UUID  `json:"role_id"`
+	RowVersion int32      `json:"row_version"`
+	UpdatedBy  *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) DeleteRoleScope(ctx context.Context, arg DeleteRoleScopeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteRoleScope,
+		arg.ID,
+		arg.RoleID,
+		arg.RowVersion,
+		arg.UpdatedBy,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -360,6 +422,49 @@ func (q *Queries) ListRolePermissions(ctx context.Context, roleID uuid.UUID) ([]
 			&i.Code,
 			&i.Module,
 			&i.Action,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoleScopes = `-- name: ListRoleScopes :many
+SELECT id, organization_id, role_id, scope_type, organization_ref_id, row_version
+FROM sec.role_scope
+WHERE role_id = $1 AND deleted_at IS NULL
+ORDER BY created_at
+`
+
+type ListRoleScopesRow struct {
+	ID                uuid.UUID  `json:"id"`
+	OrganizationID    uuid.UUID  `json:"organization_id"`
+	RoleID            uuid.UUID  `json:"role_id"`
+	ScopeType         string     `json:"scope_type"`
+	OrganizationRefID *uuid.UUID `json:"organization_ref_id"`
+	RowVersion        int32      `json:"row_version"`
+}
+
+func (q *Queries) ListRoleScopes(ctx context.Context, roleID uuid.UUID) ([]ListRoleScopesRow, error) {
+	rows, err := q.db.Query(ctx, listRoleScopes, roleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoleScopesRow
+	for rows.Next() {
+		var i ListRoleScopesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.RoleID,
+			&i.ScopeType,
+			&i.OrganizationRefID,
+			&i.RowVersion,
 		); err != nil {
 			return nil, err
 		}

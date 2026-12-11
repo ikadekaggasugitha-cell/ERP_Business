@@ -85,6 +85,38 @@ func (f *fakeUserStore) RemoveRoleAndEmit(_ context.Context, _ []uuid.UUID, _ us
 	return 1, nil
 }
 
+func (f *fakeUserStore) LinkIdentityAndEmit(_ context.Context, _ []uuid.UUID, _ userdb.CreateUserIdentityParams, _ userdb.InsertOutboxParams) (userdb.CreateUserIdentityRow, error) {
+	return userdb.CreateUserIdentityRow{ID: uuid.MustParse("30000000-0000-0000-0000-000000000001"), RowVersion: 1}, nil
+}
+
+func (f *fakeUserStore) ListIdentities(_ context.Context, scope []uuid.UUID, userID uuid.UUID) ([]userdb.ListUserIdentitiesRow, error) {
+	return []userdb.ListUserIdentitiesRow{{
+		ID:             uuid.MustParse("30000000-0000-0000-0000-000000000001"),
+		OrganizationID: scope[0],
+		UserID:         userID,
+		Provider:       "oidc",
+		Subject:        "sub-123",
+		RowVersion:     1,
+	}}, nil
+}
+
+func (f *fakeUserStore) GetByIdentityWithRoles(_ context.Context, scope []uuid.UUID, provider, subject string) (userdb.UsrAppUser, []userdb.ListUserOrgAssignmentsRow, error) {
+	uid := uuid.MustParse("10000000-0000-0000-0000-000000000011")
+	return userdb.UsrAppUser{
+		ID:             uid,
+		OrganizationID: scope[0],
+		Username:       "federated." + provider,
+		Email:          subject + "@ex.co",
+		FullName:       "Federated User",
+		Status:         "Active",
+		RowVersion:     1,
+	}, []userdb.ListUserOrgAssignmentsRow{{ID: uuid.New(), UserID: uid, OrganizationRefID: scope[0], RoleID: uuid.New(), RowVersion: 1}}, nil
+}
+
+func (f *fakeUserStore) UnlinkIdentity(_ context.Context, _ []uuid.UUID, _ userdb.DeleteUserIdentityParams) (int64, error) {
+	return 1, nil
+}
+
 func userHeaders(perms string) map[string]string {
 	return map[string]string{
 		"X-Org-Scope":   "00000000-0000-0000-0000-000000000001",
@@ -235,5 +267,32 @@ func TestTieredAdminAntiEscalationRequiresRoleCode(t *testing.T) {
 		"roleCode": "SYSTEM_ADMIN",
 	}, hdrs); rr.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 when BRANCH_ADMIN assigns SYSTEM_ADMIN, got %d (%s)", rr.Code, rr.Body.String())
+	}
+}
+
+func TestUserIdentityFederationEndpoints(t *testing.T) {
+	mux := http.NewServeMux()
+	NewServer(&fakeUserStore{}).Register(mux)
+	h := httpx.Middleware(mux)
+
+	hdrs := userHeaders("user:read,user:write")
+	hdrs["Idempotency-Key"] = "id-link-1"
+	hdrs["If-Match"] = `"1"`
+	idPath := "/users/10000000-0000-0000-0000-000000000011/identities"
+
+	if rr := callHTTP(t, h, http.MethodPost, idPath, map[string]any{"provider": "oidc"}, hdrs); rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when subject missing, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodPost, idPath, map[string]any{"provider": "OIDC", "subject": "sub-123"}, hdrs); rr.Code != http.StatusCreated {
+		t.Fatalf("expected 201 linking identity, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodGet, idPath, nil, hdrs); rr.Code != http.StatusOK || !bytes.Contains(rr.Body.Bytes(), []byte(`"subject":"sub-123"`)) {
+		t.Fatalf("expected 200 listing identities, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodGet, "/users/by-identity?provider=oidc&subject=sub-123", nil, hdrs); rr.Code != http.StatusOK || !bytes.Contains(rr.Body.Bytes(), []byte(`"username":"federated.oidc"`)) {
+		t.Fatalf("expected 200 lookup by identity, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodDelete, idPath+"/30000000-0000-0000-0000-000000000001", nil, hdrs); rr.Code != http.StatusNoContent {
+		t.Fatalf("expected 204 unlinking identity, got %d: %s", rr.Code, rr.Body.String())
 	}
 }

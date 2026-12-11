@@ -248,6 +248,8 @@ paths:
   # Treasury Cashbank Service
   /api/v1/bank-accounts:
     get: { summary: List bank accounts, responses: { "200": { description: OK } } }
+  /api/v1/bank-accounts/{id}/statements/import-camt053:
+    post: { summary: Import ISO 20022 camt.053 bank statement XML, responses: { "201": { description: Created } } }
   /api/v1/payments:
     get: { summary: List treasury payments, responses: { "200": { description: OK } } }
   /api/v1/bank-statement-lines:
@@ -257,8 +259,20 @@ paths:
   # User, Security, Masterdata, Org, Workflow Services
   /api/v1/users:
     get: { summary: List users, responses: { "200": { description: OK } } }
+  /api/v1/users/{id}/identities:
+    get: { summary: List user federated OIDC/SAML identities, responses: { "200": { description: OK } } }
+    post: { summary: Link a federated identity to user, responses: { "201": { description: Created } } }
+  /api/v1/users/{id}/identities/{identityId}:
+    delete: { summary: Remove federated identity link, responses: { "204": { description: No Content } } }
+  /api/v1/users/by-identity:
+    get: { summary: Lookup app user by federated issuer and external subject, responses: { "200": { description: OK } } }
   /api/v1/roles:
     get: { summary: List RBAC roles, responses: { "200": { description: OK } } }
+  /api/v1/roles/{id}/scopes:
+    get: { summary: List role organization/unit scopes, responses: { "200": { description: OK } } }
+    post: { summary: Assign organization/unit scope to role, responses: { "201": { description: Created } } }
+  /api/v1/roles/{id}/scopes/{scopeId}:
+    delete: { summary: Remove role scope assignment, responses: { "204": { description: No Content } } }
   /api/v1/permissions:
     get: { summary: List RBAC permissions, responses: { "200": { description: OK } } }
   /api/v1/parties:
@@ -359,6 +373,8 @@ paths:
     get: { summary: List currencies, responses: { "200": { description: OK } } }
   /api/v1/exchange-rates:
     get: { summary: List exchange rates, responses: { "200": { description: OK } } }
+  /api/v1/exchange-rates/sync:
+    post: { summary: Sync FX rates from ECB XML, JSON feed, or direct payload, responses: { "201": { description: Created } } }
   /api/v1/exchange-rate-types:
     get: { summary: List exchange rate types, responses: { "200": { description: OK } } }
   /api/v1/cost-centers:
@@ -450,3 +466,39 @@ paths:
     get: { summary: List CRM support cases, responses: { "200": { description: OK } } }
   /api/v1/activity-tasks:
     get: { summary: List CRM activity tasks, responses: { "200": { description: OK } } }
+  # Document Management & Notification/Webhook Services
+  /api/v1/documents:
+    get: { summary: List DMS documents, responses: { "200": { description: OK } } }
+    post: { summary: Register document metadata and initial version, responses: { "201": { description: Created } } }
+  /api/v1/documents/{id}:
+    get: { summary: Get document details, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-archive document, responses: { "204": { description: No Content } } }
+  /api/v1/documents/{id}/versions:
+    get: { summary: List document versions, responses: { "200": { description: OK } } }
+    post: { summary: Add new document version, responses: { "201": { description: Created } } }
+  /api/v1/documents/{id}/download-url:
+    get: { summary: Generate AWS SigV4 presigned S3/MinIO download URL, responses: { "200": { description: OK } } }
+  /api/v1/attachments:
+    get: { summary: List entity attachments, responses: { "200": { description: OK } } }
+    post: { summary: Link document attachment to ERP entity, responses: { "201": { description: Created } } }
+  /api/v1/attachments/{id}:
+    delete: { summary: Remove entity attachment link, responses: { "204": { description: No Content } } }
+  /api/v1/notifications/templates:
+    get: { summary: List notification templates, responses: { "200": { description: OK } } }
+    post: { summary: Create notification template, responses: { "201": { description: Created } } }
+  /api/v1/notifications/messages:
+    get: { summary: List dispatched notification messages, responses: { "200": { description: OK } } }
+  /api/v1/notifications/send:
+    post: { summary: Render and send notification via EMAIL/WHATSAPP/PUSH, responses: { "201": { description: Created } } }
+  /api/v1/webhooks/endpoints:
+    get: { summary: List registered webhook endpoints, responses: { "200": { description: OK } } }
+    post: { summary: Register outbound webhook endpoint, responses: { "201": { description: Created } } }
+  /api/v1/webhooks/endpoints/{id}:
+    put: { summary: Update webhook endpoint configuration, responses: { "200": { description: OK } } }
+    delete: { summary: Delete webhook endpoint, responses: { "204": { description: No Content } } }
+  /api/v1/webhooks/deliveries:
+    get: { summary: List webhook delivery attempts and DLQ status, responses: { "200": { description: OK } } }
+  /api/v1/webhooks/deliveries/{id}/retry:
+    post: { summary: Retry outbound webhook delivery with exponential backoff, responses: { "200": { description: OK } } }
+  /api/v1/webhooks/inbound/{provider}:
+    post: { summary: Receive HMAC-SHA256 verified inbound webhook callback, responses: { "202": { description: Accepted } } }

@@ -46,6 +46,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /bank-accounts/{id}/reconcile", s.reconcileBankAccount)
 	mux.HandleFunc("POST /bank-accounts/{id}/reconcile/manual", s.manualReconcileBankAccount)
 	mux.HandleFunc("POST /bank-accounts/{id}/statements/import-csv", s.importBankStatementCSV)
+	mux.HandleFunc("POST /bank-accounts/{id}/statements/import-camt053", s.importBankStatementCamt053)
 	mux.HandleFunc("GET /cash-position", s.cashPosition)
 
 	mux.HandleFunc("POST /payments", s.createPayment)

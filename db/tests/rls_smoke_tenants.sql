@@ -233,3 +233,17 @@ INSERT INTO wf.workflow_definition (organization_id, code, document_type, versio
   ('22222222-2222-2222-2222-222222222222', 'WF-RLS-B', 'PurchaseOrder', 1, true, '00000000-0000-0000-0000-000000000001')
 ON CONFLICT (organization_id, code, version) DO NOTHING;
 \endif
+
+\if :db = 'document_db'
+INSERT INTO dms.retention_policy (organization_id, category, retain_days, legal_hold, created_by) VALUES
+  ('11111111-1111-1111-1111-111111111111', 'TENANT_A', 2555, false, '00000000-0000-0000-0000-000000000001'),
+  ('22222222-2222-2222-2222-222222222222', 'TENANT_B', 2555, false, '00000000-0000-0000-0000-000000000001')
+ON CONFLICT (organization_id, category) DO NOTHING;
+\endif
+
+\if :db = 'notification_db'
+INSERT INTO ntf.notification_template (organization_id, code, channel, subject_template, body_template, is_active, created_by) VALUES
+  ('11111111-1111-1111-1111-111111111111', 'TENANT_A', 'EMAIL', 'Subjek A', 'Isi A', true, '00000000-0000-0000-0000-000000000001'),
+  ('22222222-2222-2222-2222-222222222222', 'TENANT_B', 'EMAIL', 'Subjek B', 'Isi B', true, '00000000-0000-0000-0000-000000000001')
+ON CONFLICT (organization_id, code, channel) DO NOTHING;
+\endif

@@ -4,6 +4,11 @@ package repository
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -12,6 +17,31 @@ import (
 	"github.com/sinergiinvestasiproperti/erp/services/audit-service/internal/auditdb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
+
+// GenesisHash returns the deterministic SHA-256 anchor for the first entry in an org audit chain.
+func GenesisHash() string {
+	sum := sha256.Sum256([]byte("erp-audit-genesis"))
+	return hex.EncodeToString(sum[:])
+}
+
+// ComputeRowHash computes the tamper-evident SHA-256 chain link for one audit_log entry.
+func ComputeRowHash(prevHash string, id uuid.UUID, occurredAt time.Time, orgID uuid.UUID, action, entityType string, corrID uuid.UUID) string {
+	h := sha256.New()
+	h.Write([]byte(strings.TrimSpace(prevHash)))
+	h.Write([]byte("|"))
+	h.Write([]byte(id.String()))
+	h.Write([]byte("|"))
+	h.Write([]byte(occurredAt.UTC().Format(time.RFC3339Nano)))
+	h.Write([]byte("|"))
+	h.Write([]byte(orgID.String()))
+	h.Write([]byte("|"))
+	h.Write([]byte(action))
+	h.Write([]byte("|"))
+	h.Write([]byte(entityType))
+	h.Write([]byte("|"))
+	h.Write([]byte(corrID.String()))
+	return hex.EncodeToString(h.Sum(nil))
+}
 
 // AuditRepository provides RLS-enforced read and append operations over audit_db.
 type AuditRepository struct {
@@ -118,12 +148,12 @@ func (r *AuditRepository) ListByEntity(ctx context.Context, scope []uuid.UUID, o
 	return out, err
 }
 
-// Record appends one entry to the immutable audit_log partition table.
+// Record appends one entry to the immutable audit_log partition table with persisted hash chain.
 func (r *AuditRepository) Record(ctx context.Context, scope []uuid.UUID, arg auditdb.RecordAuditLogParams) (auditdb.RecordAuditLogRow, error) {
 	var out auditdb.RecordAuditLogRow
 	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
 		var err error
-		out, err = r.q.WithTx(tx).RecordAuditLog(ctx, arg)
+		out, err = r.appendChained(ctx, tx, r.q.WithTx(tx), arg)
 		return err
 	})
 	return out, err
@@ -143,10 +173,37 @@ func (r *AuditRepository) RecordFromEvent(ctx context.Context, scope []uuid.UUID
 			alreadyProcessed = true
 			return nil
 		}
-		_, err = q.RecordAuditLog(ctx, entry)
+		_, err = r.appendChained(ctx, tx, q, entry)
 		return err
 	})
 	return alreadyProcessed, err
+}
+
+func (r *AuditRepository) appendChained(ctx context.Context, tx pgx.Tx, q *auditdb.Queries, arg auditdb.RecordAuditLogParams) (auditdb.RecordAuditLogRow, error) {
+	if arg.ID == uuid.Nil {
+		arg.ID = uuid.New()
+	}
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", arg.OrganizationID.String()); err != nil {
+		return auditdb.RecordAuditLogRow{}, err
+	}
+	prevHash := GenesisHash()
+	latest, err := q.GetLatestAuditRowHash(ctx, arg.OrganizationID)
+	if err == nil && latest != nil {
+		if trimmed := strings.TrimSpace(*latest); trimmed != "" {
+			prevHash = trimmed
+		}
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return auditdb.RecordAuditLogRow{}, err
+	}
+	occ := arg.OccurredAt.Time.UTC()
+	if occ.IsZero() {
+		occ = time.Now().UTC()
+		arg.OccurredAt = pgtype.Timestamptz{Time: occ, Valid: true}
+	}
+	rowHash := ComputeRowHash(prevHash, arg.ID, occ, arg.OrganizationID, arg.Action, arg.EntityType, arg.CorrelationID)
+	arg.PrevHash = &prevHash
+	arg.RowHash = &rowHash
+	return q.RecordAuditLog(ctx, arg)
 }
 
 // MarkEventProcessed records event_id in the technical processed_event ledger.

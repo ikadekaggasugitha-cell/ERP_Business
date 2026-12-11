@@ -62,4 +62,5 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /exchange-rates/{id}", s.updateRate)
 	mux.HandleFunc("DELETE /exchange-rates/{id}", s.deleteRate)
 	mux.HandleFunc("POST /exchange-rates/convert", s.convertRate)
+	mux.HandleFunc("POST /exchange-rates/sync", s.syncExchangeRates)
 }

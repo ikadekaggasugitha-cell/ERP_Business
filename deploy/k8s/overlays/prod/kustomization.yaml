@@ -34,6 +34,8 @@ images:
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-dimension-service
     newTag: "0.0.0-unset"
+  - name: ghcr.io/ikadekaggasugitha-cell/erp-document-service
+    newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-financialclose-service
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-fixedasset-service
@@ -51,6 +53,8 @@ images:
   - name: ghcr.io/ikadekaggasugitha-cell/erp-manufacturing-service
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-masterdata-service
+    newTag: "0.0.0-unset"
+  - name: ghcr.io/ikadekaggasugitha-cell/erp-notification-service
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-org-service
     newTag: "0.0.0-unset"

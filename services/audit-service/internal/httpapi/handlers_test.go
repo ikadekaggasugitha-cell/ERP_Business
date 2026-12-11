@@ -200,3 +200,60 @@ func TestAuditExportAndVerifyChain(t *testing.T) {
 	}
 }
 
+func TestVerifyChainValidatesPersistedHashesAndDetectsTampering(t *testing.T) {
+	orgID := uuid.New()
+	corrID := uuid.New()
+	id1, id2 := uuid.New(), uuid.New()
+	t1 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	t2 := time.Date(2026, 12, 1, 10, 5, 0, 0, time.UTC)
+
+	prev1 := repository.GenesisHash()
+	hash1 := repository.ComputeRowHash(prev1, id1, t1, orgID, "gl.journal.posted", "JournalEntry", corrID)
+	prev2 := hash1
+	hash2 := repository.ComputeRowHash(prev2, id2, t2, orgID, "ap.invoice.recorded", "VendorInvoice", corrID)
+
+	rows := []auditdb.ListAuditLogsFilteredRow{
+		{
+			ID: id1, OccurredAt: pgtype.Timestamptz{Time: t1, Valid: true},
+			OrganizationID: orgID, Action: "gl.journal.posted", EntityType: "JournalEntry",
+			CorrelationID: corrID, PrevHash: &prev1, RowHash: &hash1,
+		},
+		{
+			ID: id2, OccurredAt: pgtype.Timestamptz{Time: t2, Valid: true},
+			OrganizationID: orgID, Action: "ap.invoice.recorded", EntityType: "VendorInvoice",
+			CorrelationID: corrID, PrevHash: &prev2, RowHash: &hash2,
+		},
+	}
+	store := &stubStore{rows: rows, total: 2}
+	mux := http.NewServeMux()
+	NewServer(store).Register(mux)
+	h := httpx.Middleware(mux)
+
+	req := httptest.NewRequest(http.MethodGet, "/audit-events/verify-chain", nil)
+	req.Header.Set("X-Organization-Id", orgID.String())
+	req.Header.Set("X-Permissions", "audit:read")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("verify-chain valid got %d: %s", rec.Code, rec.Body.String())
+	}
+	var validResp map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &validResp)
+	if validResp["valid"] != true || validResp["persistedCount"] != float64(2) || validResp["mismatchCount"] != float64(0) || validResp["headHash"] != hash2 {
+		t.Fatalf("unexpected valid persisted chain resp: %+v", validResp)
+	}
+
+	// Simulate tampering with action on row 2 without updating row_hash.
+	rows[1].Action = "gl.journal.reversed"
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, req)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("verify-chain tampered got %d: %s", rec2.Code, rec2.Body.String())
+	}
+	var tamperedResp map[string]any
+	_ = json.Unmarshal(rec2.Body.Bytes(), &tamperedResp)
+	if tamperedResp["valid"] != false || tamperedResp["mismatchCount"] != float64(1) || tamperedResp["brokenAtId"] != id2.String() {
+		t.Fatalf("expected tampering detection at id2=%s, got %+v", id2, tamperedResp)
+	}
+}
+

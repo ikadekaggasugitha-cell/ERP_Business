@@ -126,8 +126,11 @@ export function VirtualizedTable<T>({
   const minTableWidth = useStickyCol ? `${Math.max(columns.length * 135, 780)}px` : undefined;
 
   const parentRef = React.useRef<HTMLDivElement>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
   const [focusedIndex, setFocusedIndex] = React.useState<number>(-1);
+  const [focusedColIndex, setFocusedColIndex] = React.useState<number>(0);
   const isMobile = useIsSmallViewport();
+  const hasSearch = Boolean(toolbar?.onSearchChange);
 
   const rowVirtualizer = useVirtualizer({
     count: data.length,
@@ -148,6 +151,25 @@ export function VirtualizedTable<T>({
     rowVirtualizer.measure();
   }, [resolvedRowHeight, rowVirtualizer]);
 
+  React.useEffect(() => {
+    if (!hasSearch || typeof window === 'undefined') return;
+    const handleSlash = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    };
+    window.addEventListener('keydown', handleSlash);
+    return () => window.removeEventListener('keydown', handleSlash);
+  }, [hasSearch]);
+
   const handleSortClick = (col: ColumnDef<T>) => {
     if (!col.sortKey || !onSortChange) return;
     const isCurrent = sort?.key === col.sortKey;
@@ -156,6 +178,12 @@ export function VirtualizedTable<T>({
   };
 
   const handleGridKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === '/' && hasSearch) {
+      e.preventDefault();
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+      return;
+    }
     if (data.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -167,6 +195,14 @@ export function VirtualizedTable<T>({
       const prev = focusedIndex > 0 ? focusedIndex - 1 : data.length - 1;
       setFocusedIndex(prev);
       rowVirtualizer.scrollToIndex(prev);
+    } else if (e.key === 'ArrowRight' && columns.length > 0) {
+      e.preventDefault();
+      if (focusedIndex < 0) setFocusedIndex(0);
+      setFocusedColIndex((c) => (c + 1) % columns.length);
+    } else if (e.key === 'ArrowLeft' && columns.length > 0) {
+      e.preventDefault();
+      if (focusedIndex < 0) setFocusedIndex(0);
+      setFocusedColIndex((c) => (c - 1 + columns.length) % columns.length);
     } else if (e.key === 'Enter' && focusedIndex >= 0 && focusedIndex < data.length) {
       e.preventDefault();
       onRowClick?.(data[focusedIndex]);
@@ -207,6 +243,7 @@ export function VirtualizedTable<T>({
             {toolbar.onSearchChange ? (
               <div className="w-full sm:w-64">
                 <Input
+                  ref={searchInputRef}
                   value={toolbar.searchValue ?? ''}
                   onChange={(e) => toolbar.onSearchChange?.(e.target.value)}
                   placeholder={toolbar.searchPlaceholder ?? t('table.searchPlaceholder')}
@@ -410,12 +447,17 @@ export function VirtualizedTable<T>({
                     >
                       {columns.map((col, colIndex) => {
                         const isStickyCell = useStickyCol && colIndex === 0;
+                        const isFocusedCell = isFocused && focusedColIndex === colIndex;
                         return (
                           <div
                             key={colIndex}
                             role="gridcell"
+                            aria-colindex={colIndex + 1}
+                            data-focused-cell={isFocusedCell ? 'true' : undefined}
+                            onClick={() => setFocusedColIndex(colIndex)}
                             className={cn(
                               'shrink-0 px-2 truncate',
+                              isFocusedCell && 'ring-1 ring-inset ring-focus rounded-sm',
                               isStickyCell &&
                                 cn(
                                   'sticky left-0 z-10 h-full flex items-center border-r border-border-subtle transition-colors group-hover:bg-bg-hover',

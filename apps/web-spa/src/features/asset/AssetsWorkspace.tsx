@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Ta
 import { formatDate } from '@/lib/decimal';
 import { cleanOptional, showApiError } from '@/lib/feature-utils';
 import { hasUserPermission } from '@/lib/permissions';
+import { useBarcodeScanner } from '@/lib/use-barcode-scanner';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
 import {
@@ -37,6 +38,7 @@ export function AssetsWorkspace() {
 
   const [tab, setTab] = React.useState('assets');
   const [statusFilter, setStatusFilter] = React.useState('ALL');
+  const [assetSearch, setAssetSearch] = React.useState('');
   const [createOpen, setCreateOpen] = React.useState(false);
 
   const [assetCode, setAssetCode] = React.useState('');
@@ -53,9 +55,29 @@ export function AssetsWorkspace() {
   const createAsset = useCreateOperationalAssetMutation();
   const transitionMovement = useTransitionMovementMutation();
 
-  const assets = assetsQ.data?.items ?? [];
+  const assets = React.useMemo(() => assetsQ.data?.items ?? [], [assetsQ.data?.items]);
+  const filteredAssets = React.useMemo(() => {
+    const q = assetSearch.trim().toLowerCase();
+    if (!q) return assets;
+    return assets.filter(
+      (a) =>
+        a.assetCode.toLowerCase().includes(q) ||
+        a.name.toLowerCase().includes(q) ||
+        (a.barcode ?? '').toLowerCase().includes(q)
+    );
+  }, [assets, assetSearch]);
   const movements = movementsQ.data?.items ?? [];
   const verifications = verificationsQ.data?.items ?? [];
+
+  useBarcodeScanner((code) => {
+    if (createOpen) {
+      setBarcode(code);
+      toast.info(`Tag barcode filled: ${code}`);
+      return;
+    }
+    setAssetSearch(code);
+    toast.info(`Asset filter: ${code}`);
+  });
 
   const assetCols: ColumnDef<OperationalAssetDto>[] = [
     { header: 'Asset Code', accessorKey: 'assetCode', width: '140px', className: 'font-mono font-semibold' },
@@ -172,13 +194,24 @@ export function AssetsWorkspace() {
 
         <TabsContent value="assets" className="pt-4">
           <VirtualizedTable
-            data={assets}
+            data={filteredAssets}
             columns={assetCols}
             isLoading={assetsQ.isLoading}
             error={assetsQ.error}
             onRetry={() => void assetsQ.refetch()}
             emptyTitle="No operational assets"
+            onResetFilters={
+              assetSearch || statusFilter !== 'ALL'
+                ? () => {
+                    setAssetSearch('');
+                    setStatusFilter('ALL');
+                  }
+                : undefined
+            }
             toolbar={{
+              searchValue: assetSearch,
+              onSearchChange: setAssetSearch,
+              searchPlaceholder: 'Search asset code, name, or barcode...',
               filters: (
                 <Select
                   value={statusFilter}

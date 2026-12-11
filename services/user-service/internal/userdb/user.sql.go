@@ -98,6 +98,41 @@ func (q *Queries) CreateAppUser(ctx context.Context, arg CreateAppUserParams) (C
 	return i, err
 }
 
+const createUserIdentity = `-- name: CreateUserIdentity :one
+INSERT INTO usr.user_identity (
+    organization_id, user_id, provider, subject, created_by
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+RETURNING id, row_version
+`
+
+type CreateUserIdentityParams struct {
+	OrganizationID uuid.UUID `json:"organization_id"`
+	UserID         uuid.UUID `json:"user_id"`
+	Provider       string    `json:"provider"`
+	Subject        string    `json:"subject"`
+	CreatedBy      uuid.UUID `json:"created_by"`
+}
+
+type CreateUserIdentityRow struct {
+	ID         uuid.UUID `json:"id"`
+	RowVersion int32     `json:"row_version"`
+}
+
+func (q *Queries) CreateUserIdentity(ctx context.Context, arg CreateUserIdentityParams) (CreateUserIdentityRow, error) {
+	row := q.db.QueryRow(ctx, createUserIdentity,
+		arg.OrganizationID,
+		arg.UserID,
+		arg.Provider,
+		arg.Subject,
+		arg.CreatedBy,
+	)
+	var i CreateUserIdentityRow
+	err := row.Scan(&i.ID, &i.RowVersion)
+	return i, err
+}
+
 const createUserOrgAssignment = `-- name: CreateUserOrgAssignment :one
 INSERT INTO usr.user_org_assignment (
     organization_id, user_id, organization_ref_id, role_id, created_by
@@ -152,6 +187,32 @@ type DeleteAppUserParams struct {
 
 func (q *Queries) DeleteAppUser(ctx context.Context, arg DeleteAppUserParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteAppUser, arg.ID, arg.RowVersion, arg.UpdatedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteUserIdentity = `-- name: DeleteUserIdentity :execrows
+UPDATE usr.user_identity
+SET deleted_at = now(), updated_by = $4
+WHERE id = $1 AND user_id = $2 AND row_version = $3 AND deleted_at IS NULL
+`
+
+type DeleteUserIdentityParams struct {
+	ID         uuid.UUID  `json:"id"`
+	UserID     uuid.UUID  `json:"user_id"`
+	RowVersion int32      `json:"row_version"`
+	UpdatedBy  *uuid.UUID `json:"updated_by"`
+}
+
+func (q *Queries) DeleteUserIdentity(ctx context.Context, arg DeleteUserIdentityParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUserIdentity,
+		arg.ID,
+		arg.UserID,
+		arg.RowVersion,
+		arg.UpdatedBy,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -217,6 +278,41 @@ WHERE id = $1 AND deleted_at IS NULL
 
 func (q *Queries) GetAppUser(ctx context.Context, id uuid.UUID) (UsrAppUser, error) {
 	row := q.db.QueryRow(ctx, getAppUser, id)
+	var i UsrAppUser
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.Username,
+		&i.Email,
+		&i.FullName,
+		&i.Status,
+		&i.DefaultOrganizationID,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.RowVersion,
+	)
+	return i, err
+}
+
+const getAppUserByIdentity = `-- name: GetAppUserByIdentity :one
+SELECT u.id, u.organization_id, u.username, u.email, u.full_name, u.status, u.default_organization_id,
+       u.created_at, u.created_by, u.updated_at, u.updated_by, u.deleted_at, u.row_version
+FROM usr.user_identity ui
+JOIN usr.app_user u ON u.id = ui.user_id
+WHERE LOWER(ui.provider) = LOWER($1) AND ui.subject = $2
+  AND ui.deleted_at IS NULL AND u.deleted_at IS NULL
+`
+
+type GetAppUserByIdentityParams struct {
+	Lower   string `json:"lower"`
+	Subject string `json:"subject"`
+}
+
+func (q *Queries) GetAppUserByIdentity(ctx context.Context, arg GetAppUserByIdentityParams) (UsrAppUser, error) {
+	row := q.db.QueryRow(ctx, getAppUserByIdentity, arg.Lower, arg.Subject)
 	var i UsrAppUser
 	err := row.Scan(
 		&i.ID,
@@ -334,6 +430,49 @@ func (q *Queries) ListAppUsers(ctx context.Context, arg ListAppUsersParams) ([]L
 			&i.FullName,
 			&i.Status,
 			&i.DefaultOrganizationID,
+			&i.RowVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserIdentities = `-- name: ListUserIdentities :many
+SELECT id, organization_id, user_id, provider, subject, row_version
+FROM usr.user_identity
+WHERE user_id = $1 AND deleted_at IS NULL
+ORDER BY provider, subject
+`
+
+type ListUserIdentitiesRow struct {
+	ID             uuid.UUID `json:"id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
+	UserID         uuid.UUID `json:"user_id"`
+	Provider       string    `json:"provider"`
+	Subject        string    `json:"subject"`
+	RowVersion     int32     `json:"row_version"`
+}
+
+func (q *Queries) ListUserIdentities(ctx context.Context, userID uuid.UUID) ([]ListUserIdentitiesRow, error) {
+	rows, err := q.db.Query(ctx, listUserIdentities, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUserIdentitiesRow
+	for rows.Next() {
+		var i ListUserIdentitiesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.UserID,
+			&i.Provider,
+			&i.Subject,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

@@ -22,6 +22,9 @@ type Store interface {
 	ListPermissionsWithCount(ctx context.Context, scope []uuid.UUID, arg securitydb.ListPermissionsParams) ([]securitydb.ListPermissionsRow, int64, error)
 	GrantPermissionAndEmit(ctx context.Context, scope []uuid.UUID, arg securitydb.CreateRolePermissionParams, ev securitydb.InsertOutboxParams) (int64, error)
 	RevokePermissionAndEmit(ctx context.Context, scope []uuid.UUID, arg securitydb.DeleteRolePermissionParams, ev securitydb.InsertOutboxParams) (int64, error)
+	CreateRoleScopeAndEmit(ctx context.Context, scope []uuid.UUID, arg securitydb.CreateRoleScopeParams, ev securitydb.InsertOutboxParams) (securitydb.CreateRoleScopeRow, error)
+	ListRoleScopes(ctx context.Context, scope []uuid.UUID, roleID uuid.UUID) ([]securitydb.ListRoleScopesRow, error)
+	DeleteRoleScope(ctx context.Context, scope []uuid.UUID, arg securitydb.DeleteRoleScopeParams) (int64, error)
 }
 
 type Server struct {
@@ -42,6 +45,10 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /roles/{id}/permissions", s.listRolePermissions)
 	mux.HandleFunc("POST /roles/{id}/permissions", s.grantRolePermission)
 	mux.HandleFunc("DELETE /roles/{id}/permissions/{permissionId}", s.revokeRolePermission)
+
+	mux.HandleFunc("GET /roles/{id}/scopes", s.listRoleScopes)
+	mux.HandleFunc("POST /roles/{id}/scopes", s.createRoleScope)
+	mux.HandleFunc("DELETE /roles/{id}/scopes/{scopeId}", s.deleteRoleScope)
 
 	mux.HandleFunc("GET /permissions", s.listPermissions)
 	mux.HandleFunc("POST /permissions", s.createPermission)

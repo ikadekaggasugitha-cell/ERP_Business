@@ -48,7 +48,7 @@ func (q *Queries) CountAuditLogsFiltered(ctx context.Context, arg CountAuditLogs
 }
 
 const getAuditLog = `-- name: GetAuditLog :one
-SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, before_value, after_value, reason, correlation_id FROM audit.audit_log
+SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, before_value, after_value, reason, correlation_id, prev_hash, row_hash FROM audit.audit_log
 WHERE id = $1 AND occurred_at = $2
 `
 
@@ -72,12 +72,14 @@ func (q *Queries) GetAuditLog(ctx context.Context, arg GetAuditLogParams) (Audit
 		&i.AfterValue,
 		&i.Reason,
 		&i.CorrelationID,
+		&i.PrevHash,
+		&i.RowHash,
 	)
 	return i, err
 }
 
 const getAuditLogByID = `-- name: GetAuditLogByID :one
-SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, before_value, after_value, reason, correlation_id FROM audit.audit_log
+SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, before_value, after_value, reason, correlation_id, prev_hash, row_hash FROM audit.audit_log
 WHERE id = $1
 ORDER BY occurred_at DESC
 LIMIT 1
@@ -98,8 +100,26 @@ func (q *Queries) GetAuditLogByID(ctx context.Context, id uuid.UUID) (AuditAudit
 		&i.AfterValue,
 		&i.Reason,
 		&i.CorrelationID,
+		&i.PrevHash,
+		&i.RowHash,
 	)
 	return i, err
+}
+
+const getLatestAuditRowHash = `-- name: GetLatestAuditRowHash :one
+SELECT row_hash
+FROM audit.audit_log
+WHERE organization_id = $1 AND row_hash IS NOT NULL
+ORDER BY occurred_at DESC, id DESC
+LIMIT 1
+`
+
+// Latest persisted hash per organization for chaining new immutable entries.
+func (q *Queries) GetLatestAuditRowHash(ctx context.Context, organizationID uuid.UUID) (*string, error) {
+	row := q.db.QueryRow(ctx, getLatestAuditRowHash, organizationID)
+	var row_hash *string
+	err := row.Scan(&row_hash)
+	return row_hash, err
 }
 
 const listAuditLogs = `-- name: ListAuditLogs :many
@@ -212,7 +232,7 @@ func (q *Queries) ListAuditLogsByEntity(ctx context.Context, arg ListAuditLogsBy
 }
 
 const listAuditLogsFiltered = `-- name: ListAuditLogsFiltered :many
-SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, correlation_id
+SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, correlation_id, prev_hash, row_hash
 FROM audit.audit_log
 WHERE ($3::text = '' OR entity_type = $3::text)
   AND ($4::text = '' OR action = $4::text)
@@ -244,6 +264,8 @@ type ListAuditLogsFilteredRow struct {
 	EntityType     string             `json:"entity_type"`
 	EntityID       *uuid.UUID         `json:"entity_id"`
 	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	PrevHash       *string            `json:"prev_hash"`
+	RowHash        *string            `json:"row_hash"`
 }
 
 // Filtered list of audit entries with optional entity_type / action / time-range / entity_id / correlation_id predicates.
@@ -274,6 +296,8 @@ func (q *Queries) ListAuditLogsFiltered(ctx context.Context, arg ListAuditLogsFi
 			&i.EntityType,
 			&i.EntityID,
 			&i.CorrelationID,
+			&i.PrevHash,
+			&i.RowHash,
 		); err != nil {
 			return nil, err
 		}
@@ -308,15 +332,17 @@ func (q *Queries) MarkEventProcessed(ctx context.Context, arg MarkEventProcessed
 
 const recordAuditLog = `-- name: RecordAuditLog :one
 INSERT INTO audit.audit_log (
-    occurred_at, organization_id, actor_id, action, entity_type,
-    entity_id, before_value, after_value, reason, correlation_id
+    id, occurred_at, organization_id, actor_id, action, entity_type,
+    entity_id, before_value, after_value, reason, correlation_id,
+    prev_hash, row_hash
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
 )
 RETURNING id, occurred_at
 `
 
 type RecordAuditLogParams struct {
+	ID             uuid.UUID          `json:"id"`
 	OccurredAt     pgtype.Timestamptz `json:"occurred_at"`
 	OrganizationID uuid.UUID          `json:"organization_id"`
 	ActorID        *uuid.UUID         `json:"actor_id"`
@@ -327,6 +353,8 @@ type RecordAuditLogParams struct {
 	AfterValue     []byte             `json:"after_value"`
 	Reason         *string            `json:"reason"`
 	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	PrevHash       *string            `json:"prev_hash"`
+	RowHash        *string            `json:"row_hash"`
 }
 
 type RecordAuditLogRow struct {
@@ -338,6 +366,7 @@ type RecordAuditLogRow struct {
 // append-only audit trail. RETURNING the composite PK (id, occurred_at).
 func (q *Queries) RecordAuditLog(ctx context.Context, arg RecordAuditLogParams) (RecordAuditLogRow, error) {
 	row := q.db.QueryRow(ctx, recordAuditLog,
+		arg.ID,
 		arg.OccurredAt,
 		arg.OrganizationID,
 		arg.ActorID,
@@ -348,6 +377,8 @@ func (q *Queries) RecordAuditLog(ctx context.Context, arg RecordAuditLogParams) 
 		arg.AfterValue,
 		arg.Reason,
 		arg.CorrelationID,
+		arg.PrevHash,
+		arg.RowHash,
 	)
 	var i RecordAuditLogRow
 	err := row.Scan(&i.ID, &i.OccurredAt)

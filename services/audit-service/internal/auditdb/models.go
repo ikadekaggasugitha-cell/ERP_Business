@@ -21,6 +21,8 @@ type AuditAuditLog struct {
 	AfterValue     []byte             `json:"after_value"`
 	Reason         *string            `json:"reason"`
 	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	PrevHash       *string            `json:"prev_hash"`
+	RowHash        *string            `json:"row_hash"`
 }
 
 type AuditProcessedEvent struct {

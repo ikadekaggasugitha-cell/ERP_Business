@@ -171,6 +171,64 @@ func (r *UserRepository) RemoveRoleAndEmit(ctx context.Context, scope []uuid.UUI
 	return n, err
 }
 
+func (r *UserRepository) LinkIdentityAndEmit(ctx context.Context, scope []uuid.UUID, arg userdb.CreateUserIdentityParams, ev userdb.InsertOutboxParams) (userdb.CreateUserIdentityRow, error) {
+	var out userdb.CreateUserIdentityRow
+	err := r.db.WithTenantWriteScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		if _, e := q.GetAppUser(ctx, arg.UserID); e != nil {
+			return e
+		}
+		var e error
+		if out, e = q.CreateUserIdentity(ctx, arg); e != nil {
+			return e
+		}
+		return q.InsertOutbox(ctx, ev)
+	})
+	return out, err
+}
+
+func (r *UserRepository) ListIdentities(ctx context.Context, scope []uuid.UUID, userID uuid.UUID) ([]userdb.ListUserIdentitiesRow, error) {
+	var out []userdb.ListUserIdentitiesRow
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		if _, e := q.GetAppUser(ctx, userID); e != nil {
+			return e
+		}
+		var e error
+		out, e = q.ListUserIdentities(ctx, userID)
+		return e
+	})
+	return out, err
+}
+
+func (r *UserRepository) GetByIdentityWithRoles(ctx context.Context, scope []uuid.UUID, provider, subject string) (userdb.UsrAppUser, []userdb.ListUserOrgAssignmentsRow, error) {
+	var u userdb.UsrAppUser
+	var roles []userdb.ListUserOrgAssignmentsRow
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		var e error
+		if u, e = q.GetAppUserByIdentity(ctx, userdb.GetAppUserByIdentityParams{
+			Lower:   provider,
+			Subject: subject,
+		}); e != nil {
+			return e
+		}
+		roles, e = q.ListUserOrgAssignments(ctx, u.ID)
+		return e
+	})
+	return u, roles, err
+}
+
+func (r *UserRepository) UnlinkIdentity(ctx context.Context, scope []uuid.UUID, arg userdb.DeleteUserIdentityParams) (int64, error) {
+	var n int64
+	err := r.db.WithTenantWriteScope(ctx, scope, func(tx pgx.Tx) error {
+		var e error
+		n, e = r.q.WithTx(tx).DeleteUserIdentity(ctx, arg)
+		return e
+	})
+	return n, err
+}
+
 func (r *UserRepository) DrainAndPublish(ctx context.Context, limit int32, pub *eventbus.Publisher) (int, error) {
 	return eventbus.DrainOutbox(ctx, r.db.Pool, pub, func(ctx context.Context, tx pgx.Tx) ([]eventbus.OutboxItem, error) {
 		q := r.q.WithTx(tx)

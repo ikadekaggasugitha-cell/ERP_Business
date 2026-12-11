@@ -63,6 +63,8 @@ func NewRouter() (*Router, error) {
 		{"ASSET_SERVICE_URL", "http://asset-service:8080", []string{"/assets", "/asset-movements", "/asset-verifications", "/functional-locations"}},
 		{"MAINTENANCE_SERVICE_URL", "http://maintenance-service:8080", []string{"/maintenance-schedules", "/maintenance-work-orders", "/maintenance-checklist", "/maintenance-notifications"}},
 		{"CRM_SERVICE_URL", "http://crm-service:8080", []string{"/leads", "/opportunities", "/customer-segments", "/interactions", "/support-cases", "/activity-tasks"}},
+		{"DOCUMENT_SERVICE_URL", "http://document-service:8080", []string{"/documents", "/attachments"}},
+		{"NOTIFICATION_SERVICE_URL", "http://notification-service:8080", []string{"/notifications", "/webhooks"}},
 	}
 
 	transport := &http.Transport{
