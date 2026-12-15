@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Activity, Building2, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Activity, Building2, RefreshCw, ShieldAlert, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DomainErrorBoundary } from '../../components/ui/DomainErrorBoundary';
 import { Input } from '../../components/ui/Input';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { apiClient, ApiClientError } from '../../lib/api';
 import { getAdminTierLabel } from '../../lib/permissions';
 import { useAuthStore } from '../../store/auth-store';
 import { useUiStore } from '../../store/ui-store';
@@ -30,6 +31,37 @@ function SettingsWorkspaceInner() {
   const isRealtimeConnected = useUiStore((s) => s.isRealtimeConnected);
 
   const [permSearch, setPermSearch] = useState('');
+  const [confirmUsername, setConfirmUsername] = useState('');
+  const [deletionReason, setDeletionReason] = useState('');
+  const [deletionFeedback, setDeletionFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const deletionMutation = useMutation({
+    mutationFn: () =>
+      apiClient<{ status: string; eventType: string }>('/users/me/deletion-request', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify({
+          confirmUsername: confirmUsername.trim(),
+          reason: deletionReason.trim(),
+        }),
+      }),
+    onSuccess: (res) => {
+      setDeletionFeedback({
+        type: 'ok',
+        text: isId
+          ? `Permintaan diterima (${res.status} · ${res.eventType}).`
+          : `Deletion request accepted (${res.status} · ${res.eventType}).`,
+      });
+      setConfirmUsername('');
+      setDeletionReason('');
+    },
+    onError: (err) => {
+      setDeletionFeedback({
+        type: 'err',
+        text: err instanceof ApiClientError ? err.message : 'Gagal mengirim permintaan penghapusan data.',
+      });
+    },
+  });
 
   const gatewayHealthQuery = useQuery({
     queryKey: ['settings', 'gateway-health'],
@@ -235,6 +267,73 @@ function SettingsWorkspaceInner() {
             ))
           )}
         </div>
+      </section>
+
+      {/* UU PDP Pasal 17 Self-Service Privacy Deletion */}
+      <section className="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+          <ShieldAlert className="h-4 w-4 text-rose-600" />
+          {isId
+            ? 'UU PDP Pasal 17 — Permintaan Penghapusan Data Pribadi'
+            : 'UU PDP Art. 17 — Personal Data Erasure Request'}
+        </div>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
+          {isId
+            ? 'Ajukan penangguhan & penghapusan data pribadi akun Anda sendiri sesuai UU No. 27/2022.'
+            : 'Submit a self-service account suspension and erasure request under UU No. 27/2022.'}
+        </p>
+
+        <form
+          className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setDeletionFeedback(null);
+            deletionMutation.mutate();
+          }}
+        >
+          <Input
+            aria-label="Konfirmasi Username"
+            value={confirmUsername}
+            onChange={(e) => setConfirmUsername(e.target.value)}
+            placeholder={user?.username ?? 'username'}
+            disabled={isDemoSession || deletionMutation.isPending}
+          />
+          <Input
+            aria-label="Alasan Penghapusan"
+            value={deletionReason}
+            onChange={(e) => setDeletionReason(e.target.value)}
+            placeholder={isId ? 'Alasan permintaan penghapusan...' : 'Reason for erasure request...'}
+            disabled={isDemoSession || deletionMutation.isPending}
+          />
+          <Button
+            type="submit"
+            variant="danger"
+            disabled={
+              isDemoSession ||
+              deletionMutation.isPending ||
+              confirmUsername.trim() === '' ||
+              deletionReason.trim() === ''
+            }
+          >
+            {deletionMutation.isPending
+              ? isId
+                ? 'Mengirim...'
+                : 'Submitting...'
+              : isId
+                ? 'Ajukan Penghapusan Data'
+                : 'Request Data Erasure'}
+          </Button>
+        </form>
+
+        {deletionFeedback && (
+          <p
+            className={`mt-3 text-xs font-medium ${
+              deletionFeedback.type === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'
+            }`}
+          >
+            {deletionFeedback.text}
+          </p>
+        )}
       </section>
     </div>
   );

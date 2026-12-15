@@ -219,3 +219,70 @@ spec:
           port: 5432
         - protocol: TCP
           port: 9093
+---
+# Allow outbound HTTPS/SMTP/MinIO egress for external ecosystem services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-external-integrations-egress
+  namespace: erp-platform
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - notification-service
+          - currency-service
+          - document-service
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 587
+        - protocol: TCP
+          port: 9000
+---
+# Allow erp-fx-rate-sync CronJob to invoke currency-service HTTP sync endpoint
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-fx-sync-cronjob-to-currency
+  namespace: erp-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: currency-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: erp-fx-rate-sync
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-fx-sync-cronjob-egress
+  namespace: erp-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: erp-fx-rate-sync
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: currency-service
+      ports:
+        - protocol: TCP
+          port: 8080

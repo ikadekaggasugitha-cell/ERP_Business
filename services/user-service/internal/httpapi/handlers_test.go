@@ -69,8 +69,12 @@ func (f *fakeUserStore) UpdateAndEmit(_ context.Context, _ []uuid.UUID, _ userdb
 	return userdb.UpdateAppUserRow{Status: "Active", RowVersion: 2}, nil
 }
 
-func (f *fakeUserStore) ChangeStatusAndEmit(_ context.Context, _ []uuid.UUID, _ userdb.ChangeUserStatusParams, _ userdb.InsertOutboxParams) (userdb.ChangeUserStatusRow, error) {
-	return userdb.ChangeUserStatusRow{Status: "Inactive", RowVersion: 2}, nil
+func (f *fakeUserStore) ChangeStatusAndEmit(_ context.Context, _ []uuid.UUID, arg userdb.ChangeUserStatusParams, _ userdb.InsertOutboxParams) (userdb.ChangeUserStatusRow, error) {
+	status := arg.Status
+	if status == "" {
+		status = "Inactive"
+	}
+	return userdb.ChangeUserStatusRow{Status: status, RowVersion: arg.RowVersion + 1}, nil
 }
 
 func (f *fakeUserStore) DeleteUser(_ context.Context, _ []uuid.UUID, _ userdb.DeleteAppUserParams) (int64, error) {
@@ -294,5 +298,29 @@ func TestUserIdentityFederationEndpoints(t *testing.T) {
 	}
 	if rr := callHTTP(t, h, http.MethodDelete, idPath+"/30000000-0000-0000-0000-000000000001", nil, hdrs); rr.Code != http.StatusNoContent {
 		t.Fatalf("expected 204 unlinking identity, got %d: %s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestSelfServicePrivacyDeletionRequest(t *testing.T) {
+	mux := http.NewServeMux()
+	NewServer(&fakeUserStore{}).Register(mux)
+	h := httpx.Middleware(mux)
+
+	hdrs := userHeaders("gl:read")
+	hdrs["Idempotency-Key"] = "del-self-1"
+	if rr := callHTTP(t, h, http.MethodPost, "/users/me/deletion-request", map[string]any{"confirmUsername": "alice"}, hdrs); rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when reason missing, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := callHTTP(t, h, http.MethodPost, "/users/me/deletion-request", map[string]any{"confirmUsername": "wrong", "reason": "UU PDP"}, hdrs); rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when confirmUsername mismatch, got %d: %s", rr.Code, rr.Body.String())
+	}
+	rr := callHTTP(t, h, http.MethodPost, "/users/me/deletion-request", map[string]any{"confirmUsername": "Alice", "reason": "Hapus data sesuai UU PDP Pasal 17"}, hdrs)
+	if rr.Code != http.StatusAccepted || !bytes.Contains(rr.Body.Bytes(), []byte(`"status":"Suspended"`)) || !bytes.Contains(rr.Body.Bytes(), []byte(`"eventType":"user.privacy.deletion_requested"`)) {
+		t.Fatalf("expected 202 Suspended deletion request, got %d: %s", rr.Code, rr.Body.String())
+	}
+	// Idempotent replay should return identical 202 response without hitting backend validation conflict.
+	replay := callHTTP(t, h, http.MethodPost, "/users/me/deletion-request", map[string]any{"confirmUsername": "Alice", "reason": "Hapus data sesuai UU PDP Pasal 17"}, hdrs)
+	if replay.Code != http.StatusAccepted || !bytes.Equal(rr.Body.Bytes(), replay.Body.Bytes()) {
+		t.Fatalf("expected idempotent 202 replay, got %d: %s", replay.Code, replay.Body.String())
 	}
 }

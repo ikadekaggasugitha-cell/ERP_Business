@@ -266,6 +266,8 @@ paths:
     delete: { summary: Remove federated identity link, responses: { "204": { description: No Content } } }
   /api/v1/users/by-identity:
     get: { summary: Lookup app user by federated issuer and external subject, responses: { "200": { description: OK } } }
+  /api/v1/users/me/deletion-request:
+    post: { summary: Request authenticated self-service personal data erasure under UU PDP Art. 17, responses: { "202": { description: Accepted } } }
   /api/v1/roles:
     get: { summary: List RBAC roles, responses: { "200": { description: OK } } }
   /api/v1/roles/{id}/scopes:

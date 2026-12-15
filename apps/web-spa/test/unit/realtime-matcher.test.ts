@@ -25,5 +25,16 @@ describe('SSE Realtime Matcher', () => {
     const taxKeys = resolveInvalidatedQueryKeys('erp.tax.invoice.issued.v1').map((k) => k[0]);
     expect(taxKeys).toContain('tax-invoices');
     expect(taxKeys).toContain('audit-events');
+
+    expect(KNOWN_SSE_EVENT_TYPES).toContain('erp.document.uploaded.v1');
+    expect(KNOWN_SSE_EVENT_TYPES).toContain('erp.notification.webhook.delivered.v1');
+
+    const docKeys = resolveInvalidatedQueryKeys('erp.document.uploaded.v1').map((k) => k[0]);
+    expect(docKeys).toContain('documents');
+    expect(docKeys).toContain('attachments');
+
+    const ntfKeys = resolveInvalidatedQueryKeys('erp.notification.webhook.delivered.v1').map((k) => k[0]);
+    expect(ntfKeys).toContain('webhook-deliveries');
+    expect(ntfKeys).toContain('notification-messages');
   });
 });

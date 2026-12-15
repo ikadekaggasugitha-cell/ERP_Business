@@ -258,6 +258,20 @@ export function resolveInvalidatedQueryKeys(eventKey: string): string[][] {
     invalidated.add('audit-events');
   }
 
+  if (/^(?:erp\.)?document\./.test(key)) {
+    invalidated.add('documents');
+    invalidated.add('attachments');
+    invalidated.add('audit-events');
+  }
+
+  if (/^(?:erp\.)?notification\./.test(key)) {
+    invalidated.add('notification-templates');
+    invalidated.add('notification-messages');
+    invalidated.add('webhook-endpoints');
+    invalidated.add('webhook-deliveries');
+    invalidated.add('audit-events');
+  }
+
   if (invalidated.size === 0) {
     invalidated.add('dashboard-metrics');
     invalidated.add('audit-events');
@@ -345,4 +359,10 @@ export const KNOWN_SSE_EVENT_TYPES = [
   'erp.maintenance.workorder.parts_requested.v1',
   'erp.maintenance.workorder.completed.v1',
   'erp.crm.opportunity.won.v1',
+  'erp.document.uploaded.v1',
+  'erp.document.versioned.v1',
+  'erp.document.archived.v1',
+  'erp.notification.message.sent.v1',
+  'erp.notification.webhook.delivered.v1',
+  'erp.notification.webhook.received.v1',
 ];

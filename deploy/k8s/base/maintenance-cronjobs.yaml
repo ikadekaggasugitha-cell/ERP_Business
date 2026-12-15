@@ -1,5 +1,5 @@
 ---
-# Hourly CronJob: batched cleanup of expired public.idempotency_key rows across all 30 ERP DBs
+# Hourly CronJob: batched cleanup of expired public.idempotency_key rows across all 32 ERP DBs
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -43,7 +43,7 @@ spec:
                 - pipefail
                 - -c
                 - |
-                  ALL_DBS="gl_db ap_db ar_db coa_db tax_db treasury_db user_db security_db masterdata_db org_db workflow_db procurement_db inventory_db manufacturing_db sales_db hr_db payroll_db reporting_db audit_db currency_db asset_db budget_db consolidation_db crm_db dimension_db financialclose_db fixedasset_db localization_db maintenance_db project_db"
+                  ALL_DBS="gl_db ap_db ar_db coa_db tax_db treasury_db user_db security_db masterdata_db org_db workflow_db procurement_db inventory_db manufacturing_db sales_db hr_db payroll_db reporting_db audit_db currency_db asset_db budget_db consolidation_db crm_db dimension_db financialclose_db fixedasset_db localization_db maintenance_db project_db document_db notification_db"
                   for db in $ALL_DBS; do
                     psql "postgres://${ERP_APP_USER}:${ERP_APP_PASSWORD}@erp-postgres-pooler-rw.erp-platform.svc.cluster.local:5432/${db}?sslmode=require" \
                       -v ON_ERROR_STOP=1 -c "
@@ -92,7 +92,7 @@ spec:
             - name: tmp
               emptyDir: {}
 ---
-# Daily CronJob: encrypted logical backup & checksum verification across all 30 ERP DBs
+# Daily CronJob: encrypted logical backup & checksum verification across all 32 ERP DBs
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -139,7 +139,7 @@ spec:
                   TS="$(date -u +%Y%m%dT%H%M%SZ)"
                   OUT="/tmp/backups/${TS}"
                   mkdir -p "$OUT"
-                  ALL_DBS="gl_db ap_db ar_db coa_db tax_db treasury_db user_db security_db masterdata_db org_db workflow_db procurement_db inventory_db manufacturing_db sales_db hr_db payroll_db reporting_db audit_db currency_db asset_db budget_db consolidation_db crm_db dimension_db financialclose_db fixedasset_db localization_db maintenance_db project_db"
+                  ALL_DBS="gl_db ap_db ar_db coa_db tax_db treasury_db user_db security_db masterdata_db org_db workflow_db procurement_db inventory_db manufacturing_db sales_db hr_db payroll_db reporting_db audit_db currency_db asset_db budget_db consolidation_db crm_db dimension_db financialclose_db fixedasset_db localization_db maintenance_db project_db document_db notification_db"
                   for db in $ALL_DBS; do
                     pg_dump -Fc --no-owner \
                       "postgres://${ERP_APP_USER}:${ERP_APP_PASSWORD}@erp-postgres-ro.erp-platform.svc.cluster.local:5432/${db}?sslmode=require" \
@@ -147,7 +147,7 @@ spec:
                     pg_restore --list "${OUT}/${db}.dump" >/dev/null
                   done
                   sha256sum "${OUT}"/*.dump > "${OUT}/SHA256SUMS"
-                  echo "backup-verify: verified 30 dumps + SHA256SUMS at ${OUT}"
+                  echo "backup-verify: verified 32 dumps + SHA256SUMS at ${OUT}"
               env:
                 - name: ERP_APP_USER
                   valueFrom:
@@ -171,6 +171,76 @@ spec:
                 limits:
                   cpu: 500m
                   memory: 512Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+# Weekday CronJob (09:00 WIB): sync ECB/JISDOR FX rates into currency-service
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: erp-fx-rate-sync
+  namespace: erp-platform
+  labels:
+    app.kubernetes.io/name: erp-fx-rate-sync
+    app.kubernetes.io/component: maintenance
+    app.kubernetes.io/part-of: erp-platform
+spec:
+  schedule: "0 2 * * 1-5"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 180
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: erp-fx-rate-sync
+            app.kubernetes.io/component: maintenance
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: fx-rate-sync
+              image: curlimages/curl:8.11.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -euo
+                - pipefail
+                - -c
+                - |
+                  curl -fsS -X POST "http://currency-service:8080/exchange-rates/sync" \
+                    -H "Content-Type: application/json" \
+                    -H "X-Organization-Id: 00000000-0000-0000-0000-000000000000" \
+                    -H "X-User-Id: 00000000-0000-0000-0000-000000000001" \
+                    -H "X-Permissions: currency:write" \
+                    -H "Idempotency-Key: fx-sync-$(date -u +%Y-%m-%d)" \
+                    -d '{"source":"ecb","baseCurrency":"IDR"}'
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  cpu: 150m
+                  memory: 64Mi
               volumeMounts:
                 - name: tmp
                   mountPath: /tmp

@@ -22,14 +22,17 @@ import { Route as AuthConsolidationRouteImport } from './routes/_auth/consolidat
 import { Route as AuthCrmRouteImport } from './routes/_auth/crm'
 import { Route as AuthCurrencyRouteImport } from './routes/_auth/currency'
 import { Route as AuthDimensionsRouteImport } from './routes/_auth/dimensions'
+import { Route as AuthDocumentsRouteImport } from './routes/_auth/documents'
 import { Route as AuthFinancialCloseRouteImport } from './routes/_auth/financial-close'
 import { Route as AuthFixedAssetsRouteImport } from './routes/_auth/fixed-assets'
 import { Route as AuthHrRouteImport } from './routes/_auth/hr'
 import { Route as AuthInventoryRouteImport } from './routes/_auth/inventory'
 import { Route as AuthJournalsRouteImport } from './routes/_auth/journals'
+import { Route as AuthLocalizationRouteImport } from './routes/_auth/localization'
 import { Route as AuthMaintenanceRouteImport } from './routes/_auth/maintenance'
 import { Route as AuthManufacturingRouteImport } from './routes/_auth/manufacturing'
 import { Route as AuthMasterdataRouteImport } from './routes/_auth/masterdata'
+import { Route as AuthNotificationsRouteImport } from './routes/_auth/notifications'
 import { Route as AuthOrganizationsRouteImport } from './routes/_auth/organizations'
 import { Route as AuthPayrollRouteImport } from './routes/_auth/payroll'
 import { Route as AuthProcurementRouteImport } from './routes/_auth/procurement'
@@ -109,6 +112,11 @@ const AuthDimensionsRoute = AuthDimensionsRouteImport.update({
   path: '/dimensions',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthDocumentsRoute = AuthDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthFinancialCloseRoute = AuthFinancialCloseRouteImport.update({
   id: '/financial-close',
   path: '/financial-close',
@@ -134,6 +142,11 @@ const AuthJournalsRoute = AuthJournalsRouteImport.update({
   path: '/journals',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthLocalizationRoute = AuthLocalizationRouteImport.update({
+  id: '/localization',
+  path: '/localization',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthMaintenanceRoute = AuthMaintenanceRouteImport.update({
   id: '/maintenance',
   path: '/maintenance',
@@ -147,6 +160,11 @@ const AuthManufacturingRoute = AuthManufacturingRouteImport.update({
 const AuthMasterdataRoute = AuthMasterdataRouteImport.update({
   id: '/masterdata',
   path: '/masterdata',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthNotificationsRoute = AuthNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthOrganizationsRoute = AuthOrganizationsRouteImport.update({
@@ -237,14 +255,17 @@ export interface FileRoutesByFullPath {
   '/crm': typeof AuthCrmRoute
   '/currency': typeof AuthCurrencyRoute
   '/dimensions': typeof AuthDimensionsRoute
+  '/documents': typeof AuthDocumentsRoute
   '/financial-close': typeof AuthFinancialCloseRoute
   '/fixed-assets': typeof AuthFixedAssetsRoute
   '/hr': typeof AuthHrRoute
   '/inventory': typeof AuthInventoryRoute
   '/journals': typeof AuthJournalsRoute
+  '/localization': typeof AuthLocalizationRoute
   '/maintenance': typeof AuthMaintenanceRoute
   '/manufacturing': typeof AuthManufacturingRoute
   '/masterdata': typeof AuthMasterdataRoute
+  '/notifications': typeof AuthNotificationsRoute
   '/organizations': typeof AuthOrganizationsRoute
   '/payroll': typeof AuthPayrollRoute
   '/procurement': typeof AuthProcurementRoute
@@ -273,14 +294,17 @@ export interface FileRoutesByTo {
   '/crm': typeof AuthCrmRoute
   '/currency': typeof AuthCurrencyRoute
   '/dimensions': typeof AuthDimensionsRoute
+  '/documents': typeof AuthDocumentsRoute
   '/financial-close': typeof AuthFinancialCloseRoute
   '/fixed-assets': typeof AuthFixedAssetsRoute
   '/hr': typeof AuthHrRoute
   '/inventory': typeof AuthInventoryRoute
   '/journals': typeof AuthJournalsRoute
+  '/localization': typeof AuthLocalizationRoute
   '/maintenance': typeof AuthMaintenanceRoute
   '/manufacturing': typeof AuthManufacturingRoute
   '/masterdata': typeof AuthMasterdataRoute
+  '/notifications': typeof AuthNotificationsRoute
   '/organizations': typeof AuthOrganizationsRoute
   '/payroll': typeof AuthPayrollRoute
   '/procurement': typeof AuthProcurementRoute
@@ -311,14 +335,17 @@ export interface FileRoutesById {
   '/_auth/crm': typeof AuthCrmRoute
   '/_auth/currency': typeof AuthCurrencyRoute
   '/_auth/dimensions': typeof AuthDimensionsRoute
+  '/_auth/documents': typeof AuthDocumentsRoute
   '/_auth/financial-close': typeof AuthFinancialCloseRoute
   '/_auth/fixed-assets': typeof AuthFixedAssetsRoute
   '/_auth/hr': typeof AuthHrRoute
   '/_auth/inventory': typeof AuthInventoryRoute
   '/_auth/journals': typeof AuthJournalsRoute
+  '/_auth/localization': typeof AuthLocalizationRoute
   '/_auth/maintenance': typeof AuthMaintenanceRoute
   '/_auth/manufacturing': typeof AuthManufacturingRoute
   '/_auth/masterdata': typeof AuthMasterdataRoute
+  '/_auth/notifications': typeof AuthNotificationsRoute
   '/_auth/organizations': typeof AuthOrganizationsRoute
   '/_auth/payroll': typeof AuthPayrollRoute
   '/_auth/procurement': typeof AuthProcurementRoute
@@ -350,14 +377,17 @@ export interface FileRouteTypes {
     | '/crm'
     | '/currency'
     | '/dimensions'
+    | '/documents'
     | '/financial-close'
     | '/fixed-assets'
     | '/hr'
     | '/inventory'
     | '/journals'
+    | '/localization'
     | '/maintenance'
     | '/manufacturing'
     | '/masterdata'
+    | '/notifications'
     | '/organizations'
     | '/payroll'
     | '/procurement'
@@ -386,14 +416,17 @@ export interface FileRouteTypes {
     | '/crm'
     | '/currency'
     | '/dimensions'
+    | '/documents'
     | '/financial-close'
     | '/fixed-assets'
     | '/hr'
     | '/inventory'
     | '/journals'
+    | '/localization'
     | '/maintenance'
     | '/manufacturing'
     | '/masterdata'
+    | '/notifications'
     | '/organizations'
     | '/payroll'
     | '/procurement'
@@ -423,14 +456,17 @@ export interface FileRouteTypes {
     | '/_auth/crm'
     | '/_auth/currency'
     | '/_auth/dimensions'
+    | '/_auth/documents'
     | '/_auth/financial-close'
     | '/_auth/fixed-assets'
     | '/_auth/hr'
     | '/_auth/inventory'
     | '/_auth/journals'
+    | '/_auth/localization'
     | '/_auth/maintenance'
     | '/_auth/manufacturing'
     | '/_auth/masterdata'
+    | '/_auth/notifications'
     | '/_auth/organizations'
     | '/_auth/payroll'
     | '/_auth/procurement'
@@ -547,6 +583,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthDimensionsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/documents': {
+      id: '/_auth/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AuthDocumentsRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/financial-close': {
       id: '/_auth/financial-close'
       path: '/financial-close'
@@ -582,6 +625,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthJournalsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/localization': {
+      id: '/_auth/localization'
+      path: '/localization'
+      fullPath: '/localization'
+      preLoaderRoute: typeof AuthLocalizationRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/maintenance': {
       id: '/_auth/maintenance'
       path: '/maintenance'
@@ -601,6 +651,13 @@ declare module '@tanstack/react-router' {
       path: '/masterdata'
       fullPath: '/masterdata'
       preLoaderRoute: typeof AuthMasterdataRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/notifications': {
+      id: '/_auth/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthNotificationsRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/organizations': {
@@ -722,14 +779,17 @@ interface AuthRouteChildren {
   AuthCrmRoute: typeof AuthCrmRoute
   AuthCurrencyRoute: typeof AuthCurrencyRoute
   AuthDimensionsRoute: typeof AuthDimensionsRoute
+  AuthDocumentsRoute: typeof AuthDocumentsRoute
   AuthFinancialCloseRoute: typeof AuthFinancialCloseRoute
   AuthFixedAssetsRoute: typeof AuthFixedAssetsRoute
   AuthHrRoute: typeof AuthHrRoute
   AuthInventoryRoute: typeof AuthInventoryRoute
   AuthJournalsRoute: typeof AuthJournalsRoute
+  AuthLocalizationRoute: typeof AuthLocalizationRoute
   AuthMaintenanceRoute: typeof AuthMaintenanceRoute
   AuthManufacturingRoute: typeof AuthManufacturingRoute
   AuthMasterdataRoute: typeof AuthMasterdataRoute
+  AuthNotificationsRoute: typeof AuthNotificationsRoute
   AuthOrganizationsRoute: typeof AuthOrganizationsRoute
   AuthPayrollRoute: typeof AuthPayrollRoute
   AuthProcurementRoute: typeof AuthProcurementRoute
@@ -756,14 +816,17 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthCrmRoute: AuthCrmRoute,
   AuthCurrencyRoute: AuthCurrencyRoute,
   AuthDimensionsRoute: AuthDimensionsRoute,
+  AuthDocumentsRoute: AuthDocumentsRoute,
   AuthFinancialCloseRoute: AuthFinancialCloseRoute,
   AuthFixedAssetsRoute: AuthFixedAssetsRoute,
   AuthHrRoute: AuthHrRoute,
   AuthInventoryRoute: AuthInventoryRoute,
   AuthJournalsRoute: AuthJournalsRoute,
+  AuthLocalizationRoute: AuthLocalizationRoute,
   AuthMaintenanceRoute: AuthMaintenanceRoute,
   AuthManufacturingRoute: AuthManufacturingRoute,
   AuthMasterdataRoute: AuthMasterdataRoute,
+  AuthNotificationsRoute: AuthNotificationsRoute,
   AuthOrganizationsRoute: AuthOrganizationsRoute,
   AuthPayrollRoute: AuthPayrollRoute,
   AuthProcurementRoute: AuthProcurementRoute,

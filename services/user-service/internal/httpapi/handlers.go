@@ -44,6 +44,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /users", s.list)
 	mux.HandleFunc("GET /users/lookup", s.getByUsername)
 	mux.HandleFunc("GET /users/by-identity", s.getByIdentity)
+	mux.HandleFunc("POST /users/me/deletion-request", s.requestSelfDeletion)
 	mux.HandleFunc("GET /users/{id}", s.get)
 	mux.HandleFunc("PUT /users/{id}", s.update)
 	mux.HandleFunc("DELETE /users/{id}", s.deleteUser)
