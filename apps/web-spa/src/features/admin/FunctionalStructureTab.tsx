@@ -10,7 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Select } from '../../components/ui/Select';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { extractApiFieldErrors } from '../../lib/api';
+import { showApiError } from '../../lib/feature-utils';
 import {
   FUNCTIONAL_ASSIGNMENT_PAIRS,
   FUNCTIONAL_ASSIGNMENT_TYPES,
@@ -171,9 +171,9 @@ export function FunctionalStructureTab({
       }
       setUnitDialogOpen(false);
     } catch (err) {
-      const message = extractApiFieldErrors(err).message;
-      setUnitFormError(message);
-      toast.error(message);
+      const fallback = isId ? 'Gagal menyimpan unit fungsional.' : 'Failed to save functional unit.';
+      setUnitFormError(err instanceof Error && err.message ? err.message : fallback);
+      showApiError(err, fallback);
     }
   };
 
@@ -212,9 +212,11 @@ export function FunctionalStructureTab({
       toast.success(isId ? 'Relasi fungsional ditambahkan.' : 'Functional assignment created.');
       setAssignmentDialogOpen(false);
     } catch (err) {
-      const message = extractApiFieldErrors(err).message;
-      setAssignmentFormError(message);
-      toast.error(message);
+      const fallback = isId
+        ? 'Gagal menyimpan relasi fungsional.'
+        : 'Failed to save functional assignment.';
+      setAssignmentFormError(err instanceof Error && err.message ? err.message : fallback);
+      showApiError(err, fallback);
     }
   };
 
@@ -228,7 +230,10 @@ export function FunctionalStructureTab({
       toast.success(isId ? 'Unit fungsional dihapus.' : 'Functional unit deleted.');
       setDeleteUnitTarget(null);
     } catch (err) {
-      toast.error(extractApiFieldErrors(err).message);
+      showApiError(
+        err,
+        isId ? 'Gagal menghapus unit fungsional.' : 'Failed to delete functional unit.',
+      );
     }
   };
 
@@ -242,7 +247,10 @@ export function FunctionalStructureTab({
       toast.success(isId ? 'Relasi fungsional dihapus.' : 'Functional assignment deleted.');
       setDeleteAssignmentTarget(null);
     } catch (err) {
-      toast.error(extractApiFieldErrors(err).message);
+      showApiError(
+        err,
+        isId ? 'Gagal menghapus relasi fungsional.' : 'Failed to delete functional assignment.',
+      );
     }
   };
 

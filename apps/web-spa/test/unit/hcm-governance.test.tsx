@@ -896,6 +896,15 @@ describe('Wave 2D — HCM, Payroll, Workflow, Audit & Admin Governance', () => {
           }),
         );
       });
+
+      await waitFor(() => {
+        const listCalls = mockedApiClient.mock.calls.filter(
+          ([endpoint, options]) =>
+            endpoint === '/functional-units' &&
+            (!options?.method || options.method === 'GET'),
+        );
+        expect(listCalls.length).toBeGreaterThanOrEqual(2);
+      });
     });
   });
 

@@ -227,9 +227,10 @@ export const adminKeys = {
     rootId: string | null,
   ) => ['admin', 'org-hierarchy', orgId, resource, rootId] as const,
   functionalAll: ['admin', 'functional'] as const,
-  functionalUnits: (orgId: string | undefined) => ['admin', 'functional-units', orgId] as const,
+  functionalUnits: (orgId: string | undefined) =>
+    ['admin', 'functional', 'units', orgId] as const,
   functionalAssignments: (orgId: string | undefined) =>
-    ['admin', 'functional-assignments', orgId] as const,
+    ['admin', 'functional', 'assignments', orgId] as const,
   userAll: ['admin', 'users'] as const,
   users: (orgId: string | undefined, status: string, page: number) =>
     ['admin', 'users', orgId, status, page] as const,
