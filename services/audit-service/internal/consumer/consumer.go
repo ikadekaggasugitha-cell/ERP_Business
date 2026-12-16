@@ -50,6 +50,8 @@ var AllTopics = []string{
 	eventbus.TopicFor("masterdata.party.upserted"),
 	eventbus.TopicFor("masterdata.item.upserted"),
 	eventbus.TopicFor("org.unit.upserted"),
+	eventbus.TopicFor("org.functional_unit.upserted"),
+	eventbus.TopicFor("org.functional_assignment.upserted"),
 	eventbus.TopicFor("security.role.upserted"),
 	eventbus.TopicFor("user.account.upserted"),
 	eventbus.TopicFor("user.privacy.deletion_requested"),

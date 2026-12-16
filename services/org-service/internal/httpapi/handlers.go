@@ -25,6 +25,15 @@ type Store interface {
 	UpdateAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.UpdateOrganizationParams, ev orgdb.InsertOutboxParams) (orgdb.UpdateOrganizationRow, error)
 	ActivateAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.ActivateOrganizationParams, ev orgdb.InsertOutboxParams) (int32, error)
 	DeleteOrganization(ctx context.Context, scope []uuid.UUID, arg orgdb.DeleteOrganizationParams) (int64, error)
+	CreateFunctionalUnitAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.CreateFunctionalUnitParams, ev orgdb.InsertOutboxParams) (orgdb.CreateFunctionalUnitRow, error)
+	ListFunctionalUnitsWithCount(ctx context.Context, scope []uuid.UUID, arg orgdb.ListFunctionalUnitsParams) ([]orgdb.ListFunctionalUnitsRow, int64, error)
+	GetFunctionalUnit(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (orgdb.GetFunctionalUnitRow, error)
+	UpdateFunctionalUnitAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.UpdateFunctionalUnitParams, ev orgdb.InsertOutboxParams) (orgdb.UpdateFunctionalUnitRow, error)
+	DeleteFunctionalUnitAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.DeleteFunctionalUnitParams, ev orgdb.InsertOutboxParams) (int64, error)
+	CreateFunctionalAssignmentAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.CreateFunctionalAssignmentParams, ev orgdb.InsertOutboxParams) (orgdb.CreateFunctionalAssignmentRow, error)
+	ListFunctionalAssignmentsWithCount(ctx context.Context, scope []uuid.UUID, arg orgdb.ListFunctionalAssignmentsParams) ([]orgdb.ListFunctionalAssignmentsRow, int64, error)
+	GetFunctionalAssignment(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (orgdb.GetFunctionalAssignmentRow, error)
+	DeleteFunctionalAssignmentAndEmit(ctx context.Context, scope []uuid.UUID, arg orgdb.DeleteFunctionalAssignmentParams, ev orgdb.InsertOutboxParams) (int64, error)
 }
 
 type Server struct {
@@ -54,6 +63,15 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /org-units", s.list)
 	mux.HandleFunc("GET /org-units/{id}", s.get)
 	mux.HandleFunc("GET /org-units/{id}/hierarchy", s.hierarchy)
+
+	mux.HandleFunc("POST /functional-units", s.createFunctionalUnit)
+	mux.HandleFunc("GET /functional-units", s.listFunctionalUnits)
+	mux.HandleFunc("GET /functional-units/{id}", s.getFunctionalUnit)
+	mux.HandleFunc("PUT /functional-units/{id}", s.updateFunctionalUnit)
+	mux.HandleFunc("DELETE /functional-units/{id}", s.deleteFunctionalUnit)
+	mux.HandleFunc("POST /functional-assignments", s.createFunctionalAssignment)
+	mux.HandleFunc("GET /functional-assignments", s.listFunctionalAssignments)
+	mux.HandleFunc("DELETE /functional-assignments/{id}", s.deleteFunctionalAssignment)
 }
 
 type typeReq struct {

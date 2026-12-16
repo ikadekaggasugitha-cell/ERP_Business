@@ -5,6 +5,10 @@ import type { ListEnvelope, PageMeta } from '../../types';
 import {
   adminKeys,
   type CreateOrgTypeValues,
+  type FunctionalAssignment,
+  type FunctionalAssignmentType,
+  type FunctionalUnit,
+  type FunctionalUnitType,
   type OrgFormValues,
   type OrgRecord,
   type OrgType,
@@ -168,6 +172,140 @@ export function useDeleteOrgMutation(resource: 'organizations' | 'org-units') {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: adminKeys.orgAll });
+    },
+  });
+}
+
+export function useFunctionalUnitsQuery(orgId: string | undefined) {
+  return useQuery<{ items: FunctionalUnit[]; page: PageMeta }>({
+    queryKey: adminKeys.functionalUnits(orgId),
+    queryFn: async () => {
+      const payload = await apiClient<ListEnvelope<FunctionalUnit> | FunctionalUnit[]>(
+        '/functional-units',
+        { query: buildSearchParams({ page: 1, size: 100 }) },
+      );
+      return unwrapListResponse<FunctionalUnit>(payload);
+    },
+    enabled: Boolean(orgId),
+  });
+}
+
+export function useFunctionalAssignmentsQuery(orgId: string | undefined) {
+  return useQuery<{ items: FunctionalAssignment[]; page: PageMeta }>({
+    queryKey: adminKeys.functionalAssignments(orgId),
+    queryFn: async () => {
+      const payload = await apiClient<
+        ListEnvelope<FunctionalAssignment> | FunctionalAssignment[]
+      >('/functional-assignments', {
+        query: buildSearchParams({ page: 1, size: 200 }),
+      });
+      return unwrapListResponse<FunctionalAssignment>(payload);
+    },
+    enabled: Boolean(orgId),
+  });
+}
+
+export interface FunctionalUnitInput {
+  unitType: FunctionalUnitType;
+  code: string;
+  name: string;
+  organizationRefId?: string;
+  isActive?: boolean;
+}
+
+export function useCreateFunctionalUnitMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (values: FunctionalUnitInput) =>
+      apiClient<FunctionalUnit>('/functional-units', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify({
+          unitType: values.unitType,
+          code: values.code.trim(),
+          name: values.name.trim(),
+          organizationRefId: cleanOptional(values.organizationRefId),
+          isActive: values.isActive ?? true,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: adminKeys.functionalAll });
+    },
+  });
+}
+
+export interface FunctionalUnitUpdateInput {
+  id: string;
+  rowVersion: number;
+  name: string;
+  organizationRefId?: string;
+  isActive: boolean;
+}
+
+export function useUpdateFunctionalUnitMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (values: FunctionalUnitUpdateInput) =>
+      apiClient<FunctionalUnit>(`/functional-units/${values.id}`, {
+        method: 'PUT',
+        ifMatch: String(values.rowVersion),
+        body: JSON.stringify({
+          name: values.name.trim(),
+          organizationRefId: cleanOptional(values.organizationRefId),
+          isActive: values.isActive,
+        }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: adminKeys.functionalAll });
+    },
+  });
+}
+
+export function useDeleteFunctionalUnitMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rowVersion }: { id: string; rowVersion: number }) =>
+      apiClient<void>(`/functional-units/${id}`, {
+        method: 'DELETE',
+        ifMatch: String(rowVersion),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: adminKeys.functionalAll });
+    },
+  });
+}
+
+export interface FunctionalAssignmentInput {
+  assignmentType: FunctionalAssignmentType;
+  sourceUnitId: string;
+  targetUnitId: string;
+}
+
+export function useCreateFunctionalAssignmentMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (values: FunctionalAssignmentInput) =>
+      apiClient<FunctionalAssignment>('/functional-assignments', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: adminKeys.functionalAll });
+    },
+  });
+}
+
+export function useDeleteFunctionalAssignmentMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rowVersion }: { id: string; rowVersion: number }) =>
+      apiClient<void>(`/functional-assignments/${id}`, {
+        method: 'DELETE',
+        ifMatch: String(rowVersion),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: adminKeys.functionalAll });
     },
   });
 }

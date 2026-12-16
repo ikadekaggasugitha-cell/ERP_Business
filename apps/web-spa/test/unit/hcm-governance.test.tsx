@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditWorkspace } from '../../src/features/audit/AuditWorkspace';
@@ -810,6 +811,89 @@ describe('Wave 2D — HCM, Payroll, Workflow, Audit & Admin Governance', () => {
         expect(mockedApiClient).toHaveBeenCalledWith(
           '/organizations/org-child/activate',
           expect.objectContaining({ method: 'POST', ifMatch: '2' }),
+        );
+      });
+    });
+
+    it('loads functional units/assignments and creates a unit with Idempotency-Key', async () => {
+      mockedApiClient.mockImplementation(async (endpoint, options) => {
+        if (endpoint === '/organization-types' || endpoint === '/organizations') {
+          return listResponse([]);
+        }
+        if (endpoint === '/functional-units') {
+          if (options?.method === 'POST') {
+            return {
+              id: 'fu-2',
+              organizationId: TEST_ORG.id,
+              unitType: 'COMPANY_CODE',
+              code: 'CC02',
+              name: 'Company Code 2',
+              isActive: true,
+              rowVersion: 1,
+            };
+          }
+          return listResponse([
+            {
+              id: 'fu-1',
+              organizationId: TEST_ORG.id,
+              unitType: 'COMPANY_CODE',
+              code: 'CC01',
+              name: 'Head Office Company Code',
+              isActive: true,
+              rowVersion: 1,
+            },
+            {
+              id: 'fu-plant',
+              organizationId: TEST_ORG.id,
+              unitType: 'PLANT',
+              code: 'P01',
+              name: 'Plant Jakarta',
+              isActive: true,
+              rowVersion: 1,
+            },
+          ]);
+        }
+        if (endpoint === '/functional-assignments') {
+          return listResponse([
+            {
+              id: 'fa-1',
+              organizationId: TEST_ORG.id,
+              assignmentType: 'COMPANY_CODE_PLANT',
+              sourceUnitId: 'fu-1',
+              sourceCode: 'CC01',
+              sourceName: 'Head Office Company Code',
+              sourceUnitType: 'COMPANY_CODE',
+              targetUnitId: 'fu-plant',
+              targetCode: 'P01',
+              targetName: 'Plant Jakarta',
+              targetUnitType: 'PLANT',
+              rowVersion: 1,
+            },
+          ]);
+        }
+        return listResponse([]);
+      });
+
+      const user = userEvent.setup();
+      renderWithProviders(<OrganizationsWorkspace />);
+      await user.click(screen.getByRole('tab', { name: /Functional Structure/i }));
+
+      expect((await screen.findAllByText('Plant Jakarta')).length).toBeGreaterThan(0);
+      expect(screen.getByText('COMPANY CODE PLANT')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /New Unit/i }));
+      await user.type(screen.getByLabelText(/^Code/), 'CC02');
+      await user.type(screen.getByLabelText(/^Name/), 'Company Code 2');
+      await user.click(screen.getByRole('button', { name: /^Create$/ }));
+
+      await waitFor(() => {
+        expect(mockedApiClient).toHaveBeenCalledWith(
+          '/functional-units',
+          expect.objectContaining({
+            method: 'POST',
+            idempotencyKey: expect.any(String),
+            body: expect.stringContaining('"code":"CC02"'),
+          }),
         );
       });
     });

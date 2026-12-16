@@ -287,6 +287,18 @@ paths:
     get: { summary: List organizations, responses: { "200": { description: OK } } }
   /api/v1/org-units:
     get: { summary: List organizational units, responses: { "200": { description: OK } } }
+  /api/v1/functional-units:
+    get: { summary: List enterprise functional units, responses: { "200": { description: OK } } }
+    post: { summary: Create enterprise functional unit, responses: { "201": { description: Created } } }
+  /api/v1/functional-units/{id}:
+    get: { summary: Get enterprise functional unit, responses: { "200": { description: OK } } }
+    put: { summary: Update enterprise functional unit, responses: { "200": { description: OK } } }
+    delete: { summary: Delete enterprise functional unit, responses: { "204": { description: No Content } } }
+  /api/v1/functional-assignments:
+    get: { summary: List functional structure assignments, responses: { "200": { description: OK } } }
+    post: { summary: Create functional structure assignment, responses: { "201": { description: Created } } }
+  /api/v1/functional-assignments/{id}:
+    delete: { summary: Delete functional structure assignment, responses: { "204": { description: No Content } } }
   /api/v1/workflow-definitions:
     get: { summary: List workflow definitions, responses: { "200": { description: OK } } }
   /api/v1/workflow-instances:

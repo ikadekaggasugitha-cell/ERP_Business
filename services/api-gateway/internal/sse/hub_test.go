@@ -103,6 +103,8 @@ func TestDomainTopicsIncludesSynchronizedTopics(t *testing.T) {
 		"erp.masterdata.party.upserted.v1",
 		"erp.masterdata.item.upserted.v1",
 		"erp.org.unit.upserted.v1",
+		"erp.org.functional_unit.upserted.v1",
+		"erp.org.functional_assignment.upserted.v1",
 		"erp.security.role.upserted.v1",
 		"erp.user.account.upserted.v1",
 		"erp.user.privacy.deletion_requested.v1",

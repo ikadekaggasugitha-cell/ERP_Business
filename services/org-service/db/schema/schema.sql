@@ -65,6 +65,41 @@ CREATE TABLE org.organization_attribute (
     PRIMARY KEY (id)
 );
 
+CREATE TABLE org.functional_unit (
+    id                   uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id      uuid         NOT NULL,
+    unit_type            varchar(30)  NOT NULL,
+    code                 varchar(50)  NOT NULL,
+    name                 varchar(200) NOT NULL,
+    organization_ref_id  uuid         REFERENCES org.organization(id) ON DELETE RESTRICT,
+    is_active            boolean      NOT NULL DEFAULT true,
+    created_at           timestamptz  NOT NULL DEFAULT now(),
+    created_by           uuid         NOT NULL,
+    updated_at           timestamptz  NOT NULL DEFAULT now(),
+    updated_by           uuid,
+    deleted_at           timestamptz,
+    row_version          integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, unit_type, code)
+);
+
+CREATE TABLE org.functional_assignment (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    assignment_type  varchar(40)  NOT NULL,
+    source_unit_id   uuid         NOT NULL REFERENCES org.functional_unit(id) ON DELETE RESTRICT,
+    target_unit_id   uuid         NOT NULL REFERENCES org.functional_unit(id) ON DELETE RESTRICT,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, assignment_type, source_unit_id, target_unit_id),
+    CHECK (source_unit_id <> target_unit_id)
+);
+
 CREATE TABLE org.outbox (
     id               uuid         NOT NULL DEFAULT gen_random_uuid(),
     aggregate_type   varchar(100) NOT NULL,

@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FolderTree,
   Layers,
+  Network,
   Pencil,
   Plus,
   Trash2,
@@ -37,6 +38,7 @@ import {
   type OrgTreeNode,
   type OrgType,
 } from './admin-api';
+import { FunctionalStructureTab } from './FunctionalStructureTab';
 import { OrganizationDialogs } from './OrganizationDialogs';
 
 export function OrganizationsWorkspace() {
@@ -282,7 +284,8 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
           role="status"
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-300"
         >
-          Read-only mode: org:write permission is required to mutate organizations or types.
+          Read-only mode: org:write permission is required to mutate organizations, types, or
+          functional structure.
         </div>
       )}
 
@@ -324,6 +327,10 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
           <TabsTrigger value="types">
             <Layers className="mr-1.5 h-4 w-4" />
             Organization Types
+          </TabsTrigger>
+          <TabsTrigger value="functional">
+            <Network className="mr-1.5 h-4 w-4" />
+            Functional Structure
           </TabsTrigger>
         </TabsList>
 
@@ -414,6 +421,15 @@ function OrganizationsWorkspaceInner({ orgId, canWrite }: OrganizationsWorkspace
             onRetry={() => void typesQuery.refetch()}
             emptyTitle="No organization types defined"
             emptyDescription="Define structural types such as HOLDING, COMPANY, BRANCH, or DEPARTMENT."
+          />
+        </TabsContent>
+
+        <TabsContent value="functional" className="mt-4">
+          <FunctionalStructureTab
+            orgId={orgId}
+            isId={isId}
+            canWrite={canWrite}
+            orgList={orgList}
           />
         </TabsContent>
       </Tabs>

@@ -43,7 +43,7 @@ func NewRouter() (*Router, error) {
 		{"USER_SERVICE_URL", "http://user-service:8080", []string{"/users"}},
 		{"SECURITY_SERVICE_URL", "http://security-service:8080", []string{"/roles", "/permissions"}},
 		{"MASTERDATA_SERVICE_URL", "http://masterdata-service:8080", []string{"/parties", "/items"}},
-		{"ORG_SERVICE_URL", "http://org-service:8080", []string{"/organization-types", "/organizations", "/org-units"}},
+		{"ORG_SERVICE_URL", "http://org-service:8080", []string{"/organization-types", "/organizations", "/org-units", "/functional-units", "/functional-assignments"}},
 		{"WORKFLOW_SERVICE_URL", "http://workflow-service:8080", []string{"/workflow-definitions", "/workflow-instances", "/workflow-tasks"}},
 		{"PROCUREMENT_SERVICE_URL", "http://procurement-service:8080", []string{"/purchase-orders", "/purchase-requisitions", "/goods-receipts", "/rfqs", "/outline-agreements", "/supplier-evaluations"}},
 		{"INVENTORY_SERVICE_URL", "http://inventory-service:8080", []string{"/warehouses", "/reservations", "/stock-movements", "/stock-balances", "/physical-counts", "/storage-bins", "/stock-batches", "/inspection-plans", "/inspection-lots"}},

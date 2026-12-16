@@ -31,6 +31,77 @@ export interface OrgTreeNode {
   children: OrgTreeNode[];
 }
 
+export const FUNCTIONAL_UNIT_TYPES = [
+  'COMPANY_CODE',
+  'CONTROLLING_AREA',
+  'CREDIT_CONTROL_AREA',
+  'PLANT',
+  'STORAGE_LOCATION',
+  'PURCHASING_ORG',
+  'SALES_ORG',
+  'DISTRIBUTION_CHANNEL',
+  'SHIPPING_POINT',
+] as const;
+export type FunctionalUnitType = (typeof FUNCTIONAL_UNIT_TYPES)[number];
+
+export const FUNCTIONAL_ASSIGNMENT_TYPES = [
+  'COMPANY_CODE_CONTROLLING_AREA',
+  'COMPANY_CODE_CREDIT_CONTROL_AREA',
+  'COMPANY_CODE_PLANT',
+  'PLANT_STORAGE_LOCATION',
+  'PLANT_PURCHASING_ORG',
+  'PLANT_SALES_ORG',
+  'PLANT_SHIPPING_POINT',
+  'SALES_ORG_DISTRIBUTION_CHANNEL',
+] as const;
+export type FunctionalAssignmentType = (typeof FUNCTIONAL_ASSIGNMENT_TYPES)[number];
+
+export const FUNCTIONAL_ASSIGNMENT_PAIRS: Record<
+  FunctionalAssignmentType,
+  { source: FunctionalUnitType; target: FunctionalUnitType }
+> = {
+  COMPANY_CODE_CONTROLLING_AREA: { source: 'COMPANY_CODE', target: 'CONTROLLING_AREA' },
+  COMPANY_CODE_CREDIT_CONTROL_AREA: {
+    source: 'COMPANY_CODE',
+    target: 'CREDIT_CONTROL_AREA',
+  },
+  COMPANY_CODE_PLANT: { source: 'COMPANY_CODE', target: 'PLANT' },
+  PLANT_STORAGE_LOCATION: { source: 'PLANT', target: 'STORAGE_LOCATION' },
+  PLANT_PURCHASING_ORG: { source: 'PLANT', target: 'PURCHASING_ORG' },
+  PLANT_SALES_ORG: { source: 'PLANT', target: 'SALES_ORG' },
+  PLANT_SHIPPING_POINT: { source: 'PLANT', target: 'SHIPPING_POINT' },
+  SALES_ORG_DISTRIBUTION_CHANNEL: {
+    source: 'SALES_ORG',
+    target: 'DISTRIBUTION_CHANNEL',
+  },
+};
+
+export interface FunctionalUnit {
+  id: string;
+  organizationId: string;
+  unitType: FunctionalUnitType;
+  code: string;
+  name: string;
+  organizationRefId?: string | null;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+export interface FunctionalAssignment {
+  id: string;
+  organizationId: string;
+  assignmentType: FunctionalAssignmentType;
+  sourceUnitId: string;
+  sourceCode: string;
+  sourceName: string;
+  sourceUnitType: string;
+  targetUnitId: string;
+  targetCode: string;
+  targetName: string;
+  targetUnitType: string;
+  rowVersion: number;
+}
+
 export interface AdminUser {
   id: string;
   organizationId: string;
@@ -155,6 +226,10 @@ export const adminKeys = {
     resource: 'organizations' | 'org-units',
     rootId: string | null,
   ) => ['admin', 'org-hierarchy', orgId, resource, rootId] as const,
+  functionalAll: ['admin', 'functional'] as const,
+  functionalUnits: (orgId: string | undefined) => ['admin', 'functional-units', orgId] as const,
+  functionalAssignments: (orgId: string | undefined) =>
+    ['admin', 'functional-assignments', orgId] as const,
   userAll: ['admin', 'users'] as const,
   users: (orgId: string | undefined, status: string, page: number) =>
     ['admin', 'users', orgId, status, page] as const,

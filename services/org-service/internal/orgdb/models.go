@@ -9,6 +9,36 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type OrgFunctionalAssignment struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	AssignmentType string             `json:"assignment_type"`
+	SourceUnitID   uuid.UUID          `json:"source_unit_id"`
+	TargetUnitID   uuid.UUID          `json:"target_unit_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type OrgFunctionalUnit struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	UnitType          string             `json:"unit_type"`
+	Code              string             `json:"code"`
+	Name              string             `json:"name"`
+	OrganizationRefID *uuid.UUID         `json:"organization_ref_id"`
+	IsActive          bool               `json:"is_active"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
 type OrgOrganization struct {
 	ID                 uuid.UUID          `json:"id"`
 	OrganizationID     uuid.UUID          `json:"organization_id"`
