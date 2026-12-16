@@ -227,14 +227,14 @@ export function Sidebar() {
                         'group relative flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] transition-colors',
                   collapsed && 'justify-center px-0',
                         active
-                          ? 'border-accent-border bg-accent-soft text-accent font-semibold before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
+                          ? 'border-border bg-surface-muted text-ink font-semibold before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-ink'
                           : 'border-transparent text-ink-2 hover:bg-surface-alt hover:text-ink'
                       )}
                     >
                       <Icon
                         className={cn(
                     'h-3.5 w-3.5 shrink-0 transition-colors',
-                          active ? 'text-accent' : 'text-ink-muted group-hover:text-ink'
+                          active ? 'text-ink' : 'text-ink-muted group-hover:text-ink'
                         )}
                       />
                       {!collapsed ? (
@@ -243,7 +243,7 @@ export function Sidebar() {
                           <span
                             className={cn(
                         'font-mono text-xs shrink-0',
-                              active ? 'text-accent' : 'text-ink-muted opacity-75 group-hover:opacity-100'
+                              active ? 'text-ink' : 'text-ink-muted opacity-75 group-hover:opacity-100'
                             )}
                           >
                             {item.serviceId}
