@@ -191,7 +191,7 @@ export function Sidebar() {
       {grouped.map(({ group, items }) => {
         const isGroupExpanded = collapsed || expandedGroups.has(group);
         return (
-        <div key={group} className="space-y-0.5">
+        <div key={group} className="space-y-1">
             {!collapsed ? (
               <button
             type="button"
@@ -224,10 +224,10 @@ export function Sidebar() {
                 aria-current={active ? 'page' : undefined}
                 title={collapsed ? `${label} (${item.serviceId})` : undefined}
                       className={cn(
-                        'group flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12.5px] transition-colors',
+                        'group relative flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12.5px] transition-colors',
                   collapsed && 'justify-center px-0',
                         active
-                          ? 'border-accent-border bg-accent-soft text-accent font-semibold'
+                          ? 'border-accent-border bg-accent-soft text-accent font-semibold before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
                           : 'border-transparent text-ink-2 hover:bg-surface-alt hover:text-ink'
                       )}
                     >
