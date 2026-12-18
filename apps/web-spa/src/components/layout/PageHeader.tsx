@@ -41,7 +41,7 @@ export function PageHeader({
         >
           <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{title}</h1>
           {moduleCode ? (
-            <span className="inline-flex items-center rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent shrink-0">
+            <span className="inline-flex items-center rounded-md border border-context-border bg-context-bg px-2 py-0.5 font-mono text-xs font-semibold text-context-ink shrink-0">
               {moduleCode}
             </span>
           ) : null}

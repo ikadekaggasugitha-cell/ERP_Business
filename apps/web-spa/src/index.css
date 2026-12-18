@@ -63,6 +63,9 @@
   --color-accent-ink: var(--erp-accent-ink);
   --color-accent-soft: var(--erp-accent-soft);
   --color-accent-border: var(--erp-accent-border);
+  --color-context-bg: var(--erp-context-bg);
+  --color-context-border: var(--erp-context-border);
+  --color-context-ink: var(--erp-context-ink);
   --color-cool: var(--erp-cool);
   --color-cool-soft: var(--erp-cool-soft);
   --color-scrim: var(--erp-scrim);

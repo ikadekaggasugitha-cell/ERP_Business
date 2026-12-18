@@ -272,7 +272,7 @@ export function DashboardWorkspace() {
               {isId ? 'Ringkasan Eksekutif' : 'Overview Dashboard'}
             </h1>
             {activeOrg ? (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-accent-border bg-accent-soft px-2 py-0.5 text-xs font-mono font-semibold text-accent">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-context-border bg-context-bg px-2 py-0.5 text-xs font-mono font-semibold text-context-ink">
                 <span>{activeOrg.code}</span>
                 <span className="opacity-75">{baseCurrency}</span>
               </span>
@@ -326,7 +326,7 @@ export function DashboardWorkspace() {
           const content = (
             <div className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="rounded bg-accent-soft border border-accent-border px-1.5 py-0.5 font-mono text-xs font-semibold text-accent shrink-0">
+                <span className="rounded bg-context-bg border border-context-border px-1.5 py-0.5 font-mono text-xs font-semibold text-context-ink shrink-0">
                   {svc.code}
                 </span>
                 <span className="text-xs font-medium text-ink truncate">{svc.label}</span>

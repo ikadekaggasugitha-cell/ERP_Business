@@ -41,6 +41,11 @@
   --erp-accent-soft: oklch(95.6% 0.025 254);
   --erp-accent-border: oklch(81.5% 0.075 255);
 
+  /* Context & Code Badge (neutral in light, translucent cyan in dark) */
+  --erp-context-bg: var(--erp-surface-muted);
+  --erp-context-border: var(--erp-border);
+  --erp-context-ink: var(--erp-ink);
+
   /* Interactive Focus & Active Signal */
   --erp-cool: var(--erp-accent);
   --erp-cool-soft: #DCEBFE;
@@ -216,6 +221,11 @@ html.dark {
   --erp-accent-ink: oklch(15.5% 0.018 248);
   --erp-accent-soft: oklch(28.0% 0.055 250);
   --erp-accent-border: oklch(43.0% 0.105 250);
+
+  /* Context & Code Badge (translucent cyan on slate/navy surfaces) */
+  --erp-context-bg: rgba(56, 189, 248, 0.14);
+  --erp-context-border: rgba(56, 189, 248, 0.35);
+  --erp-context-ink: #BAE6FD;
 
   /* Evening Horizon Signal */
   --erp-cool: oklch(72.5% 0.165 248);

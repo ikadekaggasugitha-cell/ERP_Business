@@ -125,7 +125,7 @@ export function CommandPalette() {
                         {t(mod.labelKey, mod.defaultLabel)}
                       </span>
                       {mod.tcode ? (
-                        <span className="rounded-[3px] border border-accent-border bg-accent-soft px-1.5 py-0.5 text-xs font-mono font-semibold text-accent">
+                        <span className="rounded-[3px] border border-context-border bg-context-bg px-1.5 py-0.5 text-xs font-mono font-semibold text-context-ink">
                           {mod.tcode}
                         </span>
                       ) : null}
