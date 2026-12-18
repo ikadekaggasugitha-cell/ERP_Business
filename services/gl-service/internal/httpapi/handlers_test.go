@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/gldb"
@@ -115,6 +116,24 @@ func (f *fakeStore) CreateRecurringTemplate(_ context.Context, _ []uuid.UUID, in
 }
 func (f *fakeStore) ListRecurringTemplates(context.Context, []uuid.UUID, int32, int32) ([]gldb.ListRecurringTemplatesRow, int64, error) {
 	return f.recurring, int64(len(f.recurring)), nil
+}
+func (f *fakeStore) ListDocumentSplitRules(context.Context, []uuid.UUID, int32, int32) ([]gldb.ListDocumentSplitRulesRow, int64, error) {
+	return nil, 0, nil
+}
+func (f *fakeStore) GetDocumentSplitRule(context.Context, []uuid.UUID, uuid.UUID) (gldb.GetDocumentSplitRuleRow, error) {
+	return gldb.GetDocumentSplitRuleRow{}, pgx.ErrNoRows
+}
+func (f *fakeStore) CreateDocumentSplitRule(_ context.Context, _ []uuid.UUID, in gldb.CreateDocumentSplitRuleParams) (gldb.CreateDocumentSplitRuleRow, error) {
+	return gldb.CreateDocumentSplitRuleRow{
+		ID: uuid.New(), OrganizationID: in.OrganizationID, AccountID: in.AccountID,
+		ClearingAccountID: in.ClearingAccountID, IsActive: in.IsActive, RowVersion: 1,
+	}, nil
+}
+func (f *fakeStore) UpdateDocumentSplitRule(context.Context, []uuid.UUID, gldb.UpdateDocumentSplitRuleParams) (int64, error) {
+	return 0, nil
+}
+func (f *fakeStore) SoftDeleteDocumentSplitRule(context.Context, []uuid.UUID, gldb.SoftDeleteDocumentSplitRuleParams) (int64, error) {
+	return 0, nil
 }
 
 func TestCreateRejectsInvalidNumericAndPostEnforcesBR556(t *testing.T) {

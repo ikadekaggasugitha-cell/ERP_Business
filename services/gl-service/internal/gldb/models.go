@@ -42,6 +42,20 @@ type GlDocumentNumberRegistry struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type GlDocumentSplitRule struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	AccountID         uuid.UUID          `json:"account_id"`
+	ClearingAccountID uuid.UUID          `json:"clearing_account_id"`
+	IsActive          bool               `json:"is_active"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
 type GlFiscalPeriodStatus struct {
 	OrganizationID uuid.UUID          `json:"organization_id"`
 	PeriodID       uuid.UUID          `json:"period_id"`

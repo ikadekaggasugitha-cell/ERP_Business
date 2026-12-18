@@ -34,7 +34,15 @@ func (r *JournalRepository) CreateEntryWithLines(
 		if err != nil {
 			return err
 		}
-		for _, l := range lines {
+		rules, err := loadSplitRules(ctx, q, entry.OrganizationID)
+		if err != nil {
+			return err
+		}
+		split, err := splitLines(lines, rules)
+		if err != nil {
+			return err
+		}
+		for _, l := range split {
 			l.JournalEntryID = row.ID
 			l.PostingDate = row.PostingDate
 			if err := q.CreateJournalLine(ctx, l); err != nil {
@@ -101,13 +109,25 @@ func (r *JournalRepository) UpdateDraftEntry(
 			return err
 		}
 		if len(lines) > 0 {
+			entryRow, err := q.GetJournalEntryByID(ctx, hdr.ID)
+			if err != nil {
+				return err
+			}
+			rules, err := loadSplitRules(ctx, q, entryRow.OrganizationID)
+			if err != nil {
+				return err
+			}
+			split, err := splitLines(lines, rules)
+			if err != nil {
+				return err
+			}
 			if err := q.DeleteJournalLines(ctx, gldb.DeleteJournalLinesParams{
 				JournalEntryID: hdr.ID,
 				PostingDate:    hdr.PostingDate,
 			}); err != nil {
 				return err
 			}
-			for _, l := range lines {
+			for _, l := range split {
 				l.JournalEntryID = hdr.ID
 				l.PostingDate = hdr.PostingDate
 				if err := q.CreateJournalLine(ctx, l); err != nil {

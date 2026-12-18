@@ -32,6 +32,9 @@ func TestRouterMatchAndStripPrefix(t *testing.T) {
 	if _, ok := router.Match("/api/v1/exchange-rates"); !ok {
 		t.Fatal("expected match for /api/v1/exchange-rates")
 	}
+	if _, ok := router.Match("/api/v1/document-split-rules"); !ok {
+		t.Fatal("expected match for /api/v1/document-split-rules")
+	}
 	if _, ok := router.Match("/api/v1/exchange-rate-types"); !ok {
 		t.Fatal("expected match for /api/v1/exchange-rate-types")
 	}

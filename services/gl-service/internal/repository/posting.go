@@ -106,6 +106,9 @@ func (r *JournalRepository) PostAndEmit(
 		if err != nil {
 			return err
 		}
+		if err := validateProfitCenterBalance(lines); err != nil {
+			return err
+		}
 		return upsertBalancesAndEmitOutbox(ctx, q, entry, lines, actor, "", "")
 	})
 	return n, err
@@ -142,6 +145,9 @@ func (r *JournalRepository) ReverseEntryAndEmit(
 			PostingDate:    orig.PostingDate,
 		})
 		if err != nil {
+			return err
+		}
+		if err := validateProfitCenterBalance(origLines); err != nil {
 			return err
 		}
 		revNo := "REV-" + orig.JournalNo
@@ -248,6 +254,14 @@ func (r *JournalRepository) ConsumeAndPost(
 		if err != nil || n == 0 {
 			return err
 		}
+		rules, err := loadSplitRules(ctx, q, entry.OrganizationID)
+		if err != nil {
+			return err
+		}
+		lines, err := splitLines(lines, rules)
+		if err != nil {
+			return err
+		}
 		row, err := q.CreateJournalEntry(ctx, entry)
 		if err != nil {
 			return err
@@ -265,6 +279,7 @@ func (r *JournalRepository) ConsumeAndPost(
 				DebitAmount:      l.DebitAmount,
 				CreditAmount:     l.CreditAmount,
 				FunctionalAmount: l.FunctionalAmount,
+				ProfitCenterID:   l.ProfitCenterID,
 				Description:      l.Description,
 			})
 		}

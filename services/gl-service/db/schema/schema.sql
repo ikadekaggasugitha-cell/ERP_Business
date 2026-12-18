@@ -129,6 +129,22 @@ CREATE TABLE gl.recurring_journal_template (
     CONSTRAINT uq_recurring_journal_template UNIQUE (organization_id, code)
 );
 
+CREATE TABLE gl.document_split_rule (
+    id                  uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id     uuid          NOT NULL,
+    account_id          uuid          NOT NULL,
+    clearing_account_id uuid          NOT NULL,
+    is_active           boolean       NOT NULL DEFAULT TRUE,
+    created_at          timestamptz   NOT NULL DEFAULT now(),
+    created_by          uuid          NOT NULL,
+    updated_at          timestamptz   NOT NULL DEFAULT now(),
+    updated_by          uuid,
+    deleted_at          timestamptz,
+    row_version         integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    CONSTRAINT ck_document_split_rule_accounts CHECK (account_id <> clearing_account_id)
+);
+
 CREATE TABLE gl.document_number_registry (
     id               uuid         NOT NULL DEFAULT gen_random_uuid(),
     organization_id  uuid         NOT NULL,

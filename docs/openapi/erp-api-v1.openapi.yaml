@@ -195,6 +195,28 @@ paths:
       summary: Compare parallel ledger balances (GAAP vs IFRS vs Tax)
       responses:
         "200": { description: OK }
+  /api/v1/document-split-rules:
+    get:
+      summary: List GL document splitting rules
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create GL document splitting rule
+      responses:
+        "201": { description: Created }
+  /api/v1/document-split-rules/{id}:
+    get:
+      summary: Get GL document splitting rule
+      responses:
+        "200": { description: OK }
+    put:
+      summary: Update GL document splitting rule
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Soft-delete GL document splitting rule
+      responses:
+        "204": { description: No Content }
   # AP Service
   /api/v1/vendor-invoices:
     get:

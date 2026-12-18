@@ -25,6 +25,11 @@ type Store interface {
 	ListAccountBalances(ctx context.Context, scope []uuid.UUID, ledgerID, periodID uuid.UUID, limit, offset int32) ([]gldb.ListAccountBalancesRow, int64, error)
 	CreateRecurringTemplate(ctx context.Context, scope []uuid.UUID, in gldb.CreateRecurringTemplateParams) (gldb.CreateRecurringTemplateRow, error)
 	ListRecurringTemplates(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]gldb.ListRecurringTemplatesRow, int64, error)
+	ListDocumentSplitRules(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]gldb.ListDocumentSplitRulesRow, int64, error)
+	GetDocumentSplitRule(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (gldb.GetDocumentSplitRuleRow, error)
+	CreateDocumentSplitRule(ctx context.Context, scope []uuid.UUID, in gldb.CreateDocumentSplitRuleParams) (gldb.CreateDocumentSplitRuleRow, error)
+	UpdateDocumentSplitRule(ctx context.Context, scope []uuid.UUID, in gldb.UpdateDocumentSplitRuleParams) (int64, error)
+	SoftDeleteDocumentSplitRule(ctx context.Context, scope []uuid.UUID, in gldb.SoftDeleteDocumentSplitRuleParams) (int64, error)
 }
 
 type Server struct {
@@ -52,6 +57,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /journal-entries/{id}/reverse", s.reverse)
 	mux.HandleFunc("GET /trial-balance", s.trialBalance)
 	mux.HandleFunc("GET /parallel-ledgers/compare", s.parallelLedgersCompare)
+	mux.HandleFunc("GET /document-split-rules", s.listDocumentSplitRules)
+	mux.HandleFunc("POST /document-split-rules", s.createDocumentSplitRule)
+	mux.HandleFunc("GET /document-split-rules/{id}", s.getDocumentSplitRule)
+	mux.HandleFunc("PUT /document-split-rules/{id}", s.updateDocumentSplitRule)
+	mux.HandleFunc("DELETE /document-split-rules/{id}", s.softDeleteDocumentSplitRule)
 }
 
 // ---- DTOs ------------------------------------------------------------------
