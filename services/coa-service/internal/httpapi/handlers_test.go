@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/sinergiinvestasiproperti/erp/services/coa-service/internal/coadb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
@@ -96,6 +97,25 @@ func (s *stubStore) TransitionFiscalPeriodAndEmit(_ context.Context, _ []uuid.UU
 	s.period.Status = newStatus
 	s.period.RowVersion = s.nextVer
 	return s.period, s.nextVer, nil
+}
+
+func (s *stubStore) ListAccountDeterminations(_ context.Context, _ []uuid.UUID, _ *uuid.UUID, _ *string, _, _ int32) ([]coadb.ListAccountDeterminationsRow, int64, error) {
+	return nil, 0, nil
+}
+func (s *stubStore) GetAccountDetermination(_ context.Context, _ []uuid.UUID, _ uuid.UUID) (coadb.GetAccountDeterminationRow, error) {
+	return coadb.GetAccountDeterminationRow{}, pgx.ErrNoRows
+}
+func (s *stubStore) CreateAccountDetermination(_ context.Context, _ []uuid.UUID, _ coadb.CreateAccountDeterminationParams) (coadb.CreateAccountDeterminationRow, error) {
+	return coadb.CreateAccountDeterminationRow{}, nil
+}
+func (s *stubStore) UpdateAccountDetermination(_ context.Context, _ []uuid.UUID, _ coadb.UpdateAccountDeterminationParams) (int64, error) {
+	return 0, nil
+}
+func (s *stubStore) SoftDeleteAccountDetermination(_ context.Context, _ []uuid.UUID, _ coadb.SoftDeleteAccountDeterminationParams) (int64, error) {
+	return 0, nil
+}
+func (s *stubStore) ResolveAccountDetermination(_ context.Context, _ []uuid.UUID, _ coadb.ResolveAccountDeterminationParams) (coadb.ResolveAccountDeterminationRow, error) {
+	return coadb.ResolveAccountDeterminationRow{}, pgx.ErrNoRows
 }
 
 func TestCOAEndpointsAndPeriodTransitions(t *testing.T) {

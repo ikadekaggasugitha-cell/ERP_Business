@@ -381,46 +381,6 @@ func (q *Queries) CreateLedger(ctx context.Context, arg CreateLedgerParams) (Cre
 	return i, err
 }
 
-const createPostingRule = `-- name: CreatePostingRule :one
-INSERT INTO coa.posting_rule (
-    organization_id, chart_of_accounts_id, source_module, event_key,
-    debit_account_rule, credit_account_rule, created_by
-) VALUES (
-    $1, $2, $3, $4, $5, $6, $7
-)
-RETURNING id, row_version
-`
-
-type CreatePostingRuleParams struct {
-	OrganizationID    uuid.UUID `json:"organization_id"`
-	ChartOfAccountsID uuid.UUID `json:"chart_of_accounts_id"`
-	SourceModule      string    `json:"source_module"`
-	EventKey          string    `json:"event_key"`
-	DebitAccountRule  []byte    `json:"debit_account_rule"`
-	CreditAccountRule []byte    `json:"credit_account_rule"`
-	CreatedBy         uuid.UUID `json:"created_by"`
-}
-
-type CreatePostingRuleRow struct {
-	ID         uuid.UUID `json:"id"`
-	RowVersion int32     `json:"row_version"`
-}
-
-func (q *Queries) CreatePostingRule(ctx context.Context, arg CreatePostingRuleParams) (CreatePostingRuleRow, error) {
-	row := q.db.QueryRow(ctx, createPostingRule,
-		arg.OrganizationID,
-		arg.ChartOfAccountsID,
-		arg.SourceModule,
-		arg.EventKey,
-		arg.DebitAccountRule,
-		arg.CreditAccountRule,
-		arg.CreatedBy,
-	)
-	var i CreatePostingRuleRow
-	err := row.Scan(&i.ID, &i.RowVersion)
-	return i, err
-}
-
 const deleteAccount = `-- name: DeleteAccount :execrows
 UPDATE coa.account
 SET deleted_at = now(), updated_by = $3
@@ -1067,65 +1027,6 @@ func (q *Queries) ListLedgers(ctx context.Context, arg ListLedgersParams) ([]Lis
 			&i.Code,
 			&i.LedgerType,
 			&i.CurrencyCode,
-			&i.RowVersion,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listPostingRulesBySource = `-- name: ListPostingRulesBySource :many
-SELECT id, chart_of_accounts_id, source_module, event_key,
-       debit_account_rule, credit_account_rule, row_version
-FROM coa.posting_rule
-WHERE organization_id = $1 AND source_module = $2 AND deleted_at IS NULL
-ORDER BY event_key
-LIMIT $3 OFFSET $4
-`
-
-type ListPostingRulesBySourceParams struct {
-	OrganizationID uuid.UUID `json:"organization_id"`
-	SourceModule   string    `json:"source_module"`
-	Limit          int32     `json:"limit"`
-	Offset         int32     `json:"offset"`
-}
-
-type ListPostingRulesBySourceRow struct {
-	ID                uuid.UUID `json:"id"`
-	ChartOfAccountsID uuid.UUID `json:"chart_of_accounts_id"`
-	SourceModule      string    `json:"source_module"`
-	EventKey          string    `json:"event_key"`
-	DebitAccountRule  []byte    `json:"debit_account_rule"`
-	CreditAccountRule []byte    `json:"credit_account_rule"`
-	RowVersion        int32     `json:"row_version"`
-}
-
-func (q *Queries) ListPostingRulesBySource(ctx context.Context, arg ListPostingRulesBySourceParams) ([]ListPostingRulesBySourceRow, error) {
-	rows, err := q.db.Query(ctx, listPostingRulesBySource,
-		arg.OrganizationID,
-		arg.SourceModule,
-		arg.Limit,
-		arg.Offset,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPostingRulesBySourceRow
-	for rows.Next() {
-		var i ListPostingRulesBySourceRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ChartOfAccountsID,
-			&i.SourceModule,
-			&i.EventKey,
-			&i.DebitAccountRule,
-			&i.CreditAccountRule,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

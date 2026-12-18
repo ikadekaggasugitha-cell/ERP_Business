@@ -33,6 +33,12 @@ func TestAccountRepository_EmptyScopeFailsClosed(t *testing.T) {
 		{"CreateFinancialOrg", func() error { _, err := repo.CreateFinancialOrg(ctx, nil, coadb.CreateFinancialOrganizationParams{}); return err }},
 		{"CreateLedger", func() error { _, err := repo.CreateLedger(ctx, nil, coadb.CreateLedgerParams{}); return err }},
 		{"UpdateLedger", func() error { _, err := repo.UpdateLedger(ctx, nil, coadb.UpdateLedgerParams{}); return err }},
+		{"ListAccountDeterminations", func() error { _, _, err := repo.ListAccountDeterminations(ctx, nil, nil, nil, 20, 0); return err }},
+		{"GetAccountDetermination", func() error { _, err := repo.GetAccountDetermination(ctx, nil, id); return err }},
+		{"CreateAccountDetermination", func() error { _, err := repo.CreateAccountDetermination(ctx, nil, coadb.CreateAccountDeterminationParams{}); return err }},
+		{"UpdateAccountDetermination", func() error { _, err := repo.UpdateAccountDetermination(ctx, nil, coadb.UpdateAccountDeterminationParams{}); return err }},
+		{"SoftDeleteAccountDetermination", func() error { _, err := repo.SoftDeleteAccountDetermination(ctx, nil, coadb.SoftDeleteAccountDeterminationParams{}); return err }},
+		{"ResolveAccountDetermination", func() error { _, err := repo.ResolveAccountDetermination(ctx, nil, coadb.ResolveAccountDeterminationParams{}); return err }},
 	}
 
 	for _, tc := range cases {

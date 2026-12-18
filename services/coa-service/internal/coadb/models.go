@@ -43,6 +43,25 @@ type CoaAccountCombination struct {
 	RowVersion        int32              `json:"row_version"`
 }
 
+type CoaAccountDeterminationMatrix struct {
+	ID                     uuid.UUID          `json:"id"`
+	OrganizationID         uuid.UUID          `json:"organization_id"`
+	ChartOfAccountsID      uuid.UUID          `json:"chart_of_accounts_id"`
+	TransactionKey         string             `json:"transaction_key"`
+	ValuationClass         *string            `json:"valuation_class"`
+	MovementType           *string            `json:"movement_type"`
+	PlantID                *uuid.UUID         `json:"plant_id"`
+	AccountAssignmentGroup *string            `json:"account_assignment_group"`
+	AccountID              uuid.UUID          `json:"account_id"`
+	IsActive               bool               `json:"is_active"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	CreatedBy              uuid.UUID          `json:"created_by"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy              *uuid.UUID         `json:"updated_by"`
+	DeletedAt              pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion             int32              `json:"row_version"`
+}
+
 type CoaAccountSegment struct {
 	ID                uuid.UUID          `json:"id"`
 	OrganizationID    uuid.UUID          `json:"organization_id"`
@@ -82,22 +101,6 @@ type CoaOutbox struct {
 	CorrelationID  uuid.UUID          `json:"correlation_id"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	PublishedAt    pgtype.Timestamptz `json:"published_at"`
-}
-
-type CoaPostingRule struct {
-	ID                uuid.UUID          `json:"id"`
-	OrganizationID    uuid.UUID          `json:"organization_id"`
-	ChartOfAccountsID uuid.UUID          `json:"chart_of_accounts_id"`
-	SourceModule      string             `json:"source_module"`
-	EventKey          string             `json:"event_key"`
-	DebitAccountRule  []byte             `json:"debit_account_rule"`
-	CreditAccountRule []byte             `json:"credit_account_rule"`
-	CreatedAt         pgtype.Timestamptz `json:"created_at"`
-	CreatedBy         uuid.UUID          `json:"created_by"`
-	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy         *uuid.UUID         `json:"updated_by"`
-	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion        int32              `json:"row_version"`
 }
 
 type CoaProcessedEvent struct {

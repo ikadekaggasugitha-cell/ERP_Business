@@ -123,21 +123,28 @@ CREATE TABLE coa.account (
     PRIMARY KEY (id)
 );
 
-CREATE TABLE coa.posting_rule (
-    id                   uuid          NOT NULL DEFAULT gen_random_uuid(),
-    organization_id      uuid          NOT NULL,
-    chart_of_accounts_id uuid          NOT NULL,
-    source_module        varchar(50)   NOT NULL,
-    event_key            varchar(100)  NOT NULL,
-    debit_account_rule   jsonb         NOT NULL,
-    credit_account_rule  jsonb         NOT NULL,
-    created_at           timestamptz   NOT NULL DEFAULT now(),
-    created_by           uuid          NOT NULL,
-    updated_at           timestamptz   NOT NULL DEFAULT now(),
-    updated_by           uuid,
-    deleted_at           timestamptz,
-    row_version          integer       NOT NULL DEFAULT 1,
-    PRIMARY KEY (id)
+CREATE TABLE coa.account_determination_matrix (
+    id                       uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id          uuid         NOT NULL,
+    chart_of_accounts_id     uuid         NOT NULL,
+    transaction_key          varchar(20)  NOT NULL,
+    valuation_class          varchar(20),
+    movement_type            varchar(10),
+    plant_id                 uuid,
+    account_assignment_group varchar(50),
+    account_id               uuid         NOT NULL,
+    is_active                boolean      NOT NULL DEFAULT true,
+    created_at               timestamptz  NOT NULL DEFAULT now(),
+    created_by               uuid         NOT NULL,
+    updated_at               timestamptz  NOT NULL DEFAULT now(),
+    updated_by               uuid,
+    deleted_at               timestamptz,
+    row_version              integer      NOT NULL DEFAULT 1,
+    CONSTRAINT pk_account_determination_matrix PRIMARY KEY (id),
+    CONSTRAINT fk_adm_coa
+        FOREIGN KEY (chart_of_accounts_id) REFERENCES coa.chart_of_accounts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_adm_account
+        FOREIGN KEY (account_id) REFERENCES coa.account (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE coa.outbox (

@@ -37,7 +37,7 @@ func NewRouter() (*Router, error) {
 		{"AP_SERVICE_URL", "http://ap-service:8080", []string{"/vendor-invoices", "/payment-runs"}},
 		{"AUDIT_SERVICE_URL", "http://audit-service:8080", []string{"/audit-events"}},
 		{"AR_SERVICE_URL", "http://ar-service:8080", []string{"/customer-invoices", "/dunning-runs"}},
-		{"COA_SERVICE_URL", "http://coa-service:8080", []string{"/charts-of-accounts", "/accounts", "/ledgers", "/fiscal-calendars", "/fiscal-years", "/fiscal-periods", "/financial-organizations"}},
+		{"COA_SERVICE_URL", "http://coa-service:8080", []string{"/charts-of-accounts", "/accounts", "/ledgers", "/fiscal-calendars", "/fiscal-years", "/fiscal-periods", "/financial-organizations", "/account-determinations"}},
 		{"TAX_SERVICE_URL", "http://tax-service:8080", []string{"/tax-codes", "/tax-invoices", "/withholding-tax"}},
 		{"TREASURY_SERVICE_URL", "http://treasury-cashbank-service:8080", []string{"/bank-accounts", "/payments", "/bank-statement-lines", "/cash-position"}},
 		{"USER_SERVICE_URL", "http://user-service:8080", []string{"/users"}},

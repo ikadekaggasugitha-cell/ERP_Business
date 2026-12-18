@@ -260,6 +260,34 @@ paths:
     get: { summary: List fiscal periods, responses: { "200": { description: OK } } }
   /api/v1/financial-organizations:
     get: { summary: List financial organizations, responses: { "200": { description: OK } } }
+  /api/v1/account-determinations:
+    get:
+      summary: List automatic account determination rules (OBYC/VKOA)
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create automatic account determination rule
+      responses:
+        "201": { description: Created }
+  /api/v1/account-determinations/resolve:
+    get:
+      summary: Resolve account for transaction key and dimensions
+      responses:
+        "200": { description: OK }
+        "404": { description: No matching rule }
+  /api/v1/account-determinations/{id}:
+    get:
+      summary: Get automatic account determination rule
+      responses:
+        "200": { description: OK }
+    put:
+      summary: Update automatic account determination rule
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Soft-delete automatic account determination rule
+      responses:
+        "204": { description: No Content }
   # Tax Service
   /api/v1/tax-codes:
     get: { summary: List tax codes, responses: { "200": { description: OK } } }

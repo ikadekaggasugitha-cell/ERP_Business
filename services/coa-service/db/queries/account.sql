@@ -93,23 +93,6 @@ SELECT COUNT(*)
 FROM coa.account
 WHERE parent_id = $1 AND deleted_at IS NULL;
 
--- name: CreatePostingRule :one
-INSERT INTO coa.posting_rule (
-    organization_id, chart_of_accounts_id, source_module, event_key,
-    debit_account_rule, credit_account_rule, created_by
-) VALUES (
-    $1, $2, $3, $4, $5, $6, $7
-)
-RETURNING id, row_version;
-
--- name: ListPostingRulesBySource :many
-SELECT id, chart_of_accounts_id, source_module, event_key,
-       debit_account_rule, credit_account_rule, row_version
-FROM coa.posting_rule
-WHERE organization_id = $1 AND source_module = $2 AND deleted_at IS NULL
-ORDER BY event_key
-LIMIT $3 OFFSET $4;
-
 -- name: CreateFinancialOrganization :one
 INSERT INTO fin.financial_organization (
     organization_id, code, name, organization_ref_id, functional_currency_code,

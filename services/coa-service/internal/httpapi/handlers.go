@@ -43,6 +43,13 @@ type Store interface {
 	CreateFiscalPeriod(ctx context.Context, scope []uuid.UUID, arg coadb.CreateFiscalPeriodParams) (coadb.CreateFiscalPeriodRow, error)
 	ListFiscalPeriodsWithCount(ctx context.Context, scope []uuid.UUID, fiscalYearID string, limit, offset int32) ([]coadb.ListFiscalPeriodsRow, int64, error)
 	TransitionFiscalPeriodAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVer int32, expectedStatus, newStatus string, user uuid.UUID, correlationID uuid.UUID) (coadb.FinFiscalPeriod, int32, error)
+
+	ListAccountDeterminations(ctx context.Context, scope []uuid.UUID, chartOfAccountsID *uuid.UUID, transactionKey *string, limit, offset int32) ([]coadb.ListAccountDeterminationsRow, int64, error)
+	GetAccountDetermination(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (coadb.GetAccountDeterminationRow, error)
+	CreateAccountDetermination(ctx context.Context, scope []uuid.UUID, arg coadb.CreateAccountDeterminationParams) (coadb.CreateAccountDeterminationRow, error)
+	UpdateAccountDetermination(ctx context.Context, scope []uuid.UUID, arg coadb.UpdateAccountDeterminationParams) (int64, error)
+	SoftDeleteAccountDetermination(ctx context.Context, scope []uuid.UUID, arg coadb.SoftDeleteAccountDeterminationParams) (int64, error)
+	ResolveAccountDetermination(ctx context.Context, scope []uuid.UUID, arg coadb.ResolveAccountDeterminationParams) (coadb.ResolveAccountDeterminationRow, error)
 }
 
 type Server struct {
@@ -84,6 +91,13 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /fiscal-periods/{id}/close", s.transitionPeriod("Open", "Closed"))
 	mux.HandleFunc("POST /fiscal-periods/{id}/reopen", s.transitionPeriod("Closed", "Open"))
 	mux.HandleFunc("POST /fiscal-periods/{id}/lock", s.transitionPeriod("Closed", "Locked"))
+
+	mux.HandleFunc("GET /account-determinations", s.listAccountDeterminations)
+	mux.HandleFunc("POST /account-determinations", s.createAccountDetermination)
+	mux.HandleFunc("GET /account-determinations/resolve", s.resolveAccountDetermination)
+	mux.HandleFunc("GET /account-determinations/{id}", s.getAccountDetermination)
+	mux.HandleFunc("PUT /account-determinations/{id}", s.updateAccountDetermination)
+	mux.HandleFunc("DELETE /account-determinations/{id}", s.softDeleteAccountDetermination)
 }
 
 func isValidAccountType(t string) bool {
