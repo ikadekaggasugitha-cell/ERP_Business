@@ -1,9 +1,9 @@
 -- name: CreateInvoice :one
 INSERT INTO ap.ap_invoice (
     organization_id, invoice_no, vendor_id, invoice_date, due_date,
-    currency_code, total_amount, outstanding_amount, goods_receipt_ref, purchase_order_ref, created_by
+    currency_code, exchange_rate, total_amount, outstanding_amount, goods_receipt_ref, purchase_order_ref, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 )
 RETURNING id, invoice_date, status, row_version;
 
@@ -25,7 +25,7 @@ LIMIT 1;
 
 -- name: ListInvoices :many
 SELECT id, invoice_no, vendor_id, invoice_date, due_date, status,
-       currency_code, total_amount, outstanding_amount,
+       currency_code, exchange_rate, total_amount, outstanding_amount,
        goods_receipt_ref, purchase_order_ref, gl_journal_ref, row_version
 FROM ap.ap_invoice
 WHERE deleted_at IS NULL
@@ -80,10 +80,11 @@ UPDATE ap.ap_invoice
 SET vendor_id = $4,
     due_date = $5,
     currency_code = $6,
-    total_amount = $7,
-    outstanding_amount = $7,
-    goods_receipt_ref = $8,
-    updated_by = $9
+    exchange_rate = $7,
+    total_amount = $8,
+    outstanding_amount = $8,
+    goods_receipt_ref = $9,
+    updated_by = $10
 WHERE id = $1 AND invoice_date = $2 AND status = 'Draft' AND row_version = $3 AND deleted_at IS NULL
 RETURNING row_version;
 
@@ -99,9 +100,9 @@ WHERE id = $1 AND invoice_date = $2 AND status = 'Draft' AND row_version = $3 AN
 
 -- name: CreatePaymentAllocation :exec
 INSERT INTO ap.ap_payment_allocation (
-    organization_id, ap_invoice_id, invoice_date, payment_id, allocated_amount, created_by
+    organization_id, ap_invoice_id, invoice_date, payment_id, allocated_amount, discount_amount, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6
+    $1, $2, $3, $4, $5, $6, $7
 )
 ON CONFLICT (ap_invoice_id, payment_id) DO NOTHING;
 

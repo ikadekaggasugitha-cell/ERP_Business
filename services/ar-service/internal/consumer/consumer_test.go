@@ -71,14 +71,14 @@ func TestHandleGoodsIssuedARConsumer(t *testing.T) {
 		AggregateID:    uuid.NewString(),
 		OrganizationID: uuid.NewString(),
 		OccurredAt:     time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC),
-		Data:           []byte(`{"arInvoiceRef":"PB-PRJ01-001","customerId":"` + custID.String() + `","amount":"750000.0000","currencyCode":"USD"}`),
+		Data:           []byte(`{"arInvoiceRef":"PB-PRJ01-001","customerId":"` + custID.String() + `","amount":"750000.0000","currencyCode":"USD","exchangeRate":"16000.5"}`),
 	})
 	if err != nil {
 		t.Fatalf("unexpected project billing error: %v", err)
 	}
 	payload = map[string]any{}
 	_ = json.Unmarshal(s.ev.Payload, &payload)
-	if payload["invoiceNo"] != "PB-PRJ01-001" || payload["currencyCode"] != "USD" {
+	if payload["invoiceNo"] != "PB-PRJ01-001" || payload["currencyCode"] != "USD" || payload["exchangeRate"] != "16000.50000000" {
 		t.Fatalf("unexpected project billing AR payload: %+v", payload)
 	}
 
@@ -104,13 +104,12 @@ func TestHandleGoodsIssuedARConsumer(t *testing.T) {
 		EventType:      "treasury.payment.settled",
 		AggregateID:    uuid.NewString(),
 		OrganizationID: uuid.NewString(),
-		Data:           []byte(`{"paymentNo":"RCP-1","paymentType":"Incoming","allocations":[{"invoiceId":"SI-SO-55","invoiceType":"AR","allocatedAmount":"300000.0000"}]}`),
+		Data:           []byte(`{"paymentNo":"RCP-1","paymentType":"Incoming","allocations":[{"invoiceId":"SI-SO-55","invoiceType":"AR","allocatedAmount":"300000.0000","discountAmount":"15000.0000"}]}`),
 	})
 	if err != nil {
 		t.Fatalf("unexpected AR settlement error: %v", err)
 	}
-	if len(s.settled) != 1 || s.settled[0].InvoiceRef != "SI-SO-55" || platform.FormatNumeric(s.settled[0].AllocatedAmount, 4) != "300000.0000" {
+	if len(s.settled) != 1 || s.settled[0].InvoiceRef != "SI-SO-55" || platform.FormatNumeric(s.settled[0].AllocatedAmount, 4) != "300000.0000" || platform.FormatNumeric(s.settled[0].DiscountAmount, 4) != "15000.0000" {
 		t.Fatalf("unexpected AR settlement allocations: %+v", s.settled)
 	}
 }
-

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/gldb"
+	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/eventbus"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
@@ -18,6 +19,11 @@ type fakeConsumerStore struct {
 	lastLines  []gldb.CreateJournalLineParams
 	lastPeriod gldb.UpsertFiscalPeriodStatusParams
 	postCalls  int
+
+	plans     []repository.PostPlan
+	grir      map[string]repository.GRIRState
+	openItems map[string]gldb.GlOpenItem
+	planErr   error
 }
 
 func (f *fakeConsumerStore) ConsumeAndPost(_ context.Context, _ []uuid.UUID, _ gldb.MarkEventProcessedParams, entry gldb.CreateJournalEntryParams, lines []gldb.CreateJournalLineParams, _, _ string) (bool, error) {
@@ -30,6 +36,24 @@ func (f *fakeConsumerStore) ConsumeAndPost(_ context.Context, _ []uuid.UUID, _ g
 func (f *fakeConsumerStore) ConsumePeriodStatus(_ context.Context, _ []uuid.UUID, _ gldb.MarkEventProcessedParams, up gldb.UpsertFiscalPeriodStatusParams) (bool, error) {
 	f.lastPeriod = up
 	return true, nil
+}
+
+func (f *fakeConsumerStore) ConsumeAndPostPlan(_ context.Context, _ []uuid.UUID, plan repository.PostPlan) (bool, error) {
+	if f.planErr != nil {
+		return false, f.planErr
+	}
+	f.plans = append(f.plans, plan)
+	return true, nil
+}
+
+func (f *fakeConsumerStore) GetGRIRClearingState(_ context.Context, _ []uuid.UUID, _ uuid.UUID, grRef string) (repository.GRIRState, bool, error) {
+	state, ok := f.grir[grRef]
+	return state, ok, nil
+}
+
+func (f *fakeConsumerStore) GetOpenItemForClearing(_ context.Context, _ []uuid.UUID, _ uuid.UUID, module, ref, side string) (gldb.GlOpenItem, bool, error) {
+	item, ok := f.openItems[module+"|"+ref+"|"+side]
+	return item, ok, nil
 }
 
 func TestResolveAccountsAndPoisonDetection(t *testing.T) {

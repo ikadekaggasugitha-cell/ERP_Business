@@ -50,6 +50,11 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	rate, err := parseExchangeRate(req.ExchangeRate)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	var grRef *string
 	if strings.TrimSpace(req.GoodsReceiptRef) != "" {
 		g := strings.TrimSpace(req.GoodsReceiptRef)
@@ -67,6 +72,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:       invDate,
 		DueDate:           dueDate,
 		CurrencyCode:      httpx.DefaultString(req.CurrencyCode, "IDR"),
+		ExchangeRate:      rate,
 		TotalAmount:       total,
 		OutstandingAmount: total,
 		GoodsReceiptRef:   grRef,
@@ -84,6 +90,8 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		VendorID:         vendorID.String(),
 		InvoiceDate:      platform.FormatDate(created.InvoiceDate),
 		DueDate:          platform.FormatDate(dueDate),
+		CurrencyCode:     httpx.DefaultString(req.CurrencyCode, "IDR"),
+		ExchangeRate:     platform.FormatNumeric(rate, 8),
 		TotalAmount:      platform.FormatNumeric(total, 4),
 		GoodsReceiptRef:  grRef,
 		PurchaseOrderRef: poRef,
@@ -125,6 +133,7 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:       platform.FormatDate(inv.InvoiceDate),
 		DueDate:           platform.FormatDate(inv.DueDate),
 		CurrencyCode:      inv.CurrencyCode,
+		ExchangeRate:      platform.FormatNumeric(inv.ExchangeRate, 8),
 		TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 		OutstandingAmount: platform.FormatNumeric(inv.OutstandingAmount, 4),
 		GoodsReceiptRef:   inv.GoodsReceiptRef,
@@ -157,6 +166,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 			InvoiceDate:       platform.FormatDate(inv.InvoiceDate),
 			DueDate:           platform.FormatDate(inv.DueDate),
 			CurrencyCode:      inv.CurrencyCode,
+			ExchangeRate:      platform.FormatNumeric(inv.ExchangeRate, 8),
 			TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 			OutstandingAmount: platform.FormatNumeric(inv.OutstandingAmount, 4),
 			GoodsReceiptRef:   inv.GoodsReceiptRef,
@@ -225,6 +235,14 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	rateRaw := strings.TrimSpace(req.ExchangeRate)
+	var rate pgtype.Numeric
+	if rateRaw == "" {
+		rate = inv.ExchangeRate
+	} else if rate, err = parseExchangeRate(rateRaw); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	var grRef *string
 	if strings.TrimSpace(req.GoodsReceiptRef) != "" {
 		g := strings.TrimSpace(req.GoodsReceiptRef)
@@ -237,6 +255,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		VendorID:        vendorID,
 		DueDate:         dueDate,
 		CurrencyCode:    currency,
+		ExchangeRate:    rate,
 		TotalAmount:     total,
 		GoodsReceiptRef: grRef,
 		UpdatedBy:       &user,
@@ -252,6 +271,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:  platform.FormatDate(inv.InvoiceDate),
 		DueDate:      platform.FormatDate(dueDate),
 		CurrencyCode: currency,
+		ExchangeRate: platform.FormatNumeric(rate, 8),
 		TotalAmount:  platform.FormatNumeric(total, 4),
 		Status:       inv.Status,
 		RowVersion:   newVer,
@@ -330,13 +350,17 @@ func (s *Server) record(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, _ := json.Marshal(map[string]any{
-		"invoiceNo":    inv.InvoiceNo,
-		"vendorId":     inv.VendorID.String(),
-		"invoiceDate":  platform.FormatDate(inv.InvoiceDate),
-		"dueDate":      platform.FormatDate(inv.DueDate),
-		"currencyCode": inv.CurrencyCode,
-		"totalAmount":  platform.FormatNumeric(inv.TotalAmount, 4),
-		"status":       "Recorded",
+		"invoiceId":        inv.ID.String(),
+		"invoiceNo":        inv.InvoiceNo,
+		"vendorId":         inv.VendorID.String(),
+		"invoiceDate":      platform.FormatDate(inv.InvoiceDate),
+		"dueDate":          platform.FormatDate(inv.DueDate),
+		"currencyCode":     inv.CurrencyCode,
+		"exchangeRate":     platform.FormatNumeric(inv.ExchangeRate, 8),
+		"totalAmount":      platform.FormatNumeric(inv.TotalAmount, 4),
+		"goodsReceiptRef":  inv.GoodsReceiptRef,
+		"purchaseOrderRef": inv.PurchaseOrderRef,
+		"status":           "Recorded",
 	})
 	ev := apdb.InsertOutboxParams{
 		AggregateType:  "APInvoice",
@@ -357,15 +381,32 @@ func (s *Server) record(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, rowVer+1, invoiceDTO{
-		ID:          id.String(),
-		InvoiceNo:   inv.InvoiceNo,
-		VendorID:    inv.VendorID.String(),
-		InvoiceDate: platform.FormatDate(inv.InvoiceDate),
-		DueDate:     platform.FormatDate(inv.DueDate),
-		TotalAmount: platform.FormatNumeric(inv.TotalAmount, 4),
-		Status:      "Recorded",
-		RowVersion:  rowVer + 1,
+		ID:           id.String(),
+		InvoiceNo:    inv.InvoiceNo,
+		VendorID:     inv.VendorID.String(),
+		InvoiceDate:  platform.FormatDate(inv.InvoiceDate),
+		DueDate:      platform.FormatDate(inv.DueDate),
+		CurrencyCode: inv.CurrencyCode,
+		ExchangeRate: platform.FormatNumeric(inv.ExchangeRate, 8),
+		TotalAmount:  platform.FormatNumeric(inv.TotalAmount, 4),
+		Status:       "Recorded",
+		RowVersion:   rowVer + 1,
 	})
+}
+
+func parseExchangeRate(raw string) (pgtype.Numeric, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		s = "1"
+	}
+	n, err := platform.ParseNumeric(s)
+	if err != nil {
+		return pgtype.Numeric{}, httpx.BadRequest("exchangeRate tidak valid", httpx.Detail{Field: "exchangeRate", Issue: err.Error()})
+	}
+	if r := platform.NumericToRat(n); r == nil || r.Sign() <= 0 {
+		return pgtype.Numeric{}, httpx.BadRequest("exchangeRate harus > 0", httpx.Detail{Field: "exchangeRate", Issue: "must be positive"})
+	}
+	return n, nil
 }
 
 func validateTotalAndLines(orgID, user uuid.UUID, totalRaw string, reqLines []lineReq) (pgtype.Numeric, []apdb.CreateInvoiceLineParams, error) {

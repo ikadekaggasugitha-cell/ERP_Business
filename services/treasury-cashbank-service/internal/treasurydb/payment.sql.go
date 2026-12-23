@@ -148,9 +148,9 @@ func (q *Queries) CreateBankStatementLine(ctx context.Context, arg CreateBankSta
 const createPayment = `-- name: CreatePayment :one
 INSERT INTO trs.payment (
     organization_id, payment_no, payment_type, bank_account_id, party_id,
-    amount, payment_date, external_ref, gl_journal_ref, correlation_id, created_by
+    amount, exchange_rate, payment_date, external_ref, gl_journal_ref, correlation_id, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 )
 RETURNING id, status, row_version
 `
@@ -162,6 +162,7 @@ type CreatePaymentParams struct {
 	BankAccountID  uuid.UUID      `json:"bank_account_id"`
 	PartyID        *uuid.UUID     `json:"party_id"`
 	Amount         pgtype.Numeric `json:"amount"`
+	ExchangeRate   pgtype.Numeric `json:"exchange_rate"`
 	PaymentDate    pgtype.Date    `json:"payment_date"`
 	ExternalRef    *string        `json:"external_ref"`
 	GlJournalRef   *string        `json:"gl_journal_ref"`
@@ -185,6 +186,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (C
 		arg.BankAccountID,
 		arg.PartyID,
 		arg.Amount,
+		arg.ExchangeRate,
 		arg.PaymentDate,
 		arg.ExternalRef,
 		arg.GlJournalRef,
@@ -198,9 +200,9 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (C
 
 const createPaymentAllocation = `-- name: CreatePaymentAllocation :exec
 INSERT INTO trs.payment_allocation (
-    organization_id, payment_id, target_document_ref, allocated_amount, created_by
+    organization_id, payment_id, target_document_ref, allocated_amount, discount_amount, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5
+    $1, $2, $3, $4, $5, $6
 )
 `
 
@@ -209,6 +211,7 @@ type CreatePaymentAllocationParams struct {
 	PaymentID         uuid.UUID      `json:"payment_id"`
 	TargetDocumentRef string         `json:"target_document_ref"`
 	AllocatedAmount   pgtype.Numeric `json:"allocated_amount"`
+	DiscountAmount    pgtype.Numeric `json:"discount_amount"`
 	CreatedBy         uuid.UUID      `json:"created_by"`
 }
 
@@ -218,6 +221,7 @@ func (q *Queries) CreatePaymentAllocation(ctx context.Context, arg CreatePayment
 		arg.PaymentID,
 		arg.TargetDocumentRef,
 		arg.AllocatedAmount,
+		arg.DiscountAmount,
 		arg.CreatedBy,
 	)
 	return err
@@ -355,7 +359,7 @@ func (q *Queries) GetBankAccount(ctx context.Context, id uuid.UUID) (TrsBankAcco
 
 const getPayment = `-- name: GetPayment :one
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id,
-       amount, payment_date, status, external_ref, gl_journal_ref, correlation_id,
+       amount, exchange_rate, payment_date, status, external_ref, gl_journal_ref, correlation_id,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM trs.payment
 WHERE id = $1 AND deleted_at IS NULL
@@ -372,6 +376,7 @@ func (q *Queries) GetPayment(ctx context.Context, id uuid.UUID) (TrsPayment, err
 		&i.BankAccountID,
 		&i.PartyID,
 		&i.Amount,
+		&i.ExchangeRate,
 		&i.PaymentDate,
 		&i.Status,
 		&i.ExternalRef,
@@ -542,7 +547,7 @@ func (q *Queries) ListBankStatementLines(ctx context.Context, arg ListBankStatem
 }
 
 const listPaymentAllocations = `-- name: ListPaymentAllocations :many
-SELECT id, payment_id, target_document_ref, allocated_amount, allocated_at, row_version
+SELECT id, payment_id, target_document_ref, allocated_amount, discount_amount, allocated_at, row_version
 FROM trs.payment_allocation
 WHERE payment_id = $1 AND deleted_at IS NULL
 ORDER BY created_at
@@ -553,6 +558,7 @@ type ListPaymentAllocationsRow struct {
 	PaymentID         uuid.UUID          `json:"payment_id"`
 	TargetDocumentRef string             `json:"target_document_ref"`
 	AllocatedAmount   pgtype.Numeric     `json:"allocated_amount"`
+	DiscountAmount    pgtype.Numeric     `json:"discount_amount"`
 	AllocatedAt       pgtype.Timestamptz `json:"allocated_at"`
 	RowVersion        int32              `json:"row_version"`
 }
@@ -571,6 +577,7 @@ func (q *Queries) ListPaymentAllocations(ctx context.Context, paymentID uuid.UUI
 			&i.PaymentID,
 			&i.TargetDocumentRef,
 			&i.AllocatedAmount,
+			&i.DiscountAmount,
 			&i.AllocatedAt,
 			&i.RowVersion,
 		); err != nil {
@@ -586,7 +593,7 @@ func (q *Queries) ListPaymentAllocations(ctx context.Context, paymentID uuid.UUI
 
 const listPayments = `-- name: ListPayments :many
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id, amount,
-       payment_date, status, external_ref, gl_journal_ref, row_version
+       exchange_rate, payment_date, status, external_ref, gl_journal_ref, row_version
 FROM trs.payment
 WHERE deleted_at IS NULL
   AND ($3::text IS NULL OR status = $3::text)
@@ -610,6 +617,7 @@ type ListPaymentsRow struct {
 	BankAccountID  uuid.UUID      `json:"bank_account_id"`
 	PartyID        *uuid.UUID     `json:"party_id"`
 	Amount         pgtype.Numeric `json:"amount"`
+	ExchangeRate   pgtype.Numeric `json:"exchange_rate"`
 	PaymentDate    pgtype.Date    `json:"payment_date"`
 	Status         string         `json:"status"`
 	ExternalRef    *string        `json:"external_ref"`
@@ -640,6 +648,7 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 			&i.BankAccountID,
 			&i.PartyID,
 			&i.Amount,
+			&i.ExchangeRate,
 			&i.PaymentDate,
 			&i.Status,
 			&i.ExternalRef,
@@ -868,9 +877,10 @@ SET payment_type    = $3,
     bank_account_id = $4,
     party_id        = $5,
     amount          = $6,
-    payment_date    = $7,
-    external_ref    = $8,
-    updated_by      = $9
+    exchange_rate   = $7,
+    payment_date    = $8,
+    external_ref    = $9,
+    updated_by      = $10
 WHERE id = $1 AND status = 'Draft' AND row_version = $2 AND deleted_at IS NULL
 RETURNING row_version
 `
@@ -882,6 +892,7 @@ type UpdateDraftPaymentParams struct {
 	BankAccountID uuid.UUID      `json:"bank_account_id"`
 	PartyID       *uuid.UUID     `json:"party_id"`
 	Amount        pgtype.Numeric `json:"amount"`
+	ExchangeRate  pgtype.Numeric `json:"exchange_rate"`
 	PaymentDate   pgtype.Date    `json:"payment_date"`
 	ExternalRef   *string        `json:"external_ref"`
 	UpdatedBy     *uuid.UUID     `json:"updated_by"`
@@ -895,6 +906,7 @@ func (q *Queries) UpdateDraftPayment(ctx context.Context, arg UpdateDraftPayment
 		arg.BankAccountID,
 		arg.PartyID,
 		arg.Amount,
+		arg.ExchangeRate,
 		arg.PaymentDate,
 		arg.ExternalRef,
 		arg.UpdatedBy,

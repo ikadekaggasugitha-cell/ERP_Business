@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math/big"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -68,6 +69,7 @@ func (r *InvoiceRepository) CreateInvoiceWithLinesAndEmit(
 			}
 		}
 		ev.AggregateID = created.ID
+		ev.Payload = withInvoiceID(ev.Payload, created.ID)
 		return q.InsertOutbox(ctx, ev)
 	})
 	return created, err
@@ -77,6 +79,7 @@ func (r *InvoiceRepository) CreateInvoiceWithLinesAndEmit(
 type SettlementAllocation struct {
 	InvoiceRef      string
 	AllocatedAmount pgtype.Numeric
+	DiscountAmount  pgtype.Numeric
 }
 
 // UpdateDraftWithLines updates an unpaid Draft/Issued AR invoice and optionally replaces its lines.
@@ -177,15 +180,21 @@ func (r *InvoiceRepository) ConsumePaymentSettled(
 				InvoiceDate:     inv.InvoiceDate,
 				ReceiptID:       receiptID,
 				AllocatedAmount: a.AllocatedAmount,
+				DiscountAmount:  a.DiscountAmount,
 				CreatedBy:       actor,
 			}); e != nil {
+				return e
+			}
+			paidRat := new(big.Rat).Add(platform.NumericToRat(a.AllocatedAmount), platform.NumericToRat(a.DiscountAmount))
+			paidNum, e := platform.RatToNumeric(paidRat, 4)
+			if e != nil {
 				return e
 			}
 			updated, e := q.ApplyReceiptToInvoice(ctx, ardb.ApplyReceiptToInvoiceParams{
 				ID:          inv.ID,
 				InvoiceDate: inv.InvoiceDate,
 				UpdatedBy:   &actor,
-				PaidAmount:  a.AllocatedAmount,
+				PaidAmount:  paidNum,
 			})
 			if e != nil {
 				if errors.Is(e, pgx.ErrNoRows) {
@@ -247,6 +256,7 @@ func (r *InvoiceRepository) ConsumeAndCreateInvoice(
 			}
 		}
 		ev.AggregateID = created.ID
+		ev.Payload = withInvoiceID(ev.Payload, created.ID)
 		if e = q.InsertOutbox(ctx, ev); e != nil {
 			return e
 		}
@@ -254,6 +264,20 @@ func (r *InvoiceRepository) ConsumeAndCreateInvoice(
 		return nil
 	})
 	return applied, err
+}
+
+// withInvoiceID adds invoiceId to an outbox payload after the invoice row ID is known.
+func withInvoiceID(payload []byte, id uuid.UUID) []byte {
+	var m map[string]any
+	if json.Unmarshal(payload, &m) != nil || m == nil {
+		return payload
+	}
+	m["invoiceId"] = id.String()
+	b, err := json.Marshal(m)
+	if err != nil {
+		return payload
+	}
+	return b
 }
 
 // GetWithLines fetches an active invoice and its active lines in one RLS tx.

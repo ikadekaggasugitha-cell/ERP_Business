@@ -40,15 +40,15 @@ RETURNING id;
 -- name: CreatePayment :one
 INSERT INTO trs.payment (
     organization_id, payment_no, payment_type, bank_account_id, party_id,
-    amount, payment_date, external_ref, gl_journal_ref, correlation_id, created_by
+    amount, exchange_rate, payment_date, external_ref, gl_journal_ref, correlation_id, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 )
 RETURNING id, status, row_version;
 
 -- name: GetPayment :one
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id,
-       amount, payment_date, status, external_ref, gl_journal_ref, correlation_id,
+       amount, exchange_rate, payment_date, status, external_ref, gl_journal_ref, correlation_id,
        created_at, created_by, updated_at, updated_by, deleted_at, row_version
 FROM trs.payment
 WHERE id = $1 AND deleted_at IS NULL;
@@ -56,7 +56,7 @@ WHERE id = $1 AND deleted_at IS NULL;
 -- Scope-listed (RLS filters to the caller's org scope), paginated.
 -- name: ListPayments :many
 SELECT id, organization_id, payment_no, payment_type, bank_account_id, party_id, amount,
-       payment_date, status, external_ref, gl_journal_ref, row_version
+       exchange_rate, payment_date, status, external_ref, gl_journal_ref, row_version
 FROM trs.payment
 WHERE deleted_at IS NULL
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
@@ -77,9 +77,10 @@ SET payment_type    = $3,
     bank_account_id = $4,
     party_id        = $5,
     amount          = $6,
-    payment_date    = $7,
-    external_ref    = $8,
-    updated_by      = $9
+    exchange_rate   = $7,
+    payment_date    = $8,
+    external_ref    = $9,
+    updated_by      = $10
 WHERE id = $1 AND status = 'Draft' AND row_version = $2 AND deleted_at IS NULL
 RETURNING row_version;
 
@@ -90,13 +91,13 @@ WHERE id = $1 AND status = 'Draft' AND row_version = $2 AND deleted_at IS NULL;
 
 -- name: CreatePaymentAllocation :exec
 INSERT INTO trs.payment_allocation (
-    organization_id, payment_id, target_document_ref, allocated_amount, created_by
+    organization_id, payment_id, target_document_ref, allocated_amount, discount_amount, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5
+    $1, $2, $3, $4, $5, $6
 );
 
 -- name: ListPaymentAllocations :many
-SELECT id, payment_id, target_document_ref, allocated_amount, allocated_at, row_version
+SELECT id, payment_id, target_document_ref, allocated_amount, discount_amount, allocated_at, row_version
 FROM trs.payment_allocation
 WHERE payment_id = $1 AND deleted_at IS NULL
 ORDER BY created_at;

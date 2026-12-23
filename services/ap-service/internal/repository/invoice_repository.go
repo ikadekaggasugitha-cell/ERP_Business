@@ -4,7 +4,9 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"math/big"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -209,6 +211,7 @@ func (r *InvoiceRepository) ApplyDebitNoteAndEmit(
 type SettlementAllocation struct {
 	InvoiceRef      string
 	AllocatedAmount pgtype.Numeric
+	DiscountAmount  pgtype.Numeric
 }
 
 // ConsumePaymentSettled idempotently applies treasury.payment.settled allocations to AP vendor invoices.
@@ -241,15 +244,21 @@ func (r *InvoiceRepository) ConsumePaymentSettled(
 				InvoiceDate:     inv.InvoiceDate,
 				PaymentID:       paymentID,
 				AllocatedAmount: a.AllocatedAmount,
+				DiscountAmount:  a.DiscountAmount,
 				CreatedBy:       actor,
 			}); e != nil {
+				return e
+			}
+			paidRat := new(big.Rat).Add(platform.NumericToRat(a.AllocatedAmount), platform.NumericToRat(a.DiscountAmount))
+			paidNum, e := platform.RatToNumeric(paidRat, 4)
+			if e != nil {
 				return e
 			}
 			if _, e = q.ApplyPaymentToInvoice(ctx, apdb.ApplyPaymentToInvoiceParams{
 				ID:          inv.ID,
 				InvoiceDate: inv.InvoiceDate,
 				UpdatedBy:   &actor,
-				PaidAmount:  a.AllocatedAmount,
+				PaidAmount:  paidNum,
 			}); e != nil {
 				return e
 			}
@@ -285,6 +294,7 @@ func (r *InvoiceRepository) ConsumeAndRecordInvoice(
 			return e
 		}
 		ev.AggregateID = created.ID
+		ev.Payload = withInvoiceID(ev.Payload, created.ID)
 		if e = q.InsertOutbox(ctx, ev); e != nil {
 			return e
 		}
@@ -292,6 +302,20 @@ func (r *InvoiceRepository) ConsumeAndRecordInvoice(
 		return nil
 	})
 	return applied, err
+}
+
+// withInvoiceID adds invoiceId to an outbox payload after the invoice row ID is known.
+func withInvoiceID(payload []byte, id uuid.UUID) []byte {
+	var m map[string]any
+	if json.Unmarshal(payload, &m) != nil || m == nil {
+		return payload
+	}
+	m["invoiceId"] = id.String()
+	b, err := json.Marshal(m)
+	if err != nil {
+		return payload
+	}
+	return b
 }
 
 // RecordAndEmit validates line-sum equality (when lines exist), transitions Draft->Recorded,

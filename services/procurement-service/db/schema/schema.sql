@@ -49,6 +49,7 @@ CREATE TABLE po.purchase_order (
     purchase_requisition_id uuid,
     order_date              date          NOT NULL,
     currency_code           varchar(3)    NOT NULL,
+    exchange_rate           numeric(20,8) NOT NULL DEFAULT 1,
     total_amount            numeric(20,4) NOT NULL DEFAULT 0,
     status                  varchar(20)   NOT NULL DEFAULT 'Draft',
     created_at              timestamptz   NOT NULL DEFAULT now(),

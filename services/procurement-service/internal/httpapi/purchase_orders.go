@@ -33,7 +33,7 @@ func (s *Server) createPO(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("poNo wajib diisi"))
 		return
 	}
-	vendor, prID, orderDate, currency, totalNum, lines, err := validatePOInput(scope[0], user, req)
+	vendor, prID, orderDate, currency, rate, totalNum, lines, err := validatePOInput(scope[0], user, req)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -45,6 +45,7 @@ func (s *Server) createPO(w http.ResponseWriter, r *http.Request) {
 		PurchaseRequisitionID: prID,
 		OrderDate:             orderDate,
 		CurrencyCode:          currency,
+		ExchangeRate:          rate,
 		TotalAmount:           totalNum,
 		CreatedBy:             user,
 	}
@@ -59,6 +60,7 @@ func (s *Server) createPO(w http.ResponseWriter, r *http.Request) {
 		VendorID:     vendor.String(),
 		OrderDate:    platform.FormatDate(orderDate),
 		CurrencyCode: currency,
+		ExchangeRate: platform.FormatNumeric(rate, 8),
 		TotalAmount:  platform.FormatNumeric(totalNum, 4),
 		Status:       created.Status,
 		RowVersion:   created.RowVersion,
@@ -92,6 +94,7 @@ func (s *Server) listPOs(w http.ResponseWriter, r *http.Request) {
 			VendorID:     row.VendorID.String(),
 			OrderDate:    platform.FormatDate(row.OrderDate),
 			CurrencyCode: row.CurrencyCode,
+			ExchangeRate: platform.FormatNumeric(row.ExchangeRate, 8),
 			TotalAmount:  platform.FormatNumeric(row.TotalAmount, 4),
 			Status:       row.Status,
 			RowVersion:   row.RowVersion,
@@ -139,6 +142,7 @@ func (s *Server) getPO(w http.ResponseWriter, r *http.Request) {
 		VendorID:     detail.Header.VendorID.String(),
 		OrderDate:    platform.FormatDate(detail.Header.OrderDate),
 		CurrencyCode: detail.Header.CurrencyCode,
+		ExchangeRate: platform.FormatNumeric(detail.Header.ExchangeRate, 8),
 		TotalAmount:  platform.FormatNumeric(detail.Header.TotalAmount, 4),
 		Status:       detail.Header.Status,
 		RowVersion:   detail.Header.RowVersion,
@@ -170,7 +174,7 @@ func (s *Server) updatePO(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	vendor, prID, orderDate, currency, totalNum, lines, err := validatePOInput(scope[0], user, req)
+	vendor, prID, orderDate, currency, rate, totalNum, lines, err := validatePOInput(scope[0], user, req)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -182,6 +186,7 @@ func (s *Server) updatePO(w http.ResponseWriter, r *http.Request) {
 		PurchaseRequisitionID: prID,
 		OrderDate:             orderDate,
 		CurrencyCode:          currency,
+		ExchangeRate:          rate,
 		TotalAmount:           totalNum,
 		UpdatedBy:             &user,
 	}, lines)
@@ -198,6 +203,7 @@ func (s *Server) updatePO(w http.ResponseWriter, r *http.Request) {
 		VendorID:     vendor.String(),
 		OrderDate:    platform.FormatDate(orderDate),
 		CurrencyCode: currency,
+		ExchangeRate: platform.FormatNumeric(rate, 8),
 		TotalAmount:  platform.FormatNumeric(totalNum, 4),
 		Status:       "Draft",
 		RowVersion:   newVer,
@@ -342,37 +348,52 @@ func (s *Server) approvePO(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func validatePOInput(orgID, user uuid.UUID, req poUpsertReq) (uuid.UUID, *uuid.UUID, pgtype.Date, string, pgtype.Numeric, []procurementdb.CreatePurchaseOrderLineParams, error) {
+func validatePOInput(orgID, user uuid.UUID, req poUpsertReq) (uuid.UUID, *uuid.UUID, pgtype.Date, string, pgtype.Numeric, pgtype.Numeric, []procurementdb.CreatePurchaseOrderLineParams, error) {
+	zero := pgtype.Numeric{}
+	bad := func(err error) (uuid.UUID, *uuid.UUID, pgtype.Date, string, pgtype.Numeric, pgtype.Numeric, []procurementdb.CreatePurchaseOrderLineParams, error) {
+		return uuid.Nil, nil, pgtype.Date{}, "", zero, zero, nil, err
+	}
 	vendor, err := httpx.ParseUUIDParam("vendorId", req.VendorID)
 	if err != nil {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, err
+		return bad(err)
 	}
 	var prID *uuid.UUID
 	if strings.TrimSpace(req.PurchaseRequisitionID) != "" {
 		parsed, err := httpx.ParseUUIDParam("purchaseRequisitionId", req.PurchaseRequisitionID)
 		if err != nil {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, err
+			return bad(err)
 		}
 		prID = &parsed
 	}
 	orderDate, err := platform.ParseDate(req.OrderDate)
 	if err != nil {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("orderDate harus YYYY-MM-DD")
+		return bad(httpx.BadRequest("orderDate harus YYYY-MM-DD"))
 	}
 	currency := strings.ToUpper(httpx.DefaultString(req.CurrencyCode, "IDR"))
 	if len(currency) != 3 {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("currencyCode harus 3 karakter ISO")
+		return bad(httpx.BadRequest("currencyCode harus 3 karakter ISO"))
+	}
+	rateRaw := strings.TrimSpace(req.ExchangeRate)
+	if rateRaw == "" {
+		rateRaw = "1"
+	}
+	rateNum, err := platform.ParseNumeric(rateRaw)
+	if err != nil {
+		return bad(httpx.BadRequest("exchangeRate tidak valid"))
+	}
+	if rateRat := platform.NumericToRat(rateNum); rateRat == nil || rateRat.Sign() <= 0 {
+		return bad(httpx.BadRequest("exchangeRate harus > 0"))
 	}
 	totalNum, err := platform.ParseNumeric(req.TotalAmount)
 	if err != nil {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("totalAmount tidak valid")
+		return bad(httpx.BadRequest("totalAmount tidak valid"))
 	}
 	totalRat := platform.NumericToRat(totalNum)
 	if totalRat == nil || totalRat.Sign() <= 0 {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("totalAmount harus > 0")
+		return bad(httpx.BadRequest("totalAmount harus > 0"))
 	}
 	if len(req.Lines) == 0 {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("minimal satu PO line wajib diisi")
+		return bad(httpx.BadRequest("minimal satu PO line wajib diisi"))
 	}
 
 	lines := make([]procurementdb.CreatePurchaseOrderLineParams, 0, len(req.Lines))
@@ -380,28 +401,28 @@ func validatePOInput(orgID, user uuid.UUID, req poUpsertReq) (uuid.UUID, *uuid.U
 	lineSum := new(big.Rat)
 	for _, l := range req.Lines {
 		if l.LineNo <= 0 || seenLine[l.LineNo] {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("lines[].lineNo harus > 0 dan unik")
+			return bad(httpx.BadRequest("lines[].lineNo harus > 0 dan unik"))
 		}
 		seenLine[l.LineNo] = true
 		itemID, err := httpx.ParseUUIDParam("lines[].itemId", l.ItemID)
 		if err != nil {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, err
+			return bad(err)
 		}
 		qtyNum, err := platform.ParseNumeric(l.OrderQty)
 		if err != nil {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("lines[].orderQty tidak valid")
+			return bad(httpx.BadRequest("lines[].orderQty tidak valid"))
 		}
 		qtyRat := platform.NumericToRat(qtyNum)
 		if qtyRat == nil || qtyRat.Sign() <= 0 {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("lines[].orderQty harus > 0")
+			return bad(httpx.BadRequest("lines[].orderQty harus > 0"))
 		}
 		priceNum, err := platform.ParseNumeric(l.UnitPrice)
 		if err != nil {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("lines[].unitPrice tidak valid")
+			return bad(httpx.BadRequest("lines[].unitPrice tidak valid"))
 		}
 		priceRat := platform.NumericToRat(priceNum)
 		if priceRat == nil || priceRat.Sign() < 0 {
-			return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, httpx.BadRequest("lines[].unitPrice harus >= 0")
+			return bad(httpx.BadRequest("lines[].unitPrice harus >= 0"))
 		}
 		lineSum.Add(lineSum, new(big.Rat).Mul(qtyRat, priceRat))
 		lines = append(lines, procurementdb.CreatePurchaseOrderLineParams{
@@ -414,11 +435,11 @@ func validatePOInput(orgID, user uuid.UUID, req poUpsertReq) (uuid.UUID, *uuid.U
 		})
 	}
 	if lineSum.Cmp(totalRat) != 0 {
-		return uuid.Nil, nil, pgtype.Date{}, "", pgtype.Numeric{}, nil, &httpx.APIError{
+		return bad(&httpx.APIError{
 			Status:  http.StatusUnprocessableEntity,
 			Code:    "TOTAL_MISMATCH",
 			Message: "totalAmount harus sama dengan jumlah (orderQty * unitPrice)",
-		}
+		})
 	}
-	return vendor, prID, orderDate, currency, totalNum, lines, nil
+	return vendor, prID, orderDate, currency, rateNum, totalNum, lines, nil
 }

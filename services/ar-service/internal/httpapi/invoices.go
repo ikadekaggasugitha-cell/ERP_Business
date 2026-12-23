@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/ar-service/internal/ardb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
@@ -76,6 +77,11 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("currencyCode harus 3 huruf ISO"))
 		return
 	}
+	rate, err := parseExchangeRate(req.ExchangeRate)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	entry := ardb.CreateInvoiceParams{
 		OrganizationID:    scope[0],
 		InvoiceNo:         strings.TrimSpace(req.InvoiceNo),
@@ -83,6 +89,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:       invDate,
 		DueDate:           dueDate,
 		CurrencyCode:      currency,
+		ExchangeRate:      rate,
 		TotalAmount:       totalNum,
 		OutstandingAmount: totalNum,
 		SalesOrderRef:     soRef,
@@ -95,6 +102,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		"invoiceDate":  platform.FormatDate(invDate),
 		"dueDate":      platform.FormatDate(dueDate),
 		"currencyCode": currency,
+		"exchangeRate": platform.FormatNumeric(rate, 8),
 		"totalAmount":  platform.FormatNumeric(totalNum, 4),
 		"status":       "Issued",
 		"lines":        eventLines,
@@ -122,6 +130,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:   platform.FormatDate(created.InvoiceDate),
 		DueDate:       platform.FormatDate(dueDate),
 		CurrencyCode:  currency,
+		ExchangeRate:  platform.FormatNumeric(rate, 8),
 		TotalAmount:   platform.FormatNumeric(totalNum, 4),
 		SalesOrderRef: soRef,
 		DeliveryRef:   delRef,
@@ -163,6 +172,7 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:       platform.FormatDate(inv.InvoiceDate),
 		DueDate:           platform.FormatDate(inv.DueDate),
 		CurrencyCode:      inv.CurrencyCode,
+		ExchangeRate:      platform.FormatNumeric(inv.ExchangeRate, 8),
 		TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 		OutstandingAmount: platform.FormatNumeric(inv.OutstandingAmount, 4),
 		SalesOrderRef:     inv.SalesOrderRef,
@@ -195,6 +205,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 			InvoiceDate:       platform.FormatDate(inv.InvoiceDate),
 			DueDate:           platform.FormatDate(inv.DueDate),
 			CurrencyCode:      inv.CurrencyCode,
+			ExchangeRate:      platform.FormatNumeric(inv.ExchangeRate, 8),
 			TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 			OutstandingAmount: platform.FormatNumeric(inv.OutstandingAmount, 4),
 			SalesOrderRef:     inv.SalesOrderRef,
@@ -285,6 +296,7 @@ func (s *Server) markPaid(w http.ResponseWriter, r *http.Request) {
 		InvoiceDate:       platform.FormatDate(inv.InvoiceDate),
 		DueDate:           platform.FormatDate(inv.DueDate),
 		CurrencyCode:      inv.CurrencyCode,
+		ExchangeRate:      platform.FormatNumeric(inv.ExchangeRate, 8),
 		TotalAmount:       platform.FormatNumeric(inv.TotalAmount, 4),
 		Status:            "Paid",
 		OutstandingAmount: "0.0000",
@@ -396,6 +408,13 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	rate := existing.ExchangeRate
+	if strings.TrimSpace(req.ExchangeRate) != "" {
+		if rate, err = parseExchangeRate(req.ExchangeRate); err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+	}
 	var soRef *string
 	if v := strings.TrimSpace(req.SalesOrderRef); v != "" {
 		soRef = &v
@@ -410,6 +429,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		CustomerID:    customerID,
 		DueDate:       dueDate,
 		CurrencyCode:  strings.ToUpper(httpx.DefaultString(req.CurrencyCode, existing.CurrencyCode)),
+		ExchangeRate:  rate,
 		TotalAmount:   totalNum,
 		SalesOrderRef: soRef,
 		UpdatedBy:     &user,
@@ -419,7 +439,23 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, nextVer, map[string]any{
-		"id":         existing.ID,
-		"rowVersion": nextVer,
+		"id":           existing.ID,
+		"exchangeRate": platform.FormatNumeric(rate, 8),
+		"rowVersion":   nextVer,
 	})
+}
+
+func parseExchangeRate(raw string) (pgtype.Numeric, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		s = "1"
+	}
+	n, err := platform.ParseNumeric(s)
+	if err != nil {
+		return pgtype.Numeric{}, httpx.BadRequest("exchangeRate tidak valid", httpx.Detail{Field: "exchangeRate", Issue: err.Error()})
+	}
+	if r := platform.NumericToRat(n); r == nil || r.Sign() <= 0 {
+		return pgtype.Numeric{}, httpx.BadRequest("exchangeRate harus > 0", httpx.Detail{Field: "exchangeRate", Issue: "must be positive"})
+	}
+	return n, nil
 }

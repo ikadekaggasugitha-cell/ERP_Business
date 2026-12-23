@@ -50,6 +50,8 @@ func (f *fakeTreasuryStore) CreatePayment(_ context.Context, _ []uuid.UUID, _ tr
 
 func (f *fakeTreasuryStore) GetWithAllocations(_ context.Context, scope []uuid.UUID, id uuid.UUID) (treasurydb.TrsPayment, []treasurydb.ListPaymentAllocationsRow, error) {
 	amt, _ := platform.ParseNumeric("500.0000")
+	rate, _ := platform.ParseNumeric("15000.50000000")
+	disc, _ := platform.ParseNumeric("10000.0000")
 	dt, _ := platform.ParseDate("2026-03-15")
 	allocs := f.allocs
 	if allocs == nil {
@@ -58,6 +60,7 @@ func (f *fakeTreasuryStore) GetWithAllocations(_ context.Context, scope []uuid.U
 			PaymentID:         id,
 			TargetDocumentRef: "INV-001",
 			AllocatedAmount:   amt,
+			DiscountAmount:    disc,
 			RowVersion:        1,
 		}}
 	}
@@ -68,6 +71,7 @@ func (f *fakeTreasuryStore) GetWithAllocations(_ context.Context, scope []uuid.U
 		PaymentType:    "Outgoing",
 		BankAccountID:  uuid.MustParse("10000000-0000-0000-0000-000000000101"),
 		Amount:         amt,
+		ExchangeRate:   rate,
 		PaymentDate:    dt,
 		Status:         "Draft",
 		CreatedBy:      f.createdBy,
@@ -188,6 +192,26 @@ func TestTreasuryEndpointsRBACPaginationSettleAndReconcile(t *testing.T) {
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 when allocations exceed payment amount, got %d (%s)", rr.Code, rr.Body.String())
 	}
+	rr = doReq(t, h, http.MethodPost, "/payments", map[string]any{
+		"paymentNo":     "PAY-BAD-RATE",
+		"paymentType":   "Outgoing",
+		"bankAccountId": "10000000-0000-0000-0000-000000000101",
+		"amount":        "100.0000",
+		"exchangeRate":  "0",
+	}, authHeaders("treasury:write"))
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on zero exchangeRate, got %d (%s)", rr.Code, rr.Body.String())
+	}
+	rr = doReq(t, h, http.MethodPost, "/payments", map[string]any{
+		"paymentNo":     "PAY-BAD-DISC",
+		"paymentType":   "Outgoing",
+		"bankAccountId": "10000000-0000-0000-0000-000000000101",
+		"amount":        "100.0000",
+		"allocations":   []map[string]any{{"targetDocumentRef": "INV-1", "allocatedAmount": "100.0000", "discountAmount": "-1"}},
+	}, authHeaders("treasury:write"))
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on negative discountAmount, got %d (%s)", rr.Code, rr.Body.String())
+	}
 
 	// Settle requires treasury.approve (treasury:write alone is rejected) and enforces SoD.
 	hdrsNoApprove := authHeaders("treasury:read,treasury:write")
@@ -216,17 +240,23 @@ func TestTreasuryEndpointsRBACPaginationSettleAndReconcile(t *testing.T) {
 		t.Fatalf("expected both treasury.payment.settled and cashbank.payment.settled, got %+v", store.settledEvents)
 	}
 	var settledPayload struct {
-		Allocations []struct {
+		ExchangeRate string `json:"exchangeRate"`
+		CurrencyCode string `json:"currencyCode"`
+		Allocations  []struct {
 			InvoiceID       string `json:"invoiceId"`
 			InvoiceType     string `json:"invoiceType"`
 			AllocatedAmount string `json:"allocatedAmount"`
+			DiscountAmount  string `json:"discountAmount"`
 		} `json:"allocations"`
 	}
 	if err := json.Unmarshal(store.settledEvents[0].Payload, &settledPayload); err != nil {
 		t.Fatalf("unmarshal settled event payload: %v", err)
 	}
-	if len(settledPayload.Allocations) != 1 || settledPayload.Allocations[0].InvoiceID != "INV-001" || settledPayload.Allocations[0].InvoiceType != "AP" {
-		t.Fatalf("expected settled event payload to include allocations, got %+v", settledPayload)
+	if settledPayload.ExchangeRate != "15000.50000000" || settledPayload.CurrencyCode != "IDR" {
+		t.Fatalf("expected settled event payload to include exchangeRate/currencyCode, got %+v", settledPayload)
+	}
+	if len(settledPayload.Allocations) != 1 || settledPayload.Allocations[0].InvoiceID != "INV-001" || settledPayload.Allocations[0].InvoiceType != "AP" || settledPayload.Allocations[0].DiscountAmount != "10000.0000" {
+		t.Fatalf("expected settled event payload to include allocations + discountAmount, got %+v", settledPayload)
 	}
 
 	// updateDraftPayment validates and updates allocations
@@ -330,4 +360,3 @@ func TestMatchStatementLinesMatchingRules(t *testing.T) {
 		t.Fatalf("expected 2 matches, got %d", len(matches))
 	}
 }
-

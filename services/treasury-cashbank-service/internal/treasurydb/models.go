@@ -63,6 +63,7 @@ type TrsPayment struct {
 	BankAccountID  uuid.UUID          `json:"bank_account_id"`
 	PartyID        *uuid.UUID         `json:"party_id"`
 	Amount         pgtype.Numeric     `json:"amount"`
+	ExchangeRate   pgtype.Numeric     `json:"exchange_rate"`
 	PaymentDate    pgtype.Date        `json:"payment_date"`
 	Status         string             `json:"status"`
 	ExternalRef    *string            `json:"external_ref"`
@@ -82,6 +83,7 @@ type TrsPaymentAllocation struct {
 	PaymentID         uuid.UUID          `json:"payment_id"`
 	TargetDocumentRef string             `json:"target_document_ref"`
 	AllocatedAmount   pgtype.Numeric     `json:"allocated_amount"`
+	DiscountAmount    pgtype.Numeric     `json:"discount_amount"`
 	AllocatedAt       pgtype.Timestamptz `json:"allocated_at"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	CreatedBy         uuid.UUID          `json:"created_by"`

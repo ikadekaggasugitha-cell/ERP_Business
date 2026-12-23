@@ -32,7 +32,8 @@ func (s *stubStore) CreateInvoiceWithLinesAndEmit(_ context.Context, _ []uuid.UU
 	s.inv = ardb.ArArInvoice{
 		ID: id, OrganizationID: inv.OrganizationID, InvoiceNo: inv.InvoiceNo, CustomerID: inv.CustomerID,
 		InvoiceDate: inv.InvoiceDate, DueDate: inv.DueDate, CurrencyCode: inv.CurrencyCode,
-		TotalAmount: inv.TotalAmount, OutstandingAmount: inv.OutstandingAmount, Status: "Issued", RowVersion: 1,
+		ExchangeRate: inv.ExchangeRate,
+		TotalAmount:  inv.TotalAmount, OutstandingAmount: inv.OutstandingAmount, Status: "Issued", RowVersion: 1,
 	}
 	s.outbox = ev
 	return ardb.CreateInvoiceRow{ID: id, InvoiceDate: inv.InvoiceDate, Status: "Issued", RowVersion: 1}, nil
@@ -138,7 +139,7 @@ func TestARInvoiceValidationAndEventEnrichment(t *testing.T) {
 		t.Fatalf("expected 422 on line mismatch, got %d", rec.Code)
 	}
 
-	good := `{"invoiceNo":"AR-1","customerId":"` + custID.String() + `","invoiceDate":"2026-11-01","dueDate":"2026-11-15","totalAmount":"200000.0000","taxAmount":"22000.0000","lines":[{"lineNo":1,"accountId":"` + acctID.String() + `","amount":"200000.0000"}]}`
+	good := `{"invoiceNo":"AR-1","customerId":"` + custID.String() + `","invoiceDate":"2026-11-01","dueDate":"2026-11-15","currencyCode":"USD","exchangeRate":"16000.5","totalAmount":"200000.0000","taxAmount":"22000.0000","lines":[{"lineNo":1,"accountId":"` + acctID.String() + `","amount":"200000.0000"}]}`
 	req = httptest.NewRequest(http.MethodPost, "/customer-invoices", strings.NewReader(good))
 	req.Header.Set("X-Organization-Id", orgID.String())
 	req.Header.Set("X-User-Id", userID.String())
@@ -149,9 +150,14 @@ func TestARInvoiceValidationAndEventEnrichment(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
 	}
+	var created invoiceDTO
+	_ = json.Unmarshal(rec.Body.Bytes(), &created)
+	if created.ExchangeRate != "16000.50000000" {
+		t.Fatalf("expected exchangeRate echoed on create, got %+v", created)
+	}
 	var payload map[string]any
 	_ = json.Unmarshal(store.outbox.Payload, &payload)
-	if payload["customerId"] != custID.String() || payload["taxAmount"] != "22000.0000" {
+	if payload["customerId"] != custID.String() || payload["taxAmount"] != "22000.0000" || payload["exchangeRate"] != "16000.50000000" {
 		t.Fatalf("enriched ar.invoice.issued missing fields: %+v", payload)
 	}
 

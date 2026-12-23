@@ -210,9 +210,9 @@ func (q *Queries) CreateDunningRun(ctx context.Context, arg CreateDunningRunPara
 const createInvoice = `-- name: CreateInvoice :one
 INSERT INTO ar.ar_invoice (
     organization_id, invoice_no, customer_id, invoice_date, due_date,
-    currency_code, total_amount, outstanding_amount, sales_order_ref, delivery_ref, created_by
+    currency_code, exchange_rate, total_amount, outstanding_amount, sales_order_ref, delivery_ref, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 )
 RETURNING id, invoice_date, status, row_version
 `
@@ -224,6 +224,7 @@ type CreateInvoiceParams struct {
 	InvoiceDate       pgtype.Date    `json:"invoice_date"`
 	DueDate           pgtype.Date    `json:"due_date"`
 	CurrencyCode      string         `json:"currency_code"`
+	ExchangeRate      pgtype.Numeric `json:"exchange_rate"`
 	TotalAmount       pgtype.Numeric `json:"total_amount"`
 	OutstandingAmount pgtype.Numeric `json:"outstanding_amount"`
 	SalesOrderRef     *string        `json:"sales_order_ref"`
@@ -246,6 +247,7 @@ func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (C
 		arg.InvoiceDate,
 		arg.DueDate,
 		arg.CurrencyCode,
+		arg.ExchangeRate,
 		arg.TotalAmount,
 		arg.OutstandingAmount,
 		arg.SalesOrderRef,
@@ -304,9 +306,9 @@ func (q *Queries) CreateInvoiceLine(ctx context.Context, arg CreateInvoiceLinePa
 
 const createReceiptAllocation = `-- name: CreateReceiptAllocation :exec
 INSERT INTO ar.ar_receipt_allocation (
-    organization_id, ar_invoice_id, invoice_date, receipt_id, allocated_amount, created_by
+    organization_id, ar_invoice_id, invoice_date, receipt_id, allocated_amount, discount_amount, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6
+    $1, $2, $3, $4, $5, $6, $7
 )
 ON CONFLICT (ar_invoice_id, receipt_id) DO NOTHING
 `
@@ -317,6 +319,7 @@ type CreateReceiptAllocationParams struct {
 	InvoiceDate     pgtype.Date    `json:"invoice_date"`
 	ReceiptID       uuid.UUID      `json:"receipt_id"`
 	AllocatedAmount pgtype.Numeric `json:"allocated_amount"`
+	DiscountAmount  pgtype.Numeric `json:"discount_amount"`
 	CreatedBy       uuid.UUID      `json:"created_by"`
 }
 
@@ -327,6 +330,7 @@ func (q *Queries) CreateReceiptAllocation(ctx context.Context, arg CreateReceipt
 		arg.InvoiceDate,
 		arg.ReceiptID,
 		arg.AllocatedAmount,
+		arg.DiscountAmount,
 		arg.CreatedBy,
 	)
 	return err
@@ -456,7 +460,7 @@ func (q *Queries) GetDunningRun(ctx context.Context, id uuid.UUID) (GetDunningRu
 }
 
 const getInvoice = `-- name: GetInvoice :one
-SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
+SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, exchange_rate, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
 WHERE id = $1 AND invoice_date = $2 AND deleted_at IS NULL
 `
 
@@ -476,6 +480,7 @@ func (q *Queries) GetInvoice(ctx context.Context, arg GetInvoiceParams) (ArArInv
 		&i.InvoiceDate,
 		&i.DueDate,
 		&i.CurrencyCode,
+		&i.ExchangeRate,
 		&i.TotalAmount,
 		&i.OutstandingAmount,
 		&i.Status,
@@ -493,7 +498,7 @@ func (q *Queries) GetInvoice(ctx context.Context, arg GetInvoiceParams) (ArArInv
 }
 
 const getInvoiceByID = `-- name: GetInvoiceByID :one
-SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
+SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, exchange_rate, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
 WHERE id = $1 AND deleted_at IS NULL
 LIMIT 1
 `
@@ -509,6 +514,7 @@ func (q *Queries) GetInvoiceByID(ctx context.Context, id uuid.UUID) (ArArInvoice
 		&i.InvoiceDate,
 		&i.DueDate,
 		&i.CurrencyCode,
+		&i.ExchangeRate,
 		&i.TotalAmount,
 		&i.OutstandingAmount,
 		&i.Status,
@@ -526,7 +532,7 @@ func (q *Queries) GetInvoiceByID(ctx context.Context, id uuid.UUID) (ArArInvoice
 }
 
 const getInvoiceByRef = `-- name: GetInvoiceByRef :one
-SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
+SELECT id, organization_id, invoice_no, customer_id, invoice_date, due_date, currency_code, exchange_rate, total_amount, outstanding_amount, status, sales_order_ref, delivery_ref, gl_journal_ref, created_at, created_by, updated_at, updated_by, deleted_at, row_version FROM ar.ar_invoice
 WHERE organization_id = $1 AND deleted_at IS NULL
   AND (id::text = $2::text OR invoice_no = $2::text)
 ORDER BY invoice_date DESC
@@ -549,6 +555,7 @@ func (q *Queries) GetInvoiceByRef(ctx context.Context, arg GetInvoiceByRefParams
 		&i.InvoiceDate,
 		&i.DueDate,
 		&i.CurrencyCode,
+		&i.ExchangeRate,
 		&i.TotalAmount,
 		&i.OutstandingAmount,
 		&i.Status,
@@ -771,7 +778,7 @@ func (q *Queries) ListInvoiceLines(ctx context.Context, arg ListInvoiceLinesPara
 
 const listInvoices = `-- name: ListInvoices :many
 SELECT id, invoice_no, customer_id, invoice_date, due_date, status,
-       currency_code, total_amount, outstanding_amount,
+       currency_code, exchange_rate, total_amount, outstanding_amount,
        sales_order_ref, delivery_ref, gl_journal_ref, row_version
 FROM ar.ar_invoice
 WHERE deleted_at IS NULL
@@ -794,6 +801,7 @@ type ListInvoicesRow struct {
 	DueDate           pgtype.Date    `json:"due_date"`
 	Status            string         `json:"status"`
 	CurrencyCode      string         `json:"currency_code"`
+	ExchangeRate      pgtype.Numeric `json:"exchange_rate"`
 	TotalAmount       pgtype.Numeric `json:"total_amount"`
 	OutstandingAmount pgtype.Numeric `json:"outstanding_amount"`
 	SalesOrderRef     *string        `json:"sales_order_ref"`
@@ -819,6 +827,7 @@ func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]L
 			&i.DueDate,
 			&i.Status,
 			&i.CurrencyCode,
+			&i.ExchangeRate,
 			&i.TotalAmount,
 			&i.OutstandingAmount,
 			&i.SalesOrderRef,
@@ -1047,10 +1056,11 @@ UPDATE ar.ar_invoice
 SET customer_id = $4,
     due_date = $5,
     currency_code = $6,
-    total_amount = $7,
-    outstanding_amount = $7,
-    sales_order_ref = $8,
-    updated_by = $9
+    exchange_rate = $7,
+    total_amount = $8,
+    outstanding_amount = $8,
+    sales_order_ref = $9,
+    updated_by = $10
 WHERE id = $1 AND invoice_date = $2 AND status IN ('Draft', 'Issued') AND outstanding_amount = total_amount AND row_version = $3 AND deleted_at IS NULL
 RETURNING row_version
 `
@@ -1062,6 +1072,7 @@ type UpdateDraftInvoiceParams struct {
 	CustomerID    uuid.UUID      `json:"customer_id"`
 	DueDate       pgtype.Date    `json:"due_date"`
 	CurrencyCode  string         `json:"currency_code"`
+	ExchangeRate  pgtype.Numeric `json:"exchange_rate"`
 	TotalAmount   pgtype.Numeric `json:"total_amount"`
 	SalesOrderRef *string        `json:"sales_order_ref"`
 	UpdatedBy     *uuid.UUID     `json:"updated_by"`
@@ -1075,6 +1086,7 @@ func (q *Queries) UpdateDraftInvoice(ctx context.Context, arg UpdateDraftInvoice
 		arg.CustomerID,
 		arg.DueDate,
 		arg.CurrencyCode,
+		arg.ExchangeRate,
 		arg.TotalAmount,
 		arg.SalesOrderRef,
 		arg.UpdatedBy,

@@ -79,6 +79,7 @@ type createReq struct {
 	InvoiceDate   string    `json:"invoiceDate"`
 	DueDate       string    `json:"dueDate"`
 	CurrencyCode  string    `json:"currencyCode"`
+	ExchangeRate  string    `json:"exchangeRate,omitempty"`
 	TotalAmount   string    `json:"totalAmount"`
 	TaxAmount     string    `json:"taxAmount,omitempty"`
 	SalesOrderRef string    `json:"salesOrderRef,omitempty"`
@@ -101,6 +102,7 @@ type invoiceDTO struct {
 	InvoiceDate       string    `json:"invoiceDate"`
 	DueDate           string    `json:"dueDate,omitempty"`
 	CurrencyCode      string    `json:"currencyCode,omitempty"`
+	ExchangeRate      string    `json:"exchangeRate,omitempty"`
 	TotalAmount       string    `json:"totalAmount,omitempty"`
 	OutstandingAmount string    `json:"outstandingAmount,omitempty"`
 	SalesOrderRef     *string   `json:"salesOrderRef,omitempty"`
@@ -199,6 +201,7 @@ type updateReq struct {
 	CustomerID    string    `json:"customerId"`
 	DueDate       string    `json:"dueDate"`
 	CurrencyCode  string    `json:"currencyCode"`
+	ExchangeRate  string    `json:"exchangeRate,omitempty"`
 	TotalAmount   string    `json:"totalAmount"`
 	SalesOrderRef string    `json:"salesOrderRef,omitempty"`
 	Lines         []lineReq `json:"lines"`

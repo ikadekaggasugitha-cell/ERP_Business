@@ -45,8 +45,8 @@ RETURNING status, row_version;
 -- name: CreatePurchaseOrder :one
 INSERT INTO po.purchase_order (
     organization_id, po_no, vendor_id, purchase_requisition_id,
-    order_date, currency_code, total_amount, status, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, 'Draft', $8)
+    order_date, currency_code, exchange_rate, total_amount, status, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Draft', $9)
 RETURNING id, status, row_version;
 
 -- name: CreatePurchaseOrderLine :exec
@@ -55,7 +55,7 @@ INSERT INTO po.po_line (
 ) VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: GetPurchaseOrder :one
-SELECT id, organization_id, po_no, vendor_id, purchase_requisition_id, order_date, currency_code, total_amount, status, created_by, updated_by, row_version
+SELECT id, organization_id, po_no, vendor_id, purchase_requisition_id, order_date, currency_code, exchange_rate, total_amount, status, created_by, updated_by, row_version
 FROM po.purchase_order
 WHERE id = $1 AND deleted_at IS NULL;
 
@@ -66,7 +66,7 @@ WHERE purchase_order_id = $1 AND deleted_at IS NULL
 ORDER BY line_no;
 
 -- name: ListPurchaseOrders :many
-SELECT id, organization_id, po_no, vendor_id, purchase_requisition_id, order_date, currency_code, total_amount, status, row_version
+SELECT id, organization_id, po_no, vendor_id, purchase_requisition_id, order_date, currency_code, exchange_rate, total_amount, status, row_version
 FROM po.purchase_order
 WHERE deleted_at IS NULL
   AND (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status))
@@ -85,8 +85,9 @@ SET vendor_id = $3,
     purchase_requisition_id = $4,
     order_date = $5,
     currency_code = $6,
-    total_amount = $7,
-    updated_by = $8
+    exchange_rate = $7,
+    total_amount = $8,
+    updated_by = $9
 WHERE id = $1 AND row_version = $2 AND status = 'Draft' AND deleted_at IS NULL
 RETURNING row_version;
 

@@ -80,6 +80,91 @@ components:
       properties:
         refreshToken:
           type: string
+    ClearRequest:
+      type: object
+      required: [clearingDate, offsetAccountId]
+      properties:
+        clearingDate:
+          type: string
+          format: date
+        amount:
+          type: string
+          description: Decimal amount; defaults to remaining open item amount when omitted.
+        offsetAccountId:
+          type: string
+          format: uuid
+        description:
+          type: string
+    OpenItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        accountId: { type: string, format: uuid }
+        sourceModule: { type: string, enum: [AP, AR, GRIR] }
+        sourceDocumentId: { type: string, format: uuid }
+        sourceDocumentRef: { type: string }
+        side: { type: string, enum: [Debit, Credit] }
+        journalEntryId: { type: string, format: uuid }
+        lineNo: { type: integer }
+        currencyCode: { type: string }
+        exchangeRate: { type: string }
+        originalAmount: { type: string }
+        remainingAmount: { type: string }
+        originalFunctionalAmount: { type: string }
+        remainingFunctionalAmount: { type: string }
+        businessPartnerId: { type: string, format: uuid }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [Open, PartiallyCleared, Cleared] }
+        rowVersion: { type: integer }
+    GrIrClearing:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        goodsReceiptId: { type: string, format: uuid }
+        goodsReceiptRef: { type: string }
+        poRef: { type: string }
+        vendorId: { type: string, format: uuid }
+        currencyCode: { type: string }
+        exchangeRate: { type: string }
+        receiptAmount: { type: string }
+        clearedAmount: { type: string }
+        remainingAmount: { type: string }
+        receiptDate: { type: string, format: date }
+        journalEntryId: { type: string, format: uuid }
+        status: { type: string, enum: [Open, PartiallyCleared, Cleared, WrittenOff] }
+        rowVersion: { type: integer }
+    ClearingDocument:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        openItemId: { type: string, format: uuid }
+        grIrClearingId: { type: string, format: uuid }
+        clearingType: { type: string, enum: [GRIR_INVOICE, GRIR_WRITEOFF, PAYMENT, MANUAL] }
+        clearingDate: { type: string, format: date }
+        sourceDocumentRef: { type: string }
+        journalEntryId: { type: string, format: uuid }
+        fxJournalEntryId: { type: string, format: uuid }
+        clearingAmount: { type: string }
+        discountAmount: { type: string }
+        functionalAmount: { type: string }
+        remainingAmount: { type: string }
+        fxGainLossAmount: { type: string }
+        rowVersion: { type: integer }
+    ClearingResult:
+      type: object
+      properties:
+        openItem:
+          $ref: "#/components/schemas/OpenItem"
+        grIrClearing:
+          $ref: "#/components/schemas/GrIrClearing"
+        clearingDocument:
+          $ref: "#/components/schemas/ClearingDocument"
+        journalEntryId: { type: string, format: uuid }
+        journalNo: { type: string }
+        rowVersion: { type: integer }
 paths:
   /healthz:
     get:
@@ -217,6 +302,60 @@ paths:
       summary: Soft-delete GL document splitting rule
       responses:
         "204": { description: No Content }
+  /api/v1/open-items:
+    get:
+      summary: List GL open items (AP/AR/GR-IR) with remaining balances
+      responses:
+        "200":
+          description: Open item list envelope
+  /api/v1/open-items/{id}/clear:
+    post:
+      summary: Clear an open item partially or fully and post the clearing journal
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClearRequest"
+      responses:
+        "200":
+          description: Clearing result with updated open item, clearing document, and journal entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearingResult"
+        "409": { description: Stale rowVersion, already cleared, or clearing conflict }
+        "422": { description: Over-cleared amount or closed fiscal period }
+  /api/v1/gr-ir-clearing:
+    get:
+      summary: List GR/IR clearing worklist (MR11)
+      responses:
+        "200":
+          description: GR/IR clearing list envelope
+  /api/v1/gr-ir-clearing/{id}/clear:
+    post:
+      summary: Write off or clear a GR/IR item (MR11) and post the clearing journal
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClearRequest"
+      responses:
+        "200":
+          description: Clearing result with updated GR/IR item, clearing document, and journal entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearingResult"
+        "409": { description: Stale rowVersion or clearing conflict }
+        "422": { description: Over-cleared amount or closed fiscal period }
   # AP Service
   /api/v1/vendor-invoices:
     get:

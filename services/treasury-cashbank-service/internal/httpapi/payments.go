@@ -21,6 +21,7 @@ type allocReq struct {
 	InvoiceID         string `json:"invoiceId,omitempty"`
 	InvoiceType       string `json:"invoiceType,omitempty"`
 	AllocatedAmount   string `json:"allocatedAmount"`
+	DiscountAmount    string `json:"discountAmount,omitempty"`
 }
 
 type paymentReq struct {
@@ -30,6 +31,7 @@ type paymentReq struct {
 	BankAccountID  uuid.UUID  `json:"bankAccountId"`
 	PartyID        *uuid.UUID `json:"partyId"`
 	Amount         string     `json:"amount"`
+	ExchangeRate   string     `json:"exchangeRate,omitempty"`
 	PaymentDate    string     `json:"paymentDate"`
 	ExternalRef    *string    `json:"externalRef"`
 	GlJournalRef   *string    `json:"glJournalRef,omitempty"`
@@ -53,7 +55,7 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	payAmt, _, payDate, allocParams, err := validatePaymentFields(req, true)
+	payAmt, _, payDate, rate, allocParams, err := validatePaymentFields(req, true)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -65,6 +67,7 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 		BankAccountID:  req.BankAccountID,
 		PartyID:        req.PartyID,
 		Amount:         payAmt,
+		ExchangeRate:   rate,
 		PaymentDate:    payDate,
 		ExternalRef:    req.ExternalRef,
 		GlJournalRef:   req.GlJournalRef,
@@ -82,6 +85,7 @@ func (s *Server) createPayment(w http.ResponseWriter, r *http.Request) {
 	httpx.SaveIDResponse(w, s.idem, scope, key, hash, http.StatusCreated, res.RowVersion, map[string]any{
 		"id":           res.ID,
 		"paymentNo":    strings.TrimSpace(req.PaymentNo),
+		"exchangeRate": platform.FormatNumeric(rate, 8),
 		"glJournalRef": req.GlJournalRef,
 		"status":       res.Status,
 		"rowVersion":   res.RowVersion,
@@ -127,6 +131,7 @@ func (s *Server) listPayments(w http.ResponseWriter, r *http.Request) {
 			"bankAccountId":  p.BankAccountID,
 			"partyId":        p.PartyID,
 			"amount":         platform.FormatNumeric(p.Amount, 4),
+			"exchangeRate":   platform.FormatNumeric(p.ExchangeRate, 8),
 			"paymentDate":    platform.FormatDate(p.PaymentDate),
 			"status":         p.Status,
 			"externalRef":    p.ExternalRef,
@@ -165,6 +170,7 @@ func (s *Server) getPayment(w http.ResponseWriter, r *http.Request) {
 			"id":                a.ID,
 			"targetDocumentRef": a.TargetDocumentRef,
 			"allocatedAmount":   platform.FormatNumeric(a.AllocatedAmount, 4),
+			"discountAmount":    platform.FormatNumeric(a.DiscountAmount, 4),
 			"rowVersion":        a.RowVersion,
 		})
 	}
@@ -176,6 +182,7 @@ func (s *Server) getPayment(w http.ResponseWriter, r *http.Request) {
 		"bankAccountId":  p.BankAccountID,
 		"partyId":        p.PartyID,
 		"amount":         platform.FormatNumeric(p.Amount, 4),
+		"exchangeRate":   platform.FormatNumeric(p.ExchangeRate, 8),
 		"paymentDate":    platform.FormatDate(p.PaymentDate),
 		"status":         p.Status,
 		"externalRef":    p.ExternalRef,
@@ -206,7 +213,7 @@ func (s *Server) updateDraftPayment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	payAmt, payRat, payDate, allocParams, err := validatePaymentFields(req, false)
+	payAmt, payRat, payDate, rate, allocParams, err := validatePaymentFields(req, false)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -223,6 +230,9 @@ func (s *Server) updateDraftPayment(w http.ResponseWriter, r *http.Request) {
 	if existing.Status != "Draft" || existing.RowVersion != ver {
 		httpx.WriteError(w, r, httpx.Conflict("VERSION_CONFLICT", "pembayaran bukan Draft atau versi bentrok"))
 		return
+	}
+	if strings.TrimSpace(req.ExchangeRate) == "" && existing.ExchangeRate.Valid {
+		rate = existing.ExchangeRate
 	}
 	var updatedAllocs []treasurydb.CreatePaymentAllocationParams
 	if req.Allocations != nil {
@@ -246,6 +256,7 @@ func (s *Server) updateDraftPayment(w http.ResponseWriter, r *http.Request) {
 		BankAccountID: req.BankAccountID,
 		PartyID:       req.PartyID,
 		Amount:        payAmt,
+		ExchangeRate:  rate,
 		PaymentDate:   payDate,
 		ExternalRef:   req.ExternalRef,
 		UpdatedBy:     &actor,
@@ -259,9 +270,10 @@ func (s *Server) updateDraftPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteIDResponse(w, http.StatusOK, newVer, map[string]any{
-		"id":         id,
-		"status":     "Draft",
-		"rowVersion": newVer,
+		"id":           id,
+		"exchangeRate": platform.FormatNumeric(rate, 8),
+		"status":       "Draft",
+		"rowVersion":   newVer,
 	})
 }
 
@@ -309,29 +321,40 @@ func (s *Server) deleteDraftPayment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func validatePaymentFields(req paymentReq, requireNo bool) (pgtype.Numeric, *big.Rat, pgtype.Date, []treasurydb.CreatePaymentAllocationParams, error) {
+func validatePaymentFields(req paymentReq, requireNo bool) (pgtype.Numeric, *big.Rat, pgtype.Date, pgtype.Numeric, []treasurydb.CreatePaymentAllocationParams, error) {
 	if requireNo && strings.TrimSpace(req.PaymentNo) == "" {
-		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("paymentNo wajib diisi")
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("paymentNo wajib diisi")
 	}
 	if req.PaymentType != "Outgoing" && req.PaymentType != "Incoming" {
-		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("paymentType harus Outgoing atau Incoming")
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("paymentType harus Outgoing atau Incoming")
 	}
 	if req.BankAccountID == uuid.Nil {
-		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("bankAccountId wajib diisi")
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("bankAccountId wajib diisi")
 	}
 	amt, err := platform.ParseNumeric(req.Amount)
 	if err != nil {
-		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("amount tidak valid")
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("amount tidak valid")
 	}
 	payRat := platform.NumericToRat(amt)
 	if payRat == nil || payRat.Sign() <= 0 {
-		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("amount harus > 0")
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("amount harus > 0")
+	}
+	rateRaw := strings.TrimSpace(req.ExchangeRate)
+	if rateRaw == "" {
+		rateRaw = "1"
+	}
+	rate, err := platform.ParseNumeric(rateRaw)
+	if err != nil {
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("exchangeRate tidak valid")
+	}
+	if rateRat := platform.NumericToRat(rate); rateRat == nil || rateRat.Sign() <= 0 {
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("exchangeRate harus > 0")
 	}
 	payDate := pgtype.Date{Time: time.Now().UTC(), Valid: true}
 	if strings.TrimSpace(req.PaymentDate) != "" {
 		d, err := platform.ParseDate(req.PaymentDate)
 		if err != nil {
-			return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("paymentDate harus YYYY-MM-DD")
+			return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("paymentDate harus YYYY-MM-DD")
 		}
 		payDate = d
 	}
@@ -340,24 +363,32 @@ func validatePaymentFields(req paymentReq, requireNo bool) (pgtype.Numeric, *big
 	for _, a := range req.Allocations {
 		targetRef := httpx.DefaultString(a.TargetDocumentRef, strings.TrimSpace(a.InvoiceID))
 		if targetRef == "" {
-			return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("targetDocumentRef alokasi wajib diisi")
+			return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("targetDocumentRef alokasi wajib diisi")
 		}
 		aNum, err := platform.ParseNumeric(a.AllocatedAmount)
 		if err != nil {
-			return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("allocatedAmount tidak valid")
+			return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("allocatedAmount tidak valid")
 		}
 		aRat := platform.NumericToRat(aNum)
 		if aRat == nil || aRat.Sign() <= 0 {
-			return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("allocatedAmount harus > 0")
+			return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("allocatedAmount harus > 0")
+		}
+		discNum, err := platform.ParseOptionalNumeric(a.DiscountAmount)
+		if err != nil {
+			return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("discountAmount tidak valid")
+		}
+		if dRat := platform.NumericToRat(discNum); dRat == nil || dRat.Sign() < 0 {
+			return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("discountAmount tidak boleh negatif")
 		}
 		allocTotal.Add(allocTotal, aRat)
 		allocParams = append(allocParams, treasurydb.CreatePaymentAllocationParams{
 			TargetDocumentRef: targetRef,
 			AllocatedAmount:   aNum,
+			DiscountAmount:    discNum,
 		})
 	}
 	if allocTotal.Cmp(payRat) > 0 {
-		return pgtype.Numeric{}, nil, pgtype.Date{}, nil, httpx.BadRequest("total alokasi melebihi amount pembayaran")
+		return pgtype.Numeric{}, nil, pgtype.Date{}, pgtype.Numeric{}, nil, httpx.BadRequest("total alokasi melebihi amount pembayaran")
 	}
-	return amt, payRat, payDate, allocParams, nil
+	return amt, payRat, payDate, rate, allocParams, nil
 }

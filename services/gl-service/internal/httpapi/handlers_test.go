@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/gldb"
+	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
@@ -134,6 +135,18 @@ func (f *fakeStore) UpdateDocumentSplitRule(context.Context, []uuid.UUID, gldb.U
 }
 func (f *fakeStore) SoftDeleteDocumentSplitRule(context.Context, []uuid.UUID, gldb.SoftDeleteDocumentSplitRuleParams) (int64, error) {
 	return 0, nil
+}
+func (f *fakeStore) ListOpenItems(context.Context, []uuid.UUID, gldb.ListOpenItemsParams) ([]gldb.GlOpenItem, int64, error) {
+	return nil, 0, nil
+}
+func (f *fakeStore) ClearOpenItem(context.Context, []uuid.UUID, repository.ClearOpenItemParams) (repository.ClearOpenItemResult, error) {
+	return repository.ClearOpenItemResult{}, nil
+}
+func (f *fakeStore) ListGRIRClearings(context.Context, []uuid.UUID, gldb.ListGRIRClearingsParams) ([]gldb.GlGrIrClearing, int64, error) {
+	return nil, 0, nil
+}
+func (f *fakeStore) ClearGRIRClearing(context.Context, []uuid.UUID, repository.ClearGRIRClearingParams) (repository.ClearOpenItemResult, error) {
+	return repository.ClearOpenItemResult{}, nil
 }
 
 func TestCreateRejectsInvalidNumericAndPostEnforcesBR556(t *testing.T) {

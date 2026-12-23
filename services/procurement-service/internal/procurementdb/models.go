@@ -66,6 +66,7 @@ type PoPurchaseOrder struct {
 	PurchaseRequisitionID *uuid.UUID         `json:"purchase_requisition_id"`
 	OrderDate             pgtype.Date        `json:"order_date"`
 	CurrencyCode          string             `json:"currency_code"`
+	ExchangeRate          pgtype.Numeric     `json:"exchange_rate"`
 	TotalAmount           pgtype.Numeric     `json:"total_amount"`
 	Status                string             `json:"status"`
 	CreatedAt             pgtype.Timestamptz `json:"created_at"`

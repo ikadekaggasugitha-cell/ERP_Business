@@ -32,8 +32,10 @@ var (
 
 type goodsReceivedPayload struct {
 	PoNo         string `json:"poNo"`
+	GrNo         string `json:"grNo"`
 	VendorID     string `json:"vendorId"`
 	CurrencyCode string `json:"currencyCode"`
+	ExchangeRate string `json:"exchangeRate"`
 	Amount       string `json:"amount"`
 }
 
@@ -48,6 +50,7 @@ type paymentSettledPayload struct {
 		TargetDocumentRef string `json:"targetDocumentRef"`
 		InvoiceType       string `json:"invoiceType"`
 		AllocatedAmount   string `json:"allocatedAmount"`
+		DiscountAmount    string `json:"discountAmount"`
 	} `json:"allocations"`
 }
 
@@ -131,6 +134,10 @@ func (x *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 	if len(ccy) != 3 {
 		ccy = "IDR"
 	}
+	rate, err := parseExchangeRate(p.ExchangeRate)
+	if err != nil {
+		return eventbus.ErrPoison{Err: fmt.Errorf("invalid exchangeRate: %w", err)}
+	}
 	occurred := env.OccurredAt
 	if occurred.IsZero() {
 		occurred = time.Now().UTC()
@@ -141,6 +148,9 @@ func (x *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 		invNo = invNo[:50]
 	}
 	grRef := ref
+	if g := strings.TrimSpace(p.GrNo); g != "" {
+		grRef = g
+	}
 
 	invoice := apdb.CreateInvoiceParams{
 		OrganizationID:    org,
@@ -149,9 +159,11 @@ func (x *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 		InvoiceDate:       dt,
 		DueDate:           dt,
 		CurrencyCode:      ccy,
+		ExchangeRate:      rate,
 		TotalAmount:       total,
 		OutstandingAmount: total,
 		GoodsReceiptRef:   &grRef,
+		PurchaseOrderRef:  &ref,
 		CreatedBy:         sysActor,
 	}
 	payload, _ := json.Marshal(map[string]any{
@@ -160,7 +172,10 @@ func (x *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 		"invoiceDate":       platform.FormatDate(dt),
 		"dueDate":           platform.FormatDate(dt),
 		"currencyCode":      ccy,
+		"exchangeRate":      platform.FormatNumeric(rate, 8),
 		"totalAmount":       platform.FormatNumeric(total, 4),
+		"goodsReceiptRef":   grRef,
+		"purchaseOrderRef":  ref,
 		"status":            "Recorded",
 		"sourceEventType":   env.EventType,
 		"sourceDocumentRef": ref,
@@ -213,9 +228,17 @@ func (x *Consumer) handlePaymentSettled(ctx context.Context, org, eventID uuid.U
 		if rVal := platform.NumericToRat(amt); rVal == nil || rVal.Sign() <= 0 {
 			continue
 		}
+		disc, err := platform.ParseOptionalNumeric(a.DiscountAmount)
+		if err != nil {
+			return eventbus.ErrPoison{Err: fmt.Errorf("invalid discountAmount %q: %w", a.DiscountAmount, err)}
+		}
+		if dVal := platform.NumericToRat(disc); dVal == nil || dVal.Sign() < 0 {
+			return eventbus.ErrPoison{Err: fmt.Errorf("discountAmount tidak boleh negatif: %q", a.DiscountAmount)}
+		}
 		allocs = append(allocs, repository.SettlementAllocation{
 			InvoiceRef:      ref,
 			AllocatedAmount: amt,
+			DiscountAmount:  disc,
 		})
 	}
 	if len(allocs) == 0 && strings.TrimSpace(p.ExternalRef) != "" && strings.TrimSpace(p.Amount) != "" {
@@ -224,9 +247,11 @@ func (x *Consumer) handlePaymentSettled(ctx context.Context, org, eventID uuid.U
 			return eventbus.ErrPoison{Err: fmt.Errorf("invalid payment amount %q: %w", p.Amount, err)}
 		}
 		if rVal := platform.NumericToRat(amt); rVal != nil && rVal.Sign() > 0 {
+			zero, _ := platform.ParseNumeric("0")
 			allocs = append(allocs, repository.SettlementAllocation{
 				InvoiceRef:      strings.TrimSpace(p.ExternalRef),
 				AllocatedAmount: amt,
+				DiscountAmount:  zero,
 			})
 		}
 	}
@@ -237,4 +262,19 @@ func (x *Consumer) handlePaymentSettled(ctx context.Context, org, eventID uuid.U
 		apdb.MarkEventProcessedParams{EventID: eventID, EventType: env.EventType},
 		org, paymentID, sysActor, allocs)
 	return err
+}
+
+func parseExchangeRate(raw string) (pgtype.Numeric, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		s = "1"
+	}
+	n, err := platform.ParseNumeric(s)
+	if err != nil {
+		return pgtype.Numeric{}, err
+	}
+	if r := platform.NumericToRat(n); r == nil || r.Sign() <= 0 {
+		return pgtype.Numeric{}, fmt.Errorf("exchangeRate harus > 0")
+	}
+	return n, nil
 }

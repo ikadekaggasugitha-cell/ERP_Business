@@ -17,6 +17,7 @@ type ApApInvoice struct {
 	InvoiceDate       pgtype.Date        `json:"invoice_date"`
 	DueDate           pgtype.Date        `json:"due_date"`
 	CurrencyCode      string             `json:"currency_code"`
+	ExchangeRate      pgtype.Numeric     `json:"exchange_rate"`
 	TotalAmount       pgtype.Numeric     `json:"total_amount"`
 	OutstandingAmount pgtype.Numeric     `json:"outstanding_amount"`
 	Status            string             `json:"status"`
@@ -58,6 +59,7 @@ type ApApPaymentAllocation struct {
 	InvoiceDate     pgtype.Date        `json:"invoice_date"`
 	PaymentID       uuid.UUID          `json:"payment_id"`
 	AllocatedAmount pgtype.Numeric     `json:"allocated_amount"`
+	DiscountAmount  pgtype.Numeric     `json:"discount_amount"`
 	AllocatedAt     pgtype.Timestamptz `json:"allocated_at"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	CreatedBy       uuid.UUID          `json:"created_by"`

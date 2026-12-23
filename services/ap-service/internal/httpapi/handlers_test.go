@@ -39,8 +39,11 @@ func (s *stubStore) CreateInvoiceWithLines(_ context.Context, _ []uuid.UUID, inv
 		InvoiceDate:       invoice.InvoiceDate,
 		DueDate:           invoice.DueDate,
 		CurrencyCode:      invoice.CurrencyCode,
+		ExchangeRate:      invoice.ExchangeRate,
 		TotalAmount:       invoice.TotalAmount,
 		OutstandingAmount: invoice.OutstandingAmount,
+		GoodsReceiptRef:   invoice.GoodsReceiptRef,
+		PurchaseOrderRef:  invoice.PurchaseOrderRef,
 		Status:            "Draft",
 		RowVersion:        1,
 	}
@@ -217,14 +220,17 @@ func TestAPInvoiceLifecycleValidationAndRBAC(t *testing.T) {
 		t.Fatalf("expected 422 on line sum mismatch, got %d: %s", rec.Code, rec.Body.String())
 	}
 
-	// 2. Valid create + record enriches outbox with vendorId and dueDate.
-	good := `{"invoiceNo":"AP-1","vendorId":"` + vendorID.String() + `","invoiceDate":"2026-11-01","dueDate":"2026-11-30","totalAmount":"100000.0000","lines":[{"lineNo":1,"accountId":"` + acctID.String() + `","amount":"100000.0000"}]}`
+	// 2. Valid create + record enriches outbox with vendorId, dueDate, and exchangeRate.
+	good := `{"invoiceNo":"AP-1","vendorId":"` + vendorID.String() + `","invoiceDate":"2026-11-01","dueDate":"2026-11-30","currencyCode":"USD","exchangeRate":"15500.25","totalAmount":"100000.0000","lines":[{"lineNo":1,"accountId":"` + acctID.String() + `","amount":"100000.0000"}]}`
 	rec := do(http.MethodPost, "/vendor-invoices", good, "ap:write", "k-ok", "")
 	if rec.Code != http.StatusCreated || rec.Header().Get("ETag") != `"1"` {
 		t.Fatalf("create failed: %d %s", rec.Code, rec.Body.String())
 	}
 	var created invoiceDTO
 	_ = json.Unmarshal(rec.Body.Bytes(), &created)
+	if created.ExchangeRate != "15500.25000000" {
+		t.Fatalf("expected exchangeRate echoed on create, got %+v", created)
+	}
 
 	// Reusing Idempotency-Key with mutated payload conflicts (409).
 	diff := `{"invoiceNo":"AP-2","vendorId":"` + vendorID.String() + `","invoiceDate":"2026-11-01","dueDate":"2026-11-30","totalAmount":"100000.0000","lines":[{"lineNo":1,"accountId":"` + acctID.String() + `","amount":"100000.0000"}]}`
@@ -248,8 +254,14 @@ func TestAPInvoiceLifecycleValidationAndRBAC(t *testing.T) {
 	}
 	var evPayload map[string]any
 	_ = json.Unmarshal(store.outbox.Payload, &evPayload)
-	if evPayload["vendorId"] != vendorID.String() || evPayload["dueDate"] != "2026-11-30" {
-		t.Fatalf("outbox missing vendorId/dueDate: %+v", evPayload)
+	if evPayload["vendorId"] != vendorID.String() || evPayload["dueDate"] != "2026-11-30" || evPayload["exchangeRate"] != "15500.25000000" {
+		t.Fatalf("outbox missing vendorId/dueDate/exchangeRate: %+v", evPayload)
+	}
+
+	// Invalid exchangeRate on update is rejected with 400.
+	badRate := `{"vendorId":"` + vendorID.String() + `","dueDate":"2026-11-30","totalAmount":"100000.0000","exchangeRate":"0","lines":[{"lineNo":1,"accountId":"` + acctID.String() + `","amount":"100000.0000"}]}`
+	if rBad := do(http.MethodPut, "/vendor-invoices/"+created.ID, badRate, "ap:write", "", `"1"`); rBad.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on zero exchangeRate, got %d: %s", rBad.Code, rBad.Body.String())
 	}
 
 	// 3. List returns real pagination totalElements & rowVersion; RBAC blocks write on read-only token.
@@ -345,4 +357,3 @@ func TestAPAgingAndDebitNote(t *testing.T) {
 		t.Fatalf("expected ap.debit_note.issued, got %q", store.outbox.EventType)
 	}
 }
-

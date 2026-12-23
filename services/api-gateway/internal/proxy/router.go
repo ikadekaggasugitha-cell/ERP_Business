@@ -33,7 +33,7 @@ type routeConfig struct {
 
 func NewRouter() (*Router, error) {
 	configs := []routeConfig{
-		{"GL_SERVICE_URL", "http://gl-service:8080", []string{"/journal-entries", "/trial-balance", "/parallel-ledgers", "/document-split-rules"}},
+		{"GL_SERVICE_URL", "http://gl-service:8080", []string{"/journal-entries", "/trial-balance", "/parallel-ledgers", "/document-split-rules", "/open-items", "/gr-ir-clearing"}},
 		{"AP_SERVICE_URL", "http://ap-service:8080", []string{"/vendor-invoices", "/payment-runs"}},
 		{"AUDIT_SERVICE_URL", "http://audit-service:8080", []string{"/audit-events"}},
 		{"AR_SERVICE_URL", "http://ar-service:8080", []string{"/customer-invoices", "/dunning-runs"}},

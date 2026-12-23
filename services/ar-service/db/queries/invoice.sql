@@ -1,9 +1,9 @@
 -- name: CreateInvoice :one
 INSERT INTO ar.ar_invoice (
     organization_id, invoice_no, customer_id, invoice_date, due_date,
-    currency_code, total_amount, outstanding_amount, sales_order_ref, delivery_ref, created_by
+    currency_code, exchange_rate, total_amount, outstanding_amount, sales_order_ref, delivery_ref, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 )
 RETURNING id, invoice_date, status, row_version;
 
@@ -25,7 +25,7 @@ LIMIT 1;
 
 -- name: ListInvoices :many
 SELECT id, invoice_no, customer_id, invoice_date, due_date, status,
-       currency_code, total_amount, outstanding_amount,
+       currency_code, exchange_rate, total_amount, outstanding_amount,
        sales_order_ref, delivery_ref, gl_journal_ref, row_version
 FROM ar.ar_invoice
 WHERE deleted_at IS NULL
@@ -73,9 +73,9 @@ WHERE id = $1 AND invoice_date = $2 AND status = 'Issued' AND row_version = $3 A
 
 -- name: CreateReceiptAllocation :exec
 INSERT INTO ar.ar_receipt_allocation (
-    organization_id, ar_invoice_id, invoice_date, receipt_id, allocated_amount, created_by
+    organization_id, ar_invoice_id, invoice_date, receipt_id, allocated_amount, discount_amount, created_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6
+    $1, $2, $3, $4, $5, $6, $7
 )
 ON CONFLICT (ar_invoice_id, receipt_id) DO NOTHING;
 
@@ -104,10 +104,11 @@ UPDATE ar.ar_invoice
 SET customer_id = $4,
     due_date = $5,
     currency_code = $6,
-    total_amount = $7,
-    outstanding_amount = $7,
-    sales_order_ref = $8,
-    updated_by = $9
+    exchange_rate = $7,
+    total_amount = $8,
+    outstanding_amount = $8,
+    sales_order_ref = $9,
+    updated_by = $10
 WHERE id = $1 AND invoice_date = $2 AND status IN ('Draft', 'Issued') AND outstanding_amount = total_amount AND row_version = $3 AND deleted_at IS NULL
 RETURNING row_version;
 

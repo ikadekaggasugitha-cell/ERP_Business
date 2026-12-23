@@ -13,6 +13,7 @@ type poUpsertReq struct {
 	PurchaseRequisitionID string      `json:"purchaseRequisitionId,omitempty"`
 	OrderDate             string      `json:"orderDate"`
 	CurrencyCode          string      `json:"currencyCode"`
+	ExchangeRate          string      `json:"exchangeRate,omitempty"`
 	TotalAmount           string      `json:"totalAmount"`
 	Lines                 []poLineReq `json:"lines"`
 }
@@ -39,6 +40,7 @@ type poDTO struct {
 	PurchaseRequisitionID string      `json:"purchaseRequisitionId,omitempty"`
 	OrderDate             string      `json:"orderDate,omitempty"`
 	CurrencyCode          string      `json:"currencyCode,omitempty"`
+	ExchangeRate          string      `json:"exchangeRate,omitempty"`
 	TotalAmount           string      `json:"totalAmount,omitempty"`
 	Status                string      `json:"status"`
 	RowVersion            int32       `json:"rowVersion"`
@@ -98,4 +100,3 @@ type prDTO struct {
 	RowVersion  int32       `json:"rowVersion"`
 	Lines       []prLineDTO `json:"lines,omitempty"`
 }
-

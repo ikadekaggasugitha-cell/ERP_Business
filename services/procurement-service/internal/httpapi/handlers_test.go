@@ -21,12 +21,12 @@ import (
 )
 
 type fakePOStore struct {
-	pos       map[uuid.UUID]procurementdb.GetPurchaseOrderRow
-	poLines   map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow
-	grs       map[uuid.UUID]procurementdb.GetGoodsReceiptRow
-	grLines   map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow
-	prs       map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow
-	prLines   map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow
+	pos        map[uuid.UUID]procurementdb.GetPurchaseOrderRow
+	poLines    map[uuid.UUID][]procurementdb.ListPurchaseOrderLinesRow
+	grs        map[uuid.UUID]procurementdb.GetGoodsReceiptRow
+	grLines    map[uuid.UUID][]procurementdb.ListGoodsReceiptLinesRow
+	prs        map[uuid.UUID]procurementdb.GetPurchaseRequisitionRow
+	prLines    map[uuid.UUID][]procurementdb.ListPurchaseRequisitionLinesRow
 	rfqs       map[uuid.UUID]procurementdb.GetRFQRow
 	rfqQuotes  map[uuid.UUID][]procurementdb.ListRFQQuotesRow
 	agreements map[uuid.UUID]procurementdb.ListOutlineAgreementsRow
@@ -58,6 +58,7 @@ func (f *fakePOStore) CreateWithLines(_ context.Context, _ []uuid.UUID, po procu
 		PurchaseRequisitionID: po.PurchaseRequisitionID,
 		OrderDate:             po.OrderDate,
 		CurrencyCode:          po.CurrencyCode,
+		ExchangeRate:          po.ExchangeRate,
 		TotalAmount:           po.TotalAmount,
 		Status:                "Draft",
 		CreatedBy:             po.CreatedBy,
@@ -119,6 +120,7 @@ func (f *fakePOStore) UpdateDraftWithLines(_ context.Context, _ []uuid.UUID, arg
 	h.PurchaseRequisitionID = arg.PurchaseRequisitionID
 	h.OrderDate = arg.OrderDate
 	h.CurrencyCode = arg.CurrencyCode
+	h.ExchangeRate = arg.ExchangeRate
 	h.TotalAmount = arg.TotalAmount
 	h.UpdatedBy = arg.UpdatedBy
 	h.RowVersion++
@@ -557,9 +559,19 @@ func TestProcurementPOLifecycleGRPRAndValidation(t *testing.T) {
 		t.Fatalf("expected 422 TOTAL_MISMATCH, got %d (%s)", rec.Code, rec.Body.String())
 	}
 
+	// 2b. Non-positive exchangeRate rejected with 400.
+	badRateBody := map[string]any{
+		"poNo": "PO-BAD-RATE", "vendorId": vendorID, "orderDate": "2026-03-15", "currencyCode": "USD", "exchangeRate": "0", "totalAmount": "900.0000",
+		"lines": []map[string]any{{"lineNo": 1, "itemId": itemID, "orderQty": "3", "unitPrice": "300.0000"}},
+	}
+	rec = doPOReq(t, handler, http.MethodPost, "/purchase-orders", orgID, userID, rwPerms, map[string]string{"Idempotency-Key": "k-bad-rate"}, badRateBody)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on zero exchangeRate, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
 	// 3. Create PO with idempotency replay + GET detail + PUT Draft + Approve + Receive (empty body)
 	poBody := map[string]any{
-		"poNo": "PO-001", "vendorId": vendorID, "orderDate": "2026-03-15", "currencyCode": "IDR", "totalAmount": "900.0000",
+		"poNo": "PO-001", "vendorId": vendorID, "orderDate": "2026-03-15", "currencyCode": "USD", "exchangeRate": "15500.25", "totalAmount": "900.0000",
 		"lines": []map[string]any{{"lineNo": 1, "itemId": itemID, "orderQty": "3", "unitPrice": "300.0000"}},
 	}
 	rec = doPOReq(t, handler, http.MethodPost, "/purchase-orders", orgID, userID, rwPerms, map[string]string{"Idempotency-Key": "k-po1"}, poBody)
@@ -568,6 +580,9 @@ func TestProcurementPOLifecycleGRPRAndValidation(t *testing.T) {
 	}
 	var created poDTO
 	_ = json.Unmarshal(rec.Body.Bytes(), &created)
+	if created.ExchangeRate != "15500.25000000" {
+		t.Fatalf("expected exchangeRate echoed on create, got %+v", created)
+	}
 
 	// Replay with same Idempotency-Key returns same ID without duplicating
 	recReplay := doPOReq(t, handler, http.MethodPost, "/purchase-orders", orgID, userID, rwPerms, map[string]string{"Idempotency-Key": "k-po1"}, poBody)
@@ -577,7 +592,7 @@ func TestProcurementPOLifecycleGRPRAndValidation(t *testing.T) {
 
 	// Update Draft PO with If-Match: 1 -> rowVersion becomes 2
 	updBody := map[string]any{
-		"poNo": "PO-001", "vendorId": vendorID, "orderDate": "2026-03-16", "currencyCode": "IDR", "totalAmount": "1200.0000",
+		"poNo": "PO-001", "vendorId": vendorID, "orderDate": "2026-03-16", "currencyCode": "USD", "exchangeRate": "15500.25", "totalAmount": "1200.0000",
 		"lines": []map[string]any{{"lineNo": 1, "itemId": itemID, "orderQty": "4", "unitPrice": "300.0000"}},
 	}
 	rec = doPOReq(t, handler, http.MethodPut, "/purchase-orders/"+created.ID, orgID, userID, rwPerms, map[string]string{"If-Match": "1"}, updBody)
@@ -616,6 +631,11 @@ func TestProcurementPOLifecycleGRPRAndValidation(t *testing.T) {
 	}
 	if len(store.outbox) != 2 || store.outbox[0].EventType != "procurement.po.approved" || store.outbox[1].EventType != "procurement.goods.received" {
 		t.Fatalf("unexpected outbox events: %+v", store.outbox)
+	}
+	var grPayload map[string]any
+	_ = json.Unmarshal(store.outbox[1].Payload, &grPayload)
+	if grPayload["exchangeRate"] != "15500.25000000" {
+		t.Fatalf("expected exchangeRate in goods.received payload, got %+v", grPayload)
 	}
 
 	// GET GR & LIST PO with status filter
@@ -656,4 +676,3 @@ func TestProcurementPOLifecycleGRPRAndValidation(t *testing.T) {
 		t.Fatalf("approve PR expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
-

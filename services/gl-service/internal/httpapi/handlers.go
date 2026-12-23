@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/gldb"
+	"github.com/sinergiinvestasiproperti/erp/services/gl-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
@@ -30,6 +31,10 @@ type Store interface {
 	CreateDocumentSplitRule(ctx context.Context, scope []uuid.UUID, in gldb.CreateDocumentSplitRuleParams) (gldb.CreateDocumentSplitRuleRow, error)
 	UpdateDocumentSplitRule(ctx context.Context, scope []uuid.UUID, in gldb.UpdateDocumentSplitRuleParams) (int64, error)
 	SoftDeleteDocumentSplitRule(ctx context.Context, scope []uuid.UUID, in gldb.SoftDeleteDocumentSplitRuleParams) (int64, error)
+	ListOpenItems(ctx context.Context, scope []uuid.UUID, p gldb.ListOpenItemsParams) ([]gldb.GlOpenItem, int64, error)
+	ClearOpenItem(ctx context.Context, scope []uuid.UUID, in repository.ClearOpenItemParams) (repository.ClearOpenItemResult, error)
+	ListGRIRClearings(ctx context.Context, scope []uuid.UUID, p gldb.ListGRIRClearingsParams) ([]gldb.GlGrIrClearing, int64, error)
+	ClearGRIRClearing(ctx context.Context, scope []uuid.UUID, in repository.ClearGRIRClearingParams) (repository.ClearOpenItemResult, error)
 }
 
 type Server struct {
@@ -62,6 +67,10 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /document-split-rules/{id}", s.getDocumentSplitRule)
 	mux.HandleFunc("PUT /document-split-rules/{id}", s.updateDocumentSplitRule)
 	mux.HandleFunc("DELETE /document-split-rules/{id}", s.softDeleteDocumentSplitRule)
+	mux.HandleFunc("GET /open-items", s.listOpenItems)
+	mux.HandleFunc("POST /open-items/{id}/clear", s.clearOpenItem)
+	mux.HandleFunc("GET /gr-ir-clearing", s.listGRIRClearings)
+	mux.HandleFunc("POST /gr-ir-clearing/{id}/clear", s.clearGRIRClearing)
 }
 
 // ---- DTOs ------------------------------------------------------------------

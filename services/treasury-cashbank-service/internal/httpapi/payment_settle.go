@@ -79,6 +79,7 @@ func (s *Server) settlePayment(w http.ResponseWriter, r *http.Request) {
 			"targetDocumentRef": a.TargetDocumentRef,
 			"invoiceType":       invType,
 			"allocatedAmount":   platform.FormatNumeric(a.AllocatedAmount, 4),
+			"discountAmount":    platform.FormatNumeric(a.DiscountAmount, 4),
 		})
 	}
 	if len(allocPayloads) == 0 && p.ExternalRef != nil && strings.TrimSpace(*p.ExternalRef) != "" {
@@ -88,6 +89,7 @@ func (s *Server) settlePayment(w http.ResponseWriter, r *http.Request) {
 			"targetDocumentRef": ref,
 			"invoiceType":       invType,
 			"allocatedAmount":   amtStr,
+			"discountAmount":    "0.0000",
 		})
 	}
 	payloadMap := map[string]any{
@@ -97,6 +99,7 @@ func (s *Server) settlePayment(w http.ResponseWriter, r *http.Request) {
 		"bankAccountId": p.BankAccountID,
 		"partyId":       p.PartyID,
 		"amount":        amtStr,
+		"exchangeRate":  platform.FormatNumeric(p.ExchangeRate, 8),
 		"paymentDate":   platform.FormatDate(p.PaymentDate),
 		"externalRef":   p.ExternalRef,
 		"allocations":   allocPayloads,

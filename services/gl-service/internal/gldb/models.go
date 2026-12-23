@@ -27,6 +27,29 @@ type GlAccountBalance struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type GlClearingDocument struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	OpenItemID        uuid.UUID          `json:"open_item_id"`
+	GrIrClearingID    *uuid.UUID         `json:"gr_ir_clearing_id"`
+	ClearingType      string             `json:"clearing_type"`
+	ClearingDate      pgtype.Date        `json:"clearing_date"`
+	SourceDocumentRef *string            `json:"source_document_ref"`
+	JournalEntryID    *uuid.UUID         `json:"journal_entry_id"`
+	FxJournalEntryID  *uuid.UUID         `json:"fx_journal_entry_id"`
+	ClearingAmount    pgtype.Numeric     `json:"clearing_amount"`
+	DiscountAmount    pgtype.Numeric     `json:"discount_amount"`
+	FunctionalAmount  pgtype.Numeric     `json:"functional_amount"`
+	RemainingAmount   pgtype.Numeric     `json:"remaining_amount"`
+	FxGainLossAmount  pgtype.Numeric     `json:"fx_gain_loss_amount"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
 type GlDocumentNumberRegistry struct {
 	ID             uuid.UUID          `json:"id"`
 	OrganizationID uuid.UUID          `json:"organization_id"`
@@ -61,6 +84,29 @@ type GlFiscalPeriodStatus struct {
 	PeriodID       uuid.UUID          `json:"period_id"`
 	Status         string             `json:"status"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type GlGrIrClearing struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	GoodsReceiptID  *uuid.UUID         `json:"goods_receipt_id"`
+	GoodsReceiptRef string             `json:"goods_receipt_ref"`
+	PoRef           *string            `json:"po_ref"`
+	VendorID        *uuid.UUID         `json:"vendor_id"`
+	CurrencyCode    string             `json:"currency_code"`
+	ExchangeRate    pgtype.Numeric     `json:"exchange_rate"`
+	ReceiptAmount   pgtype.Numeric     `json:"receipt_amount"`
+	ClearedAmount   pgtype.Numeric     `json:"cleared_amount"`
+	RemainingAmount pgtype.Numeric     `json:"remaining_amount"`
+	ReceiptDate     pgtype.Date        `json:"receipt_date"`
+	JournalEntryID  *uuid.UUID         `json:"journal_entry_id"`
+	Status          string             `json:"status"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
 }
 
 type GlJournalEntry struct {
@@ -110,6 +156,33 @@ type GlJournalLine struct {
 	UpdatedBy            *uuid.UUID         `json:"updated_by"`
 	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
 	RowVersion           int32              `json:"row_version"`
+}
+
+type GlOpenItem struct {
+	ID                        uuid.UUID          `json:"id"`
+	OrganizationID            uuid.UUID          `json:"organization_id"`
+	AccountID                 uuid.UUID          `json:"account_id"`
+	SourceModule              string             `json:"source_module"`
+	SourceDocumentID          *uuid.UUID         `json:"source_document_id"`
+	SourceDocumentRef         string             `json:"source_document_ref"`
+	Side                      string             `json:"side"`
+	JournalEntryID            *uuid.UUID         `json:"journal_entry_id"`
+	LineNo                    *int32             `json:"line_no"`
+	CurrencyCode              string             `json:"currency_code"`
+	ExchangeRate              pgtype.Numeric     `json:"exchange_rate"`
+	OriginalAmount            pgtype.Numeric     `json:"original_amount"`
+	RemainingAmount           pgtype.Numeric     `json:"remaining_amount"`
+	OriginalFunctionalAmount  pgtype.Numeric     `json:"original_functional_amount"`
+	RemainingFunctionalAmount pgtype.Numeric     `json:"remaining_functional_amount"`
+	BusinessPartnerID         *uuid.UUID         `json:"business_partner_id"`
+	DueDate                   pgtype.Date        `json:"due_date"`
+	Status                    string             `json:"status"`
+	CreatedAt                 pgtype.Timestamptz `json:"created_at"`
+	CreatedBy                 uuid.UUID          `json:"created_by"`
+	UpdatedAt                 pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy                 *uuid.UUID         `json:"updated_by"`
+	DeletedAt                 pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion                int32              `json:"row_version"`
 }
 
 type GlOutbox struct {

@@ -56,7 +56,7 @@ func TestHandleGoodsReceivedEnrichesEventAndRejectsPoison(t *testing.T) {
 		AggregateID:    uuid.NewString(),
 		OrganizationID: uuid.NewString(),
 		OccurredAt:     time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC),
-		Data:           []byte(`{"poNo":"PO-99","vendorId":"` + vendorID.String() + `","amount":"250000.0000"}`),
+		Data:           []byte(`{"poNo":"PO-99","grNo":"GR-99","vendorId":"` + vendorID.String() + `","exchangeRate":"15000.50","amount":"250000.0000"}`),
 	})
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
@@ -64,25 +64,30 @@ func TestHandleGoodsReceivedEnrichesEventAndRejectsPoison(t *testing.T) {
 	if !store.called || store.inv.InvoiceNo != "PI-PO-99" || store.inv.VendorID != vendorID {
 		t.Fatalf("unexpected invoice recorded: %+v", store.inv)
 	}
+	if store.inv.GoodsReceiptRef == nil || *store.inv.GoodsReceiptRef != "GR-99" || store.inv.PurchaseOrderRef == nil || *store.inv.PurchaseOrderRef != "PO-99" {
+		t.Fatalf("expected GR/PO refs on invoice: %+v", store.inv)
+	}
+	if platform.FormatNumeric(store.inv.ExchangeRate, 8) != "15000.50000000" {
+		t.Fatalf("unexpected exchange rate: %s", platform.FormatNumeric(store.inv.ExchangeRate, 8))
+	}
 	var p map[string]any
 	_ = json.Unmarshal(store.ev.Payload, &p)
-	if p["vendorId"] != vendorID.String() || p["dueDate"] != "2026-11-02" {
-		t.Fatalf("outbox missing vendorId/dueDate: %+v", p)
+	if p["vendorId"] != vendorID.String() || p["dueDate"] != "2026-11-02" || p["exchangeRate"] != "15000.50000000" {
+		t.Fatalf("outbox missing vendorId/dueDate/exchangeRate: %+v", p)
 	}
 
-	// treasury.payment.settled applies allocations to AP invoices
+	// treasury.payment.settled applies allocations + Skonto discount to AP invoices
 	err = c.Handle(context.Background(), eventbus.Envelope{
 		EventID:        uuid.NewString(),
 		EventType:      "treasury.payment.settled",
 		AggregateID:    uuid.NewString(),
 		OrganizationID: uuid.NewString(),
-		Data:           []byte(`{"paymentNo":"PAY-1","paymentType":"Outgoing","allocations":[{"invoiceId":"PI-PO-99","invoiceType":"AP","allocatedAmount":"100000.0000"}]}`),
+		Data:           []byte(`{"paymentNo":"PAY-1","paymentType":"Outgoing","allocations":[{"invoiceId":"PI-PO-99","invoiceType":"AP","allocatedAmount":"100000.0000","discountAmount":"10000.0000"}]}`),
 	})
 	if err != nil {
 		t.Fatalf("unexpected settlement err: %v", err)
 	}
-	if len(store.settled) != 1 || store.settled[0].InvoiceRef != "PI-PO-99" || platform.FormatNumeric(store.settled[0].AllocatedAmount, 4) != "100000.0000" {
+	if len(store.settled) != 1 || store.settled[0].InvoiceRef != "PI-PO-99" || platform.FormatNumeric(store.settled[0].AllocatedAmount, 4) != "100000.0000" || platform.FormatNumeric(store.settled[0].DiscountAmount, 4) != "10000.0000" {
 		t.Fatalf("unexpected settlement allocations: %+v", store.settled)
 	}
 }
-

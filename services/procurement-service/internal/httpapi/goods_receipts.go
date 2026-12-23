@@ -95,6 +95,7 @@ func (s *Server) receivePO(w http.ResponseWriter, r *http.Request) {
 			"poNo":         detail.Header.PoNo,
 			"vendorId":     detail.Header.VendorID.String(),
 			"currencyCode": detail.Header.CurrencyCode,
+			"exchangeRate": platform.FormatNumeric(detail.Header.ExchangeRate, 8),
 			"grId":         gr.ID.String(),
 			"grNo":         gr.GrNo,
 			"amount":       platform.FormatNumeric(detail.Header.TotalAmount, 4),
