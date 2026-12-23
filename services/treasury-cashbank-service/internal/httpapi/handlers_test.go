@@ -19,12 +19,14 @@ import (
 
 type fakeTreasuryStore struct {
 	settledEvents []treasurydb.InsertOutboxParams
+	bankEvents    []treasurydb.InsertOutboxParams
 	createdBy     uuid.UUID
 	allocs        []treasurydb.ListPaymentAllocationsRow
 	updatedAllocs []treasurydb.CreatePaymentAllocationParams
 }
 
-func (f *fakeTreasuryStore) CreateBankAccount(_ context.Context, _ []uuid.UUID, _ treasurydb.CreateBankAccountParams) (treasurydb.CreateBankAccountRow, error) {
+func (f *fakeTreasuryStore) CreateBankAccountAndEmit(_ context.Context, _ []uuid.UUID, _ treasurydb.CreateBankAccountParams, ev treasurydb.InsertOutboxParams) (treasurydb.CreateBankAccountRow, error) {
+	f.bankEvents = append(f.bankEvents, ev)
 	return treasurydb.CreateBankAccountRow{ID: uuid.MustParse("10000000-0000-0000-0000-000000000101"), RowVersion: 1}, nil
 }
 

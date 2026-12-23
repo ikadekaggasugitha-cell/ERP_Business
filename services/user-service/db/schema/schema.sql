@@ -72,3 +72,22 @@ CREATE TABLE usr.processed_event (
     processed_at timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
 );
+
+CREATE TABLE usr.table_variant (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    user_ref         uuid         NOT NULL,
+    table_key        varchar(100) NOT NULL,
+    name             varchar(120) NOT NULL,
+    filters          jsonb        NOT NULL DEFAULT '{}'::jsonb,
+    columns          jsonb        NOT NULL DEFAULT '[]'::jsonb,
+    sort             jsonb        NOT NULL DEFAULT '[]'::jsonb,
+    is_default       boolean      NOT NULL DEFAULT false,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

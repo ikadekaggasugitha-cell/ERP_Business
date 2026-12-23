@@ -27,7 +27,7 @@ func TestAccountRepository_EmptyScopeFailsClosed(t *testing.T) {
 		{"DeleteChartOfAccounts", func() error { _, err := repo.DeleteChartOfAccounts(ctx, nil, coadb.DeleteChartOfAccountsParams{}); return err }},
 		{"CreateAndEmit", func() error { _, err := repo.CreateAndEmit(ctx, nil, coadb.CreateAccountParams{}, coadb.InsertOutboxParams{}); return err }},
 		{"UpdateAccountAndEmit", func() error { _, err := repo.UpdateAccountAndEmit(ctx, nil, coadb.UpdateAccountParams{}, coadb.InsertOutboxParams{}); return err }},
-		{"DeleteAccount", func() error { _, err := repo.DeleteAccount(ctx, nil, coadb.DeleteAccountParams{}); return err }},
+		{"DeleteAccountAndEmit", func() error { _, err := repo.DeleteAccountAndEmit(ctx, nil, coadb.DeleteAccountParams{}, coadb.InsertOutboxParams{}); return err }},
 		{"GetByID", func() error { _, err := repo.GetByID(ctx, nil, id); return err }},
 		{"ListWithCount", func() error { _, _, err := repo.ListWithCount(ctx, nil, "", 20, 0); return err }},
 		{"CreateFinancialOrg", func() error { _, err := repo.CreateFinancialOrg(ctx, nil, coadb.CreateFinancialOrganizationParams{}); return err }},

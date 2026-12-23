@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/audit-service/internal/auditdb"
+	"github.com/sinergiinvestasiproperti/erp/services/audit-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/eventbus"
 )
 
@@ -105,11 +106,13 @@ var AllTopics = []string{
 	eventbus.TopicFor("notification.message.sent"),
 	eventbus.TopicFor("notification.webhook.delivered"),
 	eventbus.TopicFor("notification.webhook.received"),
+	eventbus.TopicFor("treasury.bank_account.upserted"),
+	eventbus.TopicFor("hr.compensation.updated"),
 }
 
 // Recorder persists processed domain events into audit_db.
 type Recorder interface {
-	RecordFromEvent(ctx context.Context, scope []uuid.UUID, proc auditdb.MarkEventProcessedParams, entry auditdb.RecordAuditLogParams) (bool, error)
+	RecordFromEvent(ctx context.Context, scope []uuid.UUID, proc auditdb.MarkEventProcessedParams, entry auditdb.RecordAuditLogParams, doc *repository.ChangeDocument) (bool, error)
 }
 
 // Consumer wraps an eventbus.Consumer wired to an audit Recorder.
@@ -179,6 +182,9 @@ func (h *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 		afterValue = []byte("{}")
 	}
 	actorPtr := extractActorID(afterValue)
+	doc, beforeValue, reason := buildChangeDocument(
+		eventType, entityType, entityPtr, actorPtr, corrID, afterValue,
+	)
 
 	_, err = h.repo.RecordFromEvent(
 		ctx,
@@ -194,9 +200,12 @@ func (h *Consumer) Handle(ctx context.Context, env eventbus.Envelope) error {
 			Action:         eventType,
 			EntityType:     entityType,
 			EntityID:       entityPtr,
+			BeforeValue:    beforeValue,
 			AfterValue:     afterValue,
+			Reason:         reason,
 			CorrelationID:  corrID,
 		},
+		doc,
 	)
 	return err
 }

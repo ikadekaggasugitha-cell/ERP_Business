@@ -24,7 +24,7 @@ type Store interface {
 	GetByID(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (coadb.CoaAccount, error)
 	ListWithCount(ctx context.Context, scope []uuid.UUID, acctType string, limit, offset int32) ([]coadb.ListAccountsRow, int64, error)
 	UpdateAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg coadb.UpdateAccountParams, ev coadb.InsertOutboxParams) (int32, error)
-	DeleteAccount(ctx context.Context, scope []uuid.UUID, arg coadb.DeleteAccountParams) (int64, error)
+	DeleteAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg coadb.DeleteAccountParams, ev coadb.InsertOutboxParams) (int64, error)
 
 	CreateFinancialOrg(ctx context.Context, scope []uuid.UUID, arg coadb.CreateFinancialOrganizationParams) (coadb.CreateFinancialOrganizationRow, error)
 	ListFinancialOrgsWithCount(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]coadb.ListFinancialOrganizationsRow, int64, error)

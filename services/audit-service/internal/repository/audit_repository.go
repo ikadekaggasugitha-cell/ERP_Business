@@ -159,9 +159,40 @@ func (r *AuditRepository) Record(ctx context.Context, scope []uuid.UUID, arg aud
 	return out, err
 }
 
-// RecordFromEvent atomically de-duplicates by event_id and appends an audit_log row.
+// ChangeDocument describes the field-level diff persisted alongside one audit_log row.
+type ChangeDocument struct {
+	ChangeType    string
+	EntityType    string
+	EntityID      *uuid.UUID
+	Action        string
+	ActorID       *uuid.UUID
+	CorrelationID uuid.UUID
+	Reason        *string
+	Items         []ChangeDocumentItem
+}
+
+// ChangeDocumentItem is one changed field (old_value/new_value as text).
+type ChangeDocumentItem struct {
+	FieldName string
+	OldValue  *string
+	NewValue  *string
+}
+
+// ChangeDocumentFilter defines optional predicates and pagination for change documents.
+type ChangeDocumentFilter struct {
+	EntityType string
+	Action     string
+	EntityID   *uuid.UUID
+	From       pgtype.Timestamptz
+	To         pgtype.Timestamptz
+	Limit      int32
+	Offset     int32
+}
+
+// RecordFromEvent atomically de-duplicates by event_id, appends an audit_log row,
+// and persists any producer-supplied field-level change document.
 // Returns (true, nil) if already processed, (false, nil) on fresh append.
-func (r *AuditRepository) RecordFromEvent(ctx context.Context, scope []uuid.UUID, proc auditdb.MarkEventProcessedParams, entry auditdb.RecordAuditLogParams) (bool, error) {
+func (r *AuditRepository) RecordFromEvent(ctx context.Context, scope []uuid.UUID, proc auditdb.MarkEventProcessedParams, entry auditdb.RecordAuditLogParams, doc *ChangeDocument) (bool, error) {
 	alreadyProcessed := false
 	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
@@ -173,10 +204,90 @@ func (r *AuditRepository) RecordFromEvent(ctx context.Context, scope []uuid.UUID
 			alreadyProcessed = true
 			return nil
 		}
-		_, err = r.appendChained(ctx, tx, q, entry)
-		return err
+		row, err := r.appendChained(ctx, tx, q, entry)
+		if err != nil {
+			return err
+		}
+		if doc == nil || len(doc.Items) == 0 {
+			return nil
+		}
+		headerID, err := q.InsertChangeDocumentHeader(ctx, auditdb.InsertChangeDocumentHeaderParams{
+			OrganizationID: entry.OrganizationID,
+			AuditLogID:     row.ID,
+			EntityType:     doc.EntityType,
+			EntityID:       doc.EntityID,
+			ChangeType:     doc.ChangeType,
+			Action:         doc.Action,
+			ActorID:        doc.ActorID,
+			CorrelationID:  doc.CorrelationID,
+			OccurredAt:     row.OccurredAt,
+			Reason:         doc.Reason,
+		})
+		if err != nil {
+			return err
+		}
+		for _, item := range doc.Items {
+			if err := q.InsertChangeDocumentItem(ctx, auditdb.InsertChangeDocumentItemParams{
+				HeaderID:       headerID,
+				OrganizationID: entry.OrganizationID,
+				FieldName:      item.FieldName,
+				OldValue:       item.OldValue,
+				NewValue:       item.NewValue,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	return alreadyProcessed, err
+}
+
+// ListChangeDocuments returns paginated change document headers plus exact total count.
+func (r *AuditRepository) ListChangeDocuments(ctx context.Context, scope []uuid.UUID, filter ChangeDocumentFilter) ([]auditdb.AuditChangeDocumentHeader, int64, error) {
+	var rows []auditdb.AuditChangeDocumentHeader
+	var total int64
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		var err error
+		total, err = q.CountChangeDocuments(ctx, auditdb.CountChangeDocumentsParams{
+			EntityType: filter.EntityType,
+			EntityID:   filter.EntityID,
+			Action:     filter.Action,
+			FromTs:     filter.From,
+			ToTs:       filter.To,
+		})
+		if err != nil {
+			return err
+		}
+		rows, err = q.ListChangeDocuments(ctx, auditdb.ListChangeDocumentsParams{
+			Limit:      filter.Limit,
+			Offset:     filter.Offset,
+			EntityType: filter.EntityType,
+			EntityID:   filter.EntityID,
+			Action:     filter.Action,
+			FromTs:     filter.From,
+			ToTs:       filter.To,
+		})
+		return err
+	})
+	return rows, total, err
+}
+
+// GetChangeDocument returns one change document header with its field items.
+func (r *AuditRepository) GetChangeDocument(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (auditdb.AuditChangeDocumentHeader, []auditdb.AuditChangeDocumentItem, error) {
+	var header auditdb.AuditChangeDocumentHeader
+	var items []auditdb.AuditChangeDocumentItem
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		var err error
+		header, err = q.GetChangeDocument(ctx, id)
+		if err != nil {
+			return err
+		}
+		items, err = q.ListChangeDocumentItems(ctx, id)
+		return err
+	})
+	return header, items, err
 }
 
 func (r *AuditRepository) appendChained(ctx context.Context, tx pgx.Tx, q *auditdb.Queries, arg auditdb.RecordAuditLogParams) (auditdb.RecordAuditLogRow, error) {

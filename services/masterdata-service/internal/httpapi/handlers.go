@@ -17,7 +17,7 @@ type Store interface {
 	GetPartyWithAddresses(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.MdParty, []masterdatadb.ListPartyAddressesRow, error)
 	ListPartiesWithCount(ctx context.Context, scope []uuid.UUID, arg masterdatadb.ListPartiesParams) ([]masterdatadb.ListPartiesRow, int64, error)
 	UpdatePartyAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.UpdatePartyParams, events ...masterdatadb.InsertOutboxParams) (int32, error)
-	DeleteParty(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartyParams) (int64, error)
+	DeletePartyAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartyParams, ev masterdatadb.InsertOutboxParams) (int64, error)
 
 	CreatePartyRoleAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreatePartyRoleParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRoleRow, error)
 	ListPartyRoles(ctx context.Context, scope []uuid.UUID, partyID uuid.UUID) ([]masterdatadb.ListPartyRolesRow, error)
@@ -33,7 +33,7 @@ type Store interface {
 	GetItemWithUOMs(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.MdItem, []masterdatadb.ListItemUOMsRow, error)
 	ListItemsWithCount(ctx context.Context, scope []uuid.UUID, arg masterdatadb.ListItemsParams) ([]masterdatadb.ListItemsRow, int64, error)
 	UpdateItemAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.UpdateItemParams, ev masterdatadb.InsertOutboxParams) (int32, error)
-	DeleteItem(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeleteItemParams) (int64, error)
+	DeleteItemAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeleteItemParams, ev masterdatadb.InsertOutboxParams) (int64, error)
 }
 
 type Server struct {

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sinergiinvestasiproperti/erp/services/audit-service/internal/auditdb"
+	"github.com/sinergiinvestasiproperti/erp/services/audit-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/eventbus"
 )
 
@@ -23,13 +24,15 @@ type stubRecorder struct {
 	scope  []uuid.UUID
 	proc   auditdb.MarkEventProcessedParams
 	entry  auditdb.RecordAuditLogParams
+	doc    *repository.ChangeDocument
 }
 
-func (s *stubRecorder) RecordFromEvent(_ context.Context, scope []uuid.UUID, proc auditdb.MarkEventProcessedParams, entry auditdb.RecordAuditLogParams) (bool, error) {
+func (s *stubRecorder) RecordFromEvent(_ context.Context, scope []uuid.UUID, proc auditdb.MarkEventProcessedParams, entry auditdb.RecordAuditLogParams, doc *repository.ChangeDocument) (bool, error) {
 	s.called = true
 	s.scope = scope
 	s.proc = proc
 	s.entry = entry
+	s.doc = doc
 	return false, nil
 }
 
@@ -316,6 +319,8 @@ func TestAllTopicsContainsExpectedDomainTopics(t *testing.T) {
 		eventbus.TopicFor("notification.message.sent"),
 		eventbus.TopicFor("notification.webhook.delivered"),
 		eventbus.TopicFor("notification.webhook.received"),
+		eventbus.TopicFor("treasury.bank_account.upserted"),
+		eventbus.TopicFor("hr.compensation.updated"),
 	}
 
 	seen := make(map[string]bool, len(AllTopics))

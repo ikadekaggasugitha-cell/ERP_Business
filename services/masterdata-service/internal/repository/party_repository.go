@@ -92,12 +92,15 @@ func (r *PartyRepository) UpdatePartyAndEmit(ctx context.Context, scope []uuid.U
 	return ver, err
 }
 
-func (r *PartyRepository) DeleteParty(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartyParams) (int64, error) {
+func (r *PartyRepository) DeletePartyAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartyParams, ev masterdatadb.InsertOutboxParams) (int64, error) {
 	var n int64
 	err := r.db.WithTenantWriteScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
 		var e error
-		n, e = r.q.WithTx(tx).DeleteParty(ctx, arg)
-		return e
+		if n, e = q.DeleteParty(ctx, arg); e != nil || n == 0 {
+			return e
+		}
+		return q.InsertOutbox(ctx, ev)
 	})
 	return n, err
 }
@@ -170,12 +173,15 @@ func (r *PartyRepository) UpdateItemAndEmit(ctx context.Context, scope []uuid.UU
 	return ver, err
 }
 
-func (r *PartyRepository) DeleteItem(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeleteItemParams) (int64, error) {
+func (r *PartyRepository) DeleteItemAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeleteItemParams, ev masterdatadb.InsertOutboxParams) (int64, error) {
 	var n int64
 	err := r.db.WithTenantWriteScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
 		var e error
-		n, e = r.q.WithTx(tx).DeleteItem(ctx, arg)
-		return e
+		if n, e = q.DeleteItem(ctx, arg); e != nil || n == 0 {
+			return e
+		}
+		return q.InsertOutbox(ctx, ev)
 	})
 	return n, err
 }

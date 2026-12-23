@@ -50,7 +50,7 @@ func (s *stubStore) ListWithCount(_ context.Context, _ []uuid.UUID, _ string, _,
 func (s *stubStore) UpdateAccountAndEmit(_ context.Context, _ []uuid.UUID, _ coadb.UpdateAccountParams, _ coadb.InsertOutboxParams) (int32, error) {
 	return 2, nil
 }
-func (s *stubStore) DeleteAccount(_ context.Context, _ []uuid.UUID, _ coadb.DeleteAccountParams) (int64, error) {
+func (s *stubStore) DeleteAccountAndEmit(_ context.Context, _ []uuid.UUID, _ coadb.DeleteAccountParams, _ coadb.InsertOutboxParams) (int64, error) {
 	return 1, nil
 }
 func (s *stubStore) CreateFinancialOrg(_ context.Context, _ []uuid.UUID, _ coadb.CreateFinancialOrganizationParams) (coadb.CreateFinancialOrganizationRow, error) {

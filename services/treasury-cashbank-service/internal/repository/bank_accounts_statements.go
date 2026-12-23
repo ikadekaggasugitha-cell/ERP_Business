@@ -9,12 +9,16 @@ import (
 	"github.com/sinergiinvestasiproperti/erp/services/treasury-cashbank-service/internal/treasurydb"
 )
 
-func (r *PaymentRepository) CreateBankAccount(ctx context.Context, scope []uuid.UUID, arg treasurydb.CreateBankAccountParams) (treasurydb.CreateBankAccountRow, error) {
+func (r *PaymentRepository) CreateBankAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg treasurydb.CreateBankAccountParams, ev treasurydb.InsertOutboxParams) (treasurydb.CreateBankAccountRow, error) {
 	var out treasurydb.CreateBankAccountRow
 	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
 		var e error
-		out, e = r.q.WithTx(tx).CreateBankAccount(ctx, arg)
-		return e
+		if out, e = q.CreateBankAccount(ctx, arg); e != nil {
+			return e
+		}
+		ev.AggregateID = out.ID
+		return q.InsertOutbox(ctx, ev)
 	})
 	return out, err
 }

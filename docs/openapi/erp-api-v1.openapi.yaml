@@ -373,6 +373,34 @@ paths:
       summary: List immutable audit trail events
       responses:
         "200": { description: OK }
+  /api/v1/change-documents:
+    get:
+      summary: List field-level change documents (filters entityType, entityId, action, from, to)
+      responses:
+        "200": { description: OK }
+  /api/v1/change-documents/{id}:
+    get:
+      summary: Get change document header and field-level items (old/new values)
+      responses:
+        "200": { description: OK }
+  /api/v1/table-variants:
+    get:
+      summary: List saved table views for the current user (optional tableKey filter)
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Save a table variant for the current user (Idempotency-Key supported)
+      responses:
+        "201": { description: Created }
+  /api/v1/table-variants/{id}:
+    put:
+      summary: Update saved table variant (If-Match row_version required)
+      responses:
+        "200": { description: OK }
+    delete:
+      summary: Delete saved table variant (If-Match row_version required)
+      responses:
+        "204": { description: No Content }
   # AR Service
   /api/v1/customer-invoices:
     get:

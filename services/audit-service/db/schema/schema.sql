@@ -32,3 +32,30 @@ CREATE TABLE audit.processed_event (
     processed_at timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
 );
+
+CREATE TABLE audit.change_document_header (
+    id              uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid         NOT NULL,
+    audit_log_id    uuid         NOT NULL,
+    entity_type     varchar(100) NOT NULL,
+    entity_id       uuid,
+    change_type     char(1)      NOT NULL,
+    action          varchar(150) NOT NULL,
+    actor_id        uuid,
+    correlation_id  uuid         NOT NULL,
+    occurred_at     timestamptz  NOT NULL,
+    reason          text,
+    created_at      timestamptz  NOT NULL DEFAULT now(),
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE audit.change_document_item (
+    id              uuid         NOT NULL DEFAULT gen_random_uuid(),
+    header_id       uuid         NOT NULL REFERENCES audit.change_document_header(id) ON DELETE CASCADE,
+    organization_id uuid         NOT NULL,
+    field_name      varchar(150) NOT NULL,
+    old_value       text,
+    new_value       text,
+    created_at      timestamptz  NOT NULL DEFAULT now(),
+    PRIMARY KEY (id)
+);

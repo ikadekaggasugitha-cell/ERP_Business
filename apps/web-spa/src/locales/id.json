@@ -132,7 +132,26 @@
     "rowsCount": "Menampilkan {{shown}} dari {{total}} baris",
     "pageInfo": "Halaman {{page}} dari {{totalPages}}",
     "sortAsc": "Urutkan naik",
-    "sortDesc": "Urutkan turun"
+    "sortDesc": "Urutkan turun",
+    "views": {
+      "button": "Tampilan",
+      "title": "Tampilan tersimpan",
+      "loading": "Memuat tampilan tersimpan...",
+      "loadError": "Gagal memuat tampilan tersimpan.",
+      "empty": "Belum ada tampilan tersimpan untuk tabel ini. Pilih kolom, lalu simpan filter dan kolom saat ini.",
+      "namePlaceholder": "Nama tampilan",
+      "save": "Simpan tampilan",
+      "saveUpdate": "Simpan perubahan",
+      "default": "Jadikan bawaan",
+      "defaultBadge": "Bawaan",
+      "columns": "Kolom tampil",
+      "delete": "Hapus tampilan",
+      "nameRequired": "Isi nama tampilan untuk menyimpan.",
+      "saved": "Tampilan disimpan.",
+      "deleted": "Tampilan dihapus.",
+      "saveError": "Gagal menyimpan tampilan.",
+      "deleteError": "Gagal menghapus tampilan."
+    }
   },
   "statuses": {
     "DRAFT": "Draf",

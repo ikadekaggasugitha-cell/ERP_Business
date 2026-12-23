@@ -135,7 +135,7 @@ func (r *AccountRepository) UpdateAccountAndEmit(ctx context.Context, scope []uu
 	return newVer, err
 }
 
-func (r *AccountRepository) DeleteAccount(ctx context.Context, scope []uuid.UUID, arg coadb.DeleteAccountParams) (int64, error) {
+func (r *AccountRepository) DeleteAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg coadb.DeleteAccountParams, ev coadb.InsertOutboxParams) (int64, error) {
 	var n int64
 	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
 		q := r.q.WithTx(tx)
@@ -147,8 +147,11 @@ func (r *AccountRepository) DeleteAccount(ctx context.Context, scope []uuid.UUID
 			return httpx.Conflict("HAS_CHILD_ACCOUNTS", "akun tidak dapat dihapus karena masih memiliki sub-akun aktif")
 		}
 		var e error
-		n, e = q.DeleteAccount(ctx, arg)
-		return e
+		if n, e = q.DeleteAccount(ctx, arg); e != nil || n == 0 {
+			return e
+		}
+		ev.AggregateID = arg.ID
+		return q.InsertOutbox(ctx, ev)
 	})
 	return n, err
 }

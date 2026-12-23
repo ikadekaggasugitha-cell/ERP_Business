@@ -1,11 +1,12 @@
 package httpapi
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/sinergiinvestasiproperti/erp/services/coa-service/internal/coadb"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
@@ -67,10 +68,11 @@ func (s *Server) createAccount(w http.ResponseWriter, r *http.Request) {
 		ParentID:          parentID,
 		CreatedBy:         user,
 	}
-	payload, _ := json.Marshal(map[string]any{
+	after := accountChangeSnapshot(acct.Code, acct.Name, acct.AccountType, acct.AccountClass, acct.IsControl, acct.IsMonetary, acct.AllowPosting, acct.ParentID)
+	payload := marshalChangeEvent(map[string]any{
 		"code": acct.Code, "name": acct.Name, "accountType": acct.AccountType,
 		"isMonetary": acct.IsMonetary, "allowPosting": acct.AllowPosting,
-	})
+	}, "I", nil, after)
 	ev := coadb.InsertOutboxParams{
 		AggregateType:  "Account",
 		EventType:      "coa.account.upserted",
@@ -214,10 +216,12 @@ func (s *Server) updateAccount(w http.ResponseWriter, r *http.Request) {
 	if req.AllowPosting != nil {
 		allowPosting = *req.AllowPosting
 	}
-	payload, _ := json.Marshal(map[string]any{
+	before := accountChangeSnapshot(existing.Code, existing.Name, existing.AccountType, existing.AccountClass, existing.IsControl, existing.IsMonetary, existing.AllowPosting, existing.ParentID)
+	after := accountChangeSnapshot(existing.Code, strings.TrimSpace(req.Name), req.AccountType, accClass, req.IsControl, req.IsMonetary, allowPosting, parentID)
+	payload := marshalChangeEvent(map[string]any{
 		"code": existing.Code, "name": strings.TrimSpace(req.Name), "accountType": req.AccountType,
 		"isMonetary": req.IsMonetary, "allowPosting": allowPosting,
-	})
+	}, "U", before, after)
 	newVer, err := s.repo.UpdateAccountAndEmit(r.Context(), scope, coadb.UpdateAccountParams{
 		ID:           id,
 		RowVersion:   rowVer,
@@ -270,7 +274,28 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	n, err := s.repo.DeleteAccount(r.Context(), scope, coadb.DeleteAccountParams{ID: id, RowVersion: rowVer, UpdatedBy: &user})
+	existing, err := s.repo.GetByID(r.Context(), scope, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			httpx.WriteError(w, r, httpx.Conflict("STALE_ROW_VERSION", "rowVersion basi atau account tidak ditemukan"))
+			return
+		}
+		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
+		return
+	}
+	before := accountChangeSnapshot(existing.Code, existing.Name, existing.AccountType, existing.AccountClass, existing.IsControl, existing.IsMonetary, existing.AllowPosting, existing.ParentID)
+	payload := marshalChangeEvent(map[string]any{
+		"code": existing.Code, "name": existing.Name, "accountType": existing.AccountType,
+		"isMonetary": existing.IsMonetary, "allowPosting": existing.AllowPosting,
+	}, "D", before, nil)
+	n, err := s.repo.DeleteAccountAndEmit(r.Context(), scope, coadb.DeleteAccountParams{ID: id, RowVersion: rowVer, UpdatedBy: &user}, coadb.InsertOutboxParams{
+		AggregateType:  "Account",
+		AggregateID:    id,
+		EventType:      "coa.account.upserted",
+		Payload:        payload,
+		OrganizationID: existing.OrganizationID,
+		CorrelationID:  httpx.CorrelationUUID(r),
+	})
 	if err != nil {
 		httpx.WriteError(w, r, httpx.MapDBError(err, ""))
 		return

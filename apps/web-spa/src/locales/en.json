@@ -132,7 +132,26 @@
     "rowsCount": "Showing {{shown}} of {{total}} rows",
     "pageInfo": "Page {{page}} of {{totalPages}}",
     "sortAsc": "Sort ascending",
-    "sortDesc": "Sort descending"
+    "sortDesc": "Sort descending",
+    "views": {
+      "button": "Views",
+      "title": "Saved views",
+      "loading": "Loading saved views...",
+      "loadError": "Could not load saved views.",
+      "empty": "No saved views for this table yet. Pick columns, then save the current filters and columns.",
+      "namePlaceholder": "View name",
+      "save": "Save view",
+      "saveUpdate": "Save changes",
+      "default": "Use as default",
+      "defaultBadge": "Default",
+      "columns": "Visible columns",
+      "delete": "Delete view",
+      "nameRequired": "Enter a view name to save.",
+      "saved": "View saved.",
+      "deleted": "View deleted.",
+      "saveError": "Could not save the view.",
+      "deleteError": "Could not delete the view."
+    }
   },
   "statuses": {
     "DRAFT": "Draft",

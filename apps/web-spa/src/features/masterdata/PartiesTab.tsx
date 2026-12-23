@@ -163,6 +163,13 @@ export function PartiesTab({
     <VirtualizedTable
       data={parties}
       columns={partyColumns}
+      tableKey="masterdata.parties"
+      filterValues={{ search, typeFilter }}
+      onApplyFilters={(filters) => {
+        onSearchChange(typeof filters.search === 'string' ? filters.search : '');
+        onTypeFilterChange(typeof filters.typeFilter === 'string' ? filters.typeFilter : 'ALL');
+        onPageChange(1);
+      }}
       getRowId={(r) => r.id}
       isLoading={isLoading}
       error={error}

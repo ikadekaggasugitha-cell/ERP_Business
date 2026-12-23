@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -121,6 +120,17 @@ func parseItemViews(req itemReq, defaults *masterdatadb.MdItem) (parsedItemViews
 	return out, nil
 }
 
+func itemChangeSnapshot(code, name, itemType, baseUom string, defaultVendorID *uuid.UUID, leadTimeDays int32, reorderPoint, safetyStock pgtype.Numeric, valuationMethod string, standardCost pgtype.Numeric, inventoryAccountID, cogsAccountID *uuid.UUID, defaultSalesPrice pgtype.Numeric, salesAccountID *uuid.UUID) map[string]any {
+	return map[string]any{
+		"code": code, "name": name, "itemType": itemType, "baseUom": baseUom,
+		"defaultVendorId": uuidPtrValue(defaultVendorID), "leadTimeDays": leadTimeDays,
+		"reorderPoint": platform.FormatNumeric(reorderPoint, 4), "safetyStock": platform.FormatNumeric(safetyStock, 4),
+		"valuationMethod": valuationMethod, "standardCost": platform.FormatNumeric(standardCost, 4),
+		"inventoryAccountId": uuidPtrValue(inventoryAccountID), "cogsAccountId": uuidPtrValue(cogsAccountID),
+		"defaultSalesPrice": platform.FormatNumeric(defaultSalesPrice, 4), "salesAccountId": uuidPtrValue(salesAccountID),
+	}
+}
+
 func (s *Server) createItem(w http.ResponseWriter, r *http.Request) {
 	scope, actor, ok := requireWrite(w, r)
 	if !ok {
@@ -146,7 +156,8 @@ func (s *Server) createItem(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	payload, _ := json.Marshal(map[string]any{"code": code, "name": name, "itemType": it, "baseUom": uom})
+	after := itemChangeSnapshot(code, name, it, uom, views.defaultVendorID, views.leadTimeDays, views.reorderPoint, views.safetyStock, views.valuationMethod, views.standardCost, views.inventoryAccountID, views.cogsAccountID, views.defaultSalesPrice, views.salesAccountID)
+	payload := marshalChangeEvent(map[string]any{"code": code, "name": name, "itemType": it, "baseUom": uom}, "I", nil, after)
 	ev := masterdatadb.InsertOutboxParams{
 		AggregateType:  "Item",
 		EventType:      "masterdata.item.upserted",
@@ -343,7 +354,9 @@ func (s *Server) updateItem(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	payload, _ := json.Marshal(map[string]any{"id": id.String(), "code": existing.Code, "name": name, "itemType": it, "baseUom": uom})
+	before := itemChangeSnapshot(existing.Code, existing.Name, existing.ItemType, existing.BaseUom, existing.DefaultVendorID, existing.LeadTimeDays, existing.ReorderPoint, existing.SafetyStock, existing.ValuationMethod, existing.StandardCost, existing.InventoryAccountID, existing.CogsAccountID, existing.DefaultSalesPrice, existing.SalesAccountID)
+	after := itemChangeSnapshot(existing.Code, name, it, uom, views.defaultVendorID, views.leadTimeDays, views.reorderPoint, views.safetyStock, views.valuationMethod, views.standardCost, views.inventoryAccountID, views.cogsAccountID, views.defaultSalesPrice, views.salesAccountID)
+	payload := marshalChangeEvent(map[string]any{"id": id.String(), "code": existing.Code, "name": name, "itemType": it, "baseUom": uom}, "U", before, after)
 	newVer, err := s.repo.UpdateItemAndEmit(r.Context(), scope, masterdatadb.UpdateItemParams{
 		ID:                 id,
 		RowVersion:         ver,
@@ -425,10 +438,19 @@ func (s *Server) deleteItem(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.Forbidden("system item tidak dapat dihapus"))
 		return
 	}
-	n, err := s.repo.DeleteItem(r.Context(), scope, masterdatadb.DeleteItemParams{
+	before := itemChangeSnapshot(existing.Code, existing.Name, existing.ItemType, existing.BaseUom, existing.DefaultVendorID, existing.LeadTimeDays, existing.ReorderPoint, existing.SafetyStock, existing.ValuationMethod, existing.StandardCost, existing.InventoryAccountID, existing.CogsAccountID, existing.DefaultSalesPrice, existing.SalesAccountID)
+	payload := marshalChangeEvent(map[string]any{"code": existing.Code, "name": existing.Name, "itemType": existing.ItemType, "baseUom": existing.BaseUom}, "D", before, nil)
+	n, err := s.repo.DeleteItemAndEmit(r.Context(), scope, masterdatadb.DeleteItemParams{
 		ID:         id,
 		RowVersion: ver,
 		UpdatedBy:  &actor,
+	}, masterdatadb.InsertOutboxParams{
+		AggregateType:  "Item",
+		AggregateID:    id,
+		EventType:      "masterdata.item.upserted",
+		Payload:        payload,
+		OrganizationID: existing.OrganizationID,
+		CorrelationID:  httpx.CorrelationUUID(r),
 	})
 	if err != nil {
 		httpx.WriteError(w, r, httpx.MapDBError(err, ""))

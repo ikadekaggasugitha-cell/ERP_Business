@@ -6,15 +6,22 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/user-service/internal/userdb"
 )
 
-type fakeUserStore struct{}
+type fakeUserStore struct {
+	variants []userdb.UsrTableVariant
+}
 
 func (f *fakeUserStore) CreateAndEmit(_ context.Context, _ []uuid.UUID, _ userdb.CreateAppUserParams, _ userdb.InsertOutboxParams) (userdb.CreateAppUserRow, error) {
 	return userdb.CreateAppUserRow{ID: uuid.MustParse("10000000-0000-0000-0000-000000000011"), Status: "Active", RowVersion: 1}, nil
@@ -119,6 +126,103 @@ func (f *fakeUserStore) GetByIdentityWithRoles(_ context.Context, scope []uuid.U
 
 func (f *fakeUserStore) UnlinkIdentity(_ context.Context, _ []uuid.UUID, _ userdb.DeleteUserIdentityParams) (int64, error) {
 	return 1, nil
+}
+
+func (f *fakeUserStore) ListTableVariants(_ context.Context, scope []uuid.UUID, actor uuid.UUID, tableKey *string) ([]userdb.UsrTableVariant, error) {
+	out := make([]userdb.UsrTableVariant, 0)
+	for _, v := range f.variants {
+		if v.OrganizationID != scope[0] || v.UserRef != actor || v.DeletedAt.Valid {
+			continue
+		}
+		if tableKey != nil && !strings.EqualFold(v.TableKey, *tableKey) {
+			continue
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+func (f *fakeUserStore) GetTableVariant(_ context.Context, scope []uuid.UUID, actor, id uuid.UUID) (userdb.UsrTableVariant, error) {
+	for _, v := range f.variants {
+		if v.ID == id && v.OrganizationID == scope[0] && v.UserRef == actor && !v.DeletedAt.Valid {
+			return v, nil
+		}
+	}
+	return userdb.UsrTableVariant{}, pgx.ErrNoRows
+}
+
+func (f *fakeUserStore) CreateTableVariant(_ context.Context, scope []uuid.UUID, arg userdb.CreateTableVariantParams) (userdb.UsrTableVariant, error) {
+	now := time.Now().UTC()
+	if arg.IsDefault {
+		for i := range f.variants {
+			v := &f.variants[i]
+			if v.OrganizationID == arg.OrganizationID && v.UserRef == arg.UserRef && v.TableKey == arg.TableKey && v.IsDefault {
+				v.IsDefault = false
+				v.RowVersion++
+			}
+		}
+	}
+	row := userdb.UsrTableVariant{
+		ID:             uuid.New(),
+		OrganizationID: scope[0],
+		UserRef:        arg.UserRef,
+		TableKey:       arg.TableKey,
+		Name:           arg.Name,
+		Filters:        append([]byte(nil), arg.Filters...),
+		Columns:        append([]byte(nil), arg.Columns...),
+		Sort:           append([]byte(nil), arg.Sort...),
+		IsDefault:      arg.IsDefault,
+		CreatedAt:      pgtype.Timestamptz{Time: now, Valid: true},
+		CreatedBy:      arg.CreatedBy,
+		UpdatedAt:      pgtype.Timestamptz{Time: now, Valid: true},
+		RowVersion:     1,
+	}
+	f.variants = append(f.variants, row)
+	return row, nil
+}
+
+func (f *fakeUserStore) UpdateTableVariant(_ context.Context, scope []uuid.UUID, arg userdb.UpdateTableVariantParams, tableKey string) (userdb.UsrTableVariant, error) {
+	idx := -1
+	for i, v := range f.variants {
+		if v.ID == arg.ID && v.OrganizationID == scope[0] && v.UserRef == arg.UserRef && !v.DeletedAt.Valid {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 || f.variants[idx].RowVersion != arg.RowVersion {
+		return userdb.UsrTableVariant{}, pgx.ErrNoRows
+	}
+	if arg.IsDefault {
+		for i := range f.variants {
+			v := &f.variants[i]
+			if v.ID != arg.ID && v.OrganizationID == arg.OrganizationID && v.UserRef == arg.UserRef && v.TableKey == tableKey && v.IsDefault {
+				v.IsDefault = false
+				v.RowVersion++
+			}
+		}
+	}
+	row := &f.variants[idx]
+	row.Name = arg.Name
+	row.Filters = append([]byte(nil), arg.Filters...)
+	row.Columns = append([]byte(nil), arg.Columns...)
+	row.Sort = append([]byte(nil), arg.Sort...)
+	row.IsDefault = arg.IsDefault
+	row.UpdatedAt = pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true}
+	row.RowVersion++
+	return *row, nil
+}
+
+func (f *fakeUserStore) DeleteTableVariant(_ context.Context, _ []uuid.UUID, arg userdb.DeleteTableVariantParams) (int64, error) {
+	for i, v := range f.variants {
+		if v.ID == arg.ID && v.OrganizationID == arg.OrganizationID && v.UserRef == arg.UserRef && !v.DeletedAt.Valid {
+			if v.RowVersion != arg.RowVersion {
+				return 0, nil
+			}
+			f.variants = slices.Delete(f.variants, i, i+1)
+			return 1, nil
+		}
+	}
+	return 0, nil
 }
 
 func userHeaders(perms string) map[string]string {

@@ -14,7 +14,7 @@ import (
 )
 
 type Store interface {
-	CreateBankAccount(ctx context.Context, scope []uuid.UUID, arg treasurydb.CreateBankAccountParams) (treasurydb.CreateBankAccountRow, error)
+	CreateBankAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg treasurydb.CreateBankAccountParams, ev treasurydb.InsertOutboxParams) (treasurydb.CreateBankAccountRow, error)
 	GetBankAccount(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (treasurydb.TrsBankAccount, error)
 	ListBanksWithCount(ctx context.Context, scope []uuid.UUID, arg treasurydb.ListBankAccountsParams) ([]treasurydb.ListBankAccountsRow, int64, error)
 	CreatePayment(ctx context.Context, scope []uuid.UUID, arg treasurydb.CreatePaymentParams, allocs []treasurydb.CreatePaymentAllocationParams) (treasurydb.CreatePaymentRow, error)

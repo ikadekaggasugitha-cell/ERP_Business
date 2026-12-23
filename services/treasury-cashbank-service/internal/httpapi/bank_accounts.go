@@ -49,14 +49,28 @@ func (s *Server) createBankAccount(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.BadRequest("currencyCode harus 3 karakter ISO-4217"))
 		return
 	}
-	res, err := s.repo.CreateBankAccount(r.Context(), scope, treasurydb.CreateBankAccountParams{
+	code := strings.TrimSpace(req.Code)
+	bankName := strings.TrimSpace(req.BankName)
+	accountNo := strings.TrimSpace(req.AccountNo)
+	after := bankAccountChangeSnapshot(code, bankName, accountNo, ccy, req.GlAccountID)
+	payload := marshalChangeEvent(map[string]any{
+		"code": code, "bankName": bankName, "accountNo": accountNo,
+		"currencyCode": ccy, "glAccountId": req.GlAccountID,
+	}, "I", nil, after)
+	res, err := s.repo.CreateBankAccountAndEmit(r.Context(), scope, treasurydb.CreateBankAccountParams{
 		OrganizationID: org,
-		Code:           strings.TrimSpace(req.Code),
-		BankName:       strings.TrimSpace(req.BankName),
-		AccountNo:      strings.TrimSpace(req.AccountNo),
+		Code:           code,
+		BankName:       bankName,
+		AccountNo:      accountNo,
 		CurrencyCode:   ccy,
 		GlAccountID:    req.GlAccountID,
 		CreatedBy:      actor,
+	}, treasurydb.InsertOutboxParams{
+		AggregateType:  "BankAccount",
+		EventType:      "treasury.bank_account.upserted",
+		Payload:        payload,
+		OrganizationID: org,
+		CorrelationID:  httpx.CorrelationUUID(r),
 	})
 	if err != nil {
 		httpx.WriteError(w, r, httpx.MapDBError(err, "kode rekening bank sudah dipakai"))

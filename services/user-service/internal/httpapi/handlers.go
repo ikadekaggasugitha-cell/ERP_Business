@@ -27,6 +27,11 @@ type Store interface {
 	ListIdentities(ctx context.Context, scope []uuid.UUID, userID uuid.UUID) ([]userdb.ListUserIdentitiesRow, error)
 	GetByIdentityWithRoles(ctx context.Context, scope []uuid.UUID, provider, subject string) (userdb.UsrAppUser, []userdb.ListUserOrgAssignmentsRow, error)
 	UnlinkIdentity(ctx context.Context, scope []uuid.UUID, arg userdb.DeleteUserIdentityParams) (int64, error)
+	ListTableVariants(ctx context.Context, scope []uuid.UUID, actor uuid.UUID, tableKey *string) ([]userdb.UsrTableVariant, error)
+	GetTableVariant(ctx context.Context, scope []uuid.UUID, actor, id uuid.UUID) (userdb.UsrTableVariant, error)
+	CreateTableVariant(ctx context.Context, scope []uuid.UUID, arg userdb.CreateTableVariantParams) (userdb.UsrTableVariant, error)
+	UpdateTableVariant(ctx context.Context, scope []uuid.UUID, arg userdb.UpdateTableVariantParams, tableKey string) (userdb.UsrTableVariant, error)
+	DeleteTableVariant(ctx context.Context, scope []uuid.UUID, arg userdb.DeleteTableVariantParams) (int64, error)
 }
 
 type Server struct {
@@ -55,6 +60,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /users/{id}/identities", s.listIdentities)
 	mux.HandleFunc("POST /users/{id}/identities", s.linkIdentity)
 	mux.HandleFunc("DELETE /users/{id}/identities/{identityId}", s.unlinkIdentity)
+
+	mux.HandleFunc("GET /table-variants", s.listTableVariants)
+	mux.HandleFunc("POST /table-variants", s.createTableVariant)
+	mux.HandleFunc("PUT /table-variants/{id}", s.updateTableVariant)
+	mux.HandleFunc("DELETE /table-variants/{id}", s.deleteTableVariant)
 }
 
 type createReq struct {

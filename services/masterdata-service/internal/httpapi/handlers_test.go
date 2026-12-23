@@ -19,6 +19,7 @@ import (
 
 type fakeMDStore struct {
 	updatedEvents    []masterdatadb.InsertOutboxParams
+	allEvents        []masterdatadb.InsertOutboxParams
 	lastPartyIn      masterdatadb.CreatePartyParams
 	lastItemIn       masterdatadb.CreateItemParams
 	roles            map[uuid.UUID]masterdatadb.GetPartyRoleRow
@@ -30,8 +31,9 @@ type fakeMDStore struct {
 	missingPartyID   uuid.UUID
 }
 
-func (f *fakeMDStore) CreatePartyAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartyParams, _ []masterdatadb.CreatePartyAddressParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRow, error) {
+func (f *fakeMDStore) CreatePartyAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartyParams, _ []masterdatadb.CreatePartyAddressParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRow, error) {
 	f.lastPartyIn = arg
+	f.allEvents = append(f.allEvents, ev)
 	return masterdatadb.CreatePartyRow{ID: uuid.MustParse("10000000-0000-0000-0000-000000000031"), RowVersion: 1}, nil
 }
 
@@ -45,10 +47,12 @@ func (f *fakeMDStore) ListPartiesWithCount(_ context.Context, scope []uuid.UUID,
 
 func (f *fakeMDStore) UpdatePartyAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.UpdatePartyParams, events ...masterdatadb.InsertOutboxParams) (int32, error) {
 	f.updatedEvents = append(f.updatedEvents, events...)
+	f.allEvents = append(f.allEvents, events...)
 	return 2, nil
 }
 
-func (f *fakeMDStore) DeleteParty(_ context.Context, _ []uuid.UUID, _ masterdatadb.DeletePartyParams) (int64, error) {
+func (f *fakeMDStore) DeletePartyAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.DeletePartyParams, ev masterdatadb.InsertOutboxParams) (int64, error) {
+	f.allEvents = append(f.allEvents, ev)
 	return 1, nil
 }
 
@@ -151,8 +155,9 @@ func (f *fakeMDStore) DeletePartnerFunctionAndEmit(_ context.Context, _ []uuid.U
 	return 1, nil
 }
 
-func (f *fakeMDStore) CreateItemAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreateItemParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemRow, error) {
+func (f *fakeMDStore) CreateItemAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreateItemParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemRow, error) {
 	f.lastItemIn = arg
+	f.allEvents = append(f.allEvents, ev)
 	return masterdatadb.CreateItemRow{ID: uuid.MustParse("10000000-0000-0000-0000-000000000032"), RowVersion: 1}, nil
 }
 
@@ -166,11 +171,13 @@ func (f *fakeMDStore) ListItemsWithCount(_ context.Context, scope []uuid.UUID, _
 	return []masterdatadb.ListItemsRow{{ID: uuid.New(), OrganizationID: scope[0], Code: "SKU-1", Name: "Unit", ItemType: "stock", BaseUom: "PCS", RowVersion: 1}}, 1, nil
 }
 
-func (f *fakeMDStore) UpdateItemAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.UpdateItemParams, _ masterdatadb.InsertOutboxParams) (int32, error) {
+func (f *fakeMDStore) UpdateItemAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.UpdateItemParams, ev masterdatadb.InsertOutboxParams) (int32, error) {
+	f.allEvents = append(f.allEvents, ev)
 	return 2, nil
 }
 
-func (f *fakeMDStore) DeleteItem(_ context.Context, _ []uuid.UUID, _ masterdatadb.DeleteItemParams) (int64, error) {
+func (f *fakeMDStore) DeleteItemAndEmit(_ context.Context, _ []uuid.UUID, _ masterdatadb.DeleteItemParams, ev masterdatadb.InsertOutboxParams) (int64, error) {
+	f.allEvents = append(f.allEvents, ev)
 	return 1, nil
 }
 

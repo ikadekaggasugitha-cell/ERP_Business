@@ -95,6 +95,33 @@ func (r *EmployeeRepository) CreateCompensation(ctx context.Context, scope []uui
 		}); e != nil {
 			return httpx.MapDBError(e, "")
 		}
+		after := map[string]any{
+			"employeeId":    emp.ID.String(),
+			"componentCode": out.ComponentCode,
+			"amount":        platform.FormatNumeric(out.Amount, 4),
+			"effectiveFrom": platform.FormatDate(out.EffectiveFrom),
+		}
+		changePayload, e := json.Marshal(map[string]any{
+			"employeeId":    emp.ID.String(),
+			"componentCode": out.ComponentCode,
+			"amount":        platform.FormatNumeric(out.Amount, 4),
+			"effectiveFrom": platform.FormatDate(out.EffectiveFrom),
+			"changeType":    "I",
+			"after":         after,
+		})
+		if e != nil {
+			return e
+		}
+		if e := qt.InsertOutbox(ctx, hrdb.InsertOutboxParams{
+			AggregateType:  "EmployeeCompensation",
+			AggregateID:    out.ID,
+			EventType:      "hr.compensation.updated",
+			Payload:        changePayload,
+			OrganizationID: emp.OrganizationID,
+			CorrelationID:  uuid.New(),
+		}); e != nil {
+			return httpx.MapDBError(e, "")
+		}
 		return nil
 	})
 	return out, err

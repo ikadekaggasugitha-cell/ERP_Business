@@ -72,3 +72,52 @@ RETURNING id, occurred_at;
 INSERT INTO audit.processed_event (event_id, event_type)
 VALUES ($1, $2)
 ON CONFLICT (event_id) DO NOTHING;
+
+-- name: InsertChangeDocumentHeader :one
+INSERT INTO audit.change_document_header (
+    organization_id, audit_log_id, entity_type, entity_id, change_type,
+    action, actor_id, correlation_id, occurred_at, reason
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+)
+RETURNING id;
+
+-- name: InsertChangeDocumentItem :exec
+INSERT INTO audit.change_document_item (
+    header_id, organization_id, field_name, old_value, new_value
+) VALUES (
+    $1, $2, $3, $4, $5
+);
+
+-- name: ListChangeDocuments :many
+SELECT id, organization_id, audit_log_id, entity_type, entity_id, change_type,
+       action, actor_id, correlation_id, occurred_at, reason, created_at
+FROM audit.change_document_header
+WHERE (sqlc.arg(entity_type)::text = '' OR entity_type = sqlc.arg(entity_type)::text)
+  AND (sqlc.narg(entity_id)::uuid IS NULL OR entity_id = sqlc.narg(entity_id)::uuid)
+  AND (sqlc.arg(action)::text = '' OR action = sqlc.arg(action)::text)
+  AND (sqlc.narg(from_ts)::timestamptz IS NULL OR occurred_at >= sqlc.narg(from_ts)::timestamptz)
+  AND (sqlc.narg(to_ts)::timestamptz IS NULL OR occurred_at <= sqlc.narg(to_ts)::timestamptz)
+ORDER BY occurred_at DESC, id DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountChangeDocuments :one
+SELECT COUNT(*)
+FROM audit.change_document_header
+WHERE (sqlc.arg(entity_type)::text = '' OR entity_type = sqlc.arg(entity_type)::text)
+  AND (sqlc.narg(entity_id)::uuid IS NULL OR entity_id = sqlc.narg(entity_id)::uuid)
+  AND (sqlc.arg(action)::text = '' OR action = sqlc.arg(action)::text)
+  AND (sqlc.narg(from_ts)::timestamptz IS NULL OR occurred_at >= sqlc.narg(from_ts)::timestamptz)
+  AND (sqlc.narg(to_ts)::timestamptz IS NULL OR occurred_at <= sqlc.narg(to_ts)::timestamptz);
+
+-- name: GetChangeDocument :one
+SELECT id, organization_id, audit_log_id, entity_type, entity_id, change_type,
+       action, actor_id, correlation_id, occurred_at, reason, created_at
+FROM audit.change_document_header
+WHERE id = $1;
+
+-- name: ListChangeDocumentItems :many
+SELECT id, header_id, organization_id, field_name, old_value, new_value, created_at
+FROM audit.change_document_item
+WHERE header_id = $1
+ORDER BY field_name;

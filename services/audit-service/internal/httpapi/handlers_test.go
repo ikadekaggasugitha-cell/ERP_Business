@@ -38,6 +38,17 @@ func (s *stubStore) GetByID(_ context.Context, _ []uuid.UUID, _ uuid.UUID) (audi
 	return s.detail, nil
 }
 
+func (s *stubStore) ListChangeDocuments(_ context.Context, _ []uuid.UUID, _ repository.ChangeDocumentFilter) ([]auditdb.AuditChangeDocumentHeader, int64, error) {
+	return nil, 0, s.err
+}
+
+func (s *stubStore) GetChangeDocument(_ context.Context, _ []uuid.UUID, _ uuid.UUID) (auditdb.AuditChangeDocumentHeader, []auditdb.AuditChangeDocumentItem, error) {
+	if s.err != nil {
+		return auditdb.AuditChangeDocumentHeader{}, nil, s.err
+	}
+	return auditdb.AuditChangeDocumentHeader{}, nil, nil
+}
+
 func TestAuditEndpointsPaginationRBACAndGetByID(t *testing.T) {
 	orgID := uuid.New()
 	id := uuid.New()

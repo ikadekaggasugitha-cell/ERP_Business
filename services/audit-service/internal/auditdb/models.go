@@ -25,6 +25,31 @@ type AuditAuditLog struct {
 	RowHash        *string            `json:"row_hash"`
 }
 
+type AuditChangeDocumentHeader struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	AuditLogID     uuid.UUID          `json:"audit_log_id"`
+	EntityType     string             `json:"entity_type"`
+	EntityID       *uuid.UUID         `json:"entity_id"`
+	ChangeType     string             `json:"change_type"`
+	Action         string             `json:"action"`
+	ActorID        *uuid.UUID         `json:"actor_id"`
+	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	OccurredAt     pgtype.Timestamptz `json:"occurred_at"`
+	Reason         *string            `json:"reason"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}
+
+type AuditChangeDocumentItem struct {
+	ID             uuid.UUID          `json:"id"`
+	HeaderID       uuid.UUID          `json:"header_id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	FieldName      string             `json:"field_name"`
+	OldValue       *string            `json:"old_value"`
+	NewValue       *string            `json:"new_value"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}
+
 type AuditProcessedEvent struct {
 	EventID     uuid.UUID          `json:"event_id"`
 	EventType   string             `json:"event_type"`

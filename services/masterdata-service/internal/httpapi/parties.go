@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -74,6 +73,14 @@ type partyReq struct {
 	Addresses        []addressReq `json:"addresses"`
 }
 
+func partyChangeSnapshot(code, name, partyType string, taxID *string, isShared bool, creditLimit pgtype.Numeric, paymentTermsDays int32, currencyCode string, isCreditBlocked bool) map[string]any {
+	return map[string]any{
+		"code": code, "name": name, "partyType": partyType, "taxId": taxID,
+		"isShared": isShared, "creditLimit": platform.FormatNumeric(creditLimit, 4),
+		"paymentTermsDays": paymentTermsDays, "currencyCode": currencyCode, "isCreditBlocked": isCreditBlocked,
+	}
+}
+
 func (s *Server) createParty(w http.ResponseWriter, r *http.Request) {
 	scope, actor, ok := requireWrite(w, r)
 	if !ok {
@@ -136,10 +143,11 @@ func (s *Server) createParty(w http.ResponseWriter, r *http.Request) {
 		currCode = "IDR"
 	}
 	creditLimitStr := platform.FormatNumeric(creditLimit, 4)
-	payload, _ := json.Marshal(map[string]any{
+	after := partyChangeSnapshot(code, name, pt, taxID, req.IsShared, creditLimit, termsDays, currCode, req.IsCreditBlocked)
+	payload := marshalChangeEvent(map[string]any{
 		"code": code, "name": name, "partyType": pt, "taxId": taxID, "isShared": req.IsShared,
 		"creditLimit": creditLimitStr, "paymentTermsDays": termsDays, "currencyCode": currCode, "isCreditBlocked": req.IsCreditBlocked,
-	})
+	}, "I", nil, after)
 	ev := masterdatadb.InsertOutboxParams{
 		AggregateType:  "Party",
 		EventType:      "masterdata.party.upserted",
@@ -341,10 +349,12 @@ func (s *Server) updateParty(w http.ResponseWriter, r *http.Request) {
 		currCode = "IDR"
 	}
 	creditLimitStr := platform.FormatNumeric(creditLimit, 4)
-	payload, _ := json.Marshal(map[string]any{
+	before := partyChangeSnapshot(existing.Code, existing.Name, existing.PartyType, existing.TaxID, existing.IsShared, existing.CreditLimit, existing.PaymentTermsDays, existing.CurrencyCode, existing.IsCreditBlocked)
+	after := partyChangeSnapshot(existing.Code, name, pt, taxID, req.IsShared, creditLimit, termsDays, currCode, req.IsCreditBlocked)
+	payload := marshalChangeEvent(map[string]any{
 		"code": existing.Code, "name": name, "partyType": pt, "taxId": taxID, "isShared": req.IsShared,
 		"creditLimit": creditLimitStr, "paymentTermsDays": termsDays, "currencyCode": currCode, "isCreditBlocked": req.IsCreditBlocked,
-	})
+	}, "U", before, after)
 	corr := httpx.CorrelationUUID(r)
 	evUpsert := masterdatadb.InsertOutboxParams{
 		AggregateType:  "Party",
@@ -416,10 +426,23 @@ func (s *Server) deleteParty(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.Forbidden("system party tidak dapat dihapus"))
 		return
 	}
-	n, err := s.repo.DeleteParty(r.Context(), scope, masterdatadb.DeletePartyParams{
+	before := partyChangeSnapshot(existing.Code, existing.Name, existing.PartyType, existing.TaxID, existing.IsShared, existing.CreditLimit, existing.PaymentTermsDays, existing.CurrencyCode, existing.IsCreditBlocked)
+	payload := marshalChangeEvent(map[string]any{
+		"code": existing.Code, "name": existing.Name, "partyType": existing.PartyType, "taxId": existing.TaxID,
+		"isShared": existing.IsShared, "creditLimit": platform.FormatNumeric(existing.CreditLimit, 4),
+		"paymentTermsDays": existing.PaymentTermsDays, "currencyCode": existing.CurrencyCode, "isCreditBlocked": existing.IsCreditBlocked,
+	}, "D", before, nil)
+	n, err := s.repo.DeletePartyAndEmit(r.Context(), scope, masterdatadb.DeletePartyParams{
 		ID:         id,
 		RowVersion: ver,
 		UpdatedBy:  &actor,
+	}, masterdatadb.InsertOutboxParams{
+		AggregateType:  "Party",
+		AggregateID:    id,
+		EventType:      "masterdata.party.upserted",
+		Payload:        payload,
+		OrganizationID: existing.OrganizationID,
+		CorrelationID:  httpx.CorrelationUUID(r),
 	})
 	if err != nil {
 		httpx.WriteError(w, r, httpx.MapDBError(err, ""))

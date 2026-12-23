@@ -20,8 +20,10 @@ import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { Input } from '../ui/Input';
 import { TableSkeleton } from '../ui/Skeleton';
+import { TableViewMenu } from './TableViewMenu';
 
 export interface ColumnDef<T> {
+  id?: string;
   header: string;
   accessorKey?: keyof T;
   cell?: (row: T) => React.ReactNode;
@@ -76,6 +78,18 @@ export interface VirtualizedTableProps<T> {
   selectedRowId?: string | null;
   rowClassName?: (row: T) => string;
   className?: string;
+  /** Stable key enabling Saved Views (filters, columns, sort) for this table. */
+  tableKey?: string;
+  filterValues?: Record<string, unknown>;
+  onApplyFilters?: (filters: Record<string, unknown>) => void;
+}
+
+const EMPTY_FILTERS: Record<string, unknown> = {};
+
+function columnKey<T>(col: ColumnDef<T>, index: number): string {
+  if (col.id) return col.id;
+  if (typeof col.accessorKey === 'string') return col.accessorKey;
+  return col.header || `column-${index}`;
 }
 
 function useIsSmallViewport(): boolean {
@@ -117,13 +131,33 @@ export function VirtualizedTable<T>({
   selectedRowId,
   rowClassName,
   className,
+  tableKey,
+  filterValues,
+  onApplyFilters,
 }: VirtualizedTableProps<T>) {
   const { t } = useTranslation();
   const density = useUiStore((s) => s.density);
   const resolvedRowHeight = rowHeight ?? (density === 'cozy' ? 44 : 34);
-  const useStickyCol = stickyFirstColumn ?? columns.length >= 6;
-  const useZebra = columns.length > 6;
-  const minTableWidth = useStickyCol ? `${Math.max(columns.length * 135, 780)}px` : undefined;
+  const columnKeys = React.useMemo(
+    () => columns.map((col, index) => columnKey(col, index)),
+    [columns]
+  );
+  const [visibleKeys, setVisibleKeys] = React.useState<string[] | null>(null);
+  const visibleColumns = React.useMemo(() => {
+    if (!visibleKeys) return columns;
+    const allowed = new Set(visibleKeys);
+    const filtered = columns.filter((_, index) => allowed.has(columnKeys[index]));
+    return filtered.length > 0 ? filtered : columns;
+  }, [columns, columnKeys, visibleKeys]);
+  const useStickyCol = stickyFirstColumn ?? visibleColumns.length >= 6;
+  const useZebra = visibleColumns.length > 6;
+  const minTableWidth = useStickyCol
+    ? `${Math.max(visibleColumns.length * 135, 780)}px`
+    : undefined;
+
+  React.useEffect(() => {
+    setVisibleKeys(null);
+  }, [tableKey]);
 
   const parentRef = React.useRef<HTMLDivElement>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -195,14 +229,14 @@ export function VirtualizedTable<T>({
       const prev = focusedIndex > 0 ? focusedIndex - 1 : data.length - 1;
       setFocusedIndex(prev);
       rowVirtualizer.scrollToIndex(prev);
-    } else if (e.key === 'ArrowRight' && columns.length > 0) {
+    } else if (e.key === 'ArrowRight' && visibleColumns.length > 0) {
       e.preventDefault();
       if (focusedIndex < 0) setFocusedIndex(0);
-      setFocusedColIndex((c) => (c + 1) % columns.length);
-    } else if (e.key === 'ArrowLeft' && columns.length > 0) {
+      setFocusedColIndex((c) => (c + 1) % visibleColumns.length);
+    } else if (e.key === 'ArrowLeft' && visibleColumns.length > 0) {
       e.preventDefault();
       if (focusedIndex < 0) setFocusedIndex(0);
-      setFocusedColIndex((c) => (c - 1 + columns.length) % columns.length);
+      setFocusedColIndex((c) => (c - 1 + visibleColumns.length) % visibleColumns.length);
     } else if (e.key === 'Enter' && focusedIndex >= 0 && focusedIndex < data.length) {
       e.preventDefault();
       onRowClick?.(data[focusedIndex]);
@@ -237,22 +271,22 @@ export function VirtualizedTable<T>({
           className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 bg-cool/70 animate-pulse"
         />
       ) : null}
-      {toolbar ? (
+      {toolbar || tableKey ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border bg-surface-alt px-3.5 py-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            {toolbar.onSearchChange ? (
+            {toolbar?.onSearchChange ? (
               <div className="w-full sm:w-64">
                 <Input
                   ref={searchInputRef}
-                  value={toolbar.searchValue ?? ''}
-                  onChange={(e) => toolbar.onSearchChange?.(e.target.value)}
-                  placeholder={toolbar.searchPlaceholder ?? t('table.searchPlaceholder')}
+                  value={toolbar?.searchValue ?? ''}
+                  onChange={(e) => toolbar?.onSearchChange?.(e.target.value)}
+                  placeholder={toolbar?.searchPlaceholder ?? t('table.searchPlaceholder')}
                   leftIcon={<Search className="h-3.5 w-3.5" />}
                   className="h-8"
                 />
               </div>
             ) : null}
-            {toolbar.filters ? (
+            {toolbar?.filters ? (
               <div className="flex flex-wrap items-center gap-2 [&>button[role=combobox]]:w-full [&>button[role=combobox]]:sm:w-48">
                 {toolbar.filters}
               </div>
@@ -260,7 +294,7 @@ export function VirtualizedTable<T>({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {toolbar.onExportCsv ? (
+            {toolbar?.onExportCsv ? (
               <Button
                     variant="outline"
                 size="sm"
@@ -270,14 +304,29 @@ export function VirtualizedTable<T>({
                 {t('actions.exportCsv')}
               </Button>
             ) : null}
-            {toolbar.actions}
+            {toolbar?.actions}
+            {tableKey ? (
+              <TableViewMenu
+                tableKey={tableKey}
+                columns={columns.map((col, index) => ({
+                  key: columnKeys[index],
+                  header: col.header,
+                }))}
+                visibleKeys={visibleKeys}
+                onVisibleKeysChange={setVisibleKeys}
+                sort={sort}
+                onSortChange={onSortChange}
+                filters={filterValues ?? EMPTY_FILTERS}
+                onApplyFilters={onApplyFilters}
+              />
+            ) : null}
           </div>
         </div>
       ) : null}
 
       {isLoading && data.length === 0 ? (
         <div style={{ minHeight: tableHeight }}>
-          <TableSkeleton rows={6} columns={Math.min(columns.length, 6)} />
+          <TableSkeleton rows={6} columns={Math.min(visibleColumns.length, 6)} />
         </div>
       ) : error && data.length === 0 ? (
         <div className="flex items-center justify-center p-6" style={{ minHeight: tableHeight }}>
@@ -313,7 +362,7 @@ export function VirtualizedTable<T>({
                 rowClassName?.(row)
               )}
             >
-              {columns.map((col, colIdx) => (
+              {visibleColumns.map((col, colIdx) => (
                 <div key={colIdx} className="flex items-start justify-between gap-3 text-xs">
                   <span className="font-medium text-ink-muted shrink-0">
                     {col.header}
@@ -330,7 +379,7 @@ export function VirtualizedTable<T>({
         <div
           role="grid"
           aria-rowcount={data.length}
-          aria-colcount={columns.length}
+          aria-colcount={visibleColumns.length}
           tabIndex={0}
           onKeyDown={handleGridKeyDown}
           className="focus:outline-none overflow-x-auto"
@@ -341,7 +390,7 @@ export function VirtualizedTable<T>({
               role="row"
               className="flex bg-surface-alt border-b border-border text-xs font-semibold text-ink-2 py-2 px-3.5"
             >
-              {columns.map((col, index) => {
+              {visibleColumns.map((col, index) => {
                 const isSorted = Boolean(col.sortKey && sort?.key === col.sortKey);
                 const isStickyHeader = useStickyCol && index === 0;
                 const alignClass =
@@ -368,7 +417,7 @@ export function VirtualizedTable<T>({
                       alignClass,
                       col.className
                     )}
-                    style={{ width: col.width || `${100 / columns.length}%` }}
+                    style={{ width: col.width || `${100 / visibleColumns.length}%` }}
                   >
                     {col.sortKey && onSortChange ? (
                       <button
@@ -445,7 +494,7 @@ export function VirtualizedTable<T>({
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
                     >
-                      {columns.map((col, colIndex) => {
+                      {visibleColumns.map((col, colIndex) => {
                         const isStickyCell = useStickyCol && colIndex === 0;
                         const isFocusedCell = isFocused && focusedColIndex === colIndex;
                         return (
@@ -473,7 +522,7 @@ export function VirtualizedTable<T>({
                               col.align === 'center' && 'text-center',
                               col.className
                             )}
-                            style={{ width: col.width || `${100 / columns.length}%` }}
+                            style={{ width: col.width || `${100 / visibleColumns.length}%` }}
                           >
                             {renderCellContent(row, col)}
                           </div>

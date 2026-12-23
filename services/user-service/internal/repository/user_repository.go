@@ -258,3 +258,86 @@ func (r *UserRepository) DrainAndPublish(ctx context.Context, limit int32, pub *
 		return items, nil
 	})
 }
+
+func (r *UserRepository) ListTableVariants(ctx context.Context, scope []uuid.UUID, actor uuid.UUID, tableKey *string) ([]userdb.UsrTableVariant, error) {
+	var rows []userdb.UsrTableVariant
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		var e error
+		rows, e = r.q.WithTx(tx).ListTableVariants(ctx, userdb.ListTableVariantsParams{
+			OrganizationID: scope[0],
+			UserRef:        actor,
+			TableKey:       tableKey,
+		})
+		return e
+	})
+	return rows, err
+}
+
+func (r *UserRepository) GetTableVariant(ctx context.Context, scope []uuid.UUID, actor, id uuid.UUID) (userdb.UsrTableVariant, error) {
+	var row userdb.UsrTableVariant
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		var e error
+		row, e = r.q.WithTx(tx).GetTableVariant(ctx, userdb.GetTableVariantParams{
+			ID:             id,
+			OrganizationID: scope[0],
+			UserRef:        actor,
+		})
+		return e
+	})
+	return row, err
+}
+
+func (r *UserRepository) CreateTableVariant(ctx context.Context, scope []uuid.UUID, arg userdb.CreateTableVariantParams) (userdb.UsrTableVariant, error) {
+	var row userdb.UsrTableVariant
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		if arg.IsDefault {
+			creator := arg.CreatedBy
+			if e := q.ClearDefaultTableVariants(ctx, userdb.ClearDefaultTableVariantsParams{
+				OrganizationID: arg.OrganizationID,
+				UserRef:        arg.UserRef,
+				TableKey:       arg.TableKey,
+				UpdatedBy:      &creator,
+			}); e != nil {
+				return e
+			}
+		}
+		var e error
+		row, e = q.CreateTableVariant(ctx, arg)
+		return e
+	})
+	return row, err
+}
+
+func (r *UserRepository) UpdateTableVariant(ctx context.Context, scope []uuid.UUID, arg userdb.UpdateTableVariantParams, tableKey string) (userdb.UsrTableVariant, error) {
+	var row userdb.UsrTableVariant
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+		if arg.IsDefault {
+			id := arg.ID
+			if e := q.ClearDefaultTableVariants(ctx, userdb.ClearDefaultTableVariantsParams{
+				OrganizationID: arg.OrganizationID,
+				UserRef:        arg.UserRef,
+				TableKey:       tableKey,
+				UpdatedBy:      arg.UpdatedBy,
+				ExcludeID:      &id,
+			}); e != nil {
+				return e
+			}
+		}
+		var e error
+		row, e = q.UpdateTableVariant(ctx, arg)
+		return e
+	})
+	return row, err
+}
+
+func (r *UserRepository) DeleteTableVariant(ctx context.Context, scope []uuid.UUID, arg userdb.DeleteTableVariantParams) (int64, error) {
+	var n int64
+	err := r.db.WithOrgScope(ctx, scope, func(tx pgx.Tx) error {
+		var e error
+		n, e = r.q.WithTx(tx).DeleteTableVariant(ctx, arg)
+		return e
+	})
+	return n, err
+}

@@ -47,6 +47,37 @@ func (q *Queries) CountAuditLogsFiltered(ctx context.Context, arg CountAuditLogs
 	return count, err
 }
 
+const countChangeDocuments = `-- name: CountChangeDocuments :one
+SELECT COUNT(*)
+FROM audit.change_document_header
+WHERE ($1::text = '' OR entity_type = $1::text)
+  AND ($2::uuid IS NULL OR entity_id = $2::uuid)
+  AND ($3::text = '' OR action = $3::text)
+  AND ($4::timestamptz IS NULL OR occurred_at >= $4::timestamptz)
+  AND ($5::timestamptz IS NULL OR occurred_at <= $5::timestamptz)
+`
+
+type CountChangeDocumentsParams struct {
+	EntityType string             `json:"entity_type"`
+	EntityID   *uuid.UUID         `json:"entity_id"`
+	Action     string             `json:"action"`
+	FromTs     pgtype.Timestamptz `json:"from_ts"`
+	ToTs       pgtype.Timestamptz `json:"to_ts"`
+}
+
+func (q *Queries) CountChangeDocuments(ctx context.Context, arg CountChangeDocumentsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countChangeDocuments,
+		arg.EntityType,
+		arg.EntityID,
+		arg.Action,
+		arg.FromTs,
+		arg.ToTs,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getAuditLog = `-- name: GetAuditLog :one
 SELECT id, occurred_at, organization_id, actor_id, action, entity_type, entity_id, before_value, after_value, reason, correlation_id, prev_hash, row_hash FROM audit.audit_log
 WHERE id = $1 AND occurred_at = $2
@@ -106,6 +137,33 @@ func (q *Queries) GetAuditLogByID(ctx context.Context, id uuid.UUID) (AuditAudit
 	return i, err
 }
 
+const getChangeDocument = `-- name: GetChangeDocument :one
+SELECT id, organization_id, audit_log_id, entity_type, entity_id, change_type,
+       action, actor_id, correlation_id, occurred_at, reason, created_at
+FROM audit.change_document_header
+WHERE id = $1
+`
+
+func (q *Queries) GetChangeDocument(ctx context.Context, id uuid.UUID) (AuditChangeDocumentHeader, error) {
+	row := q.db.QueryRow(ctx, getChangeDocument, id)
+	var i AuditChangeDocumentHeader
+	err := row.Scan(
+		&i.ID,
+		&i.OrganizationID,
+		&i.AuditLogID,
+		&i.EntityType,
+		&i.EntityID,
+		&i.ChangeType,
+		&i.Action,
+		&i.ActorID,
+		&i.CorrelationID,
+		&i.OccurredAt,
+		&i.Reason,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getLatestAuditRowHash = `-- name: GetLatestAuditRowHash :one
 SELECT row_hash
 FROM audit.audit_log
@@ -120,6 +178,74 @@ func (q *Queries) GetLatestAuditRowHash(ctx context.Context, organizationID uuid
 	var row_hash *string
 	err := row.Scan(&row_hash)
 	return row_hash, err
+}
+
+const insertChangeDocumentHeader = `-- name: InsertChangeDocumentHeader :one
+INSERT INTO audit.change_document_header (
+    organization_id, audit_log_id, entity_type, entity_id, change_type,
+    action, actor_id, correlation_id, occurred_at, reason
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+)
+RETURNING id
+`
+
+type InsertChangeDocumentHeaderParams struct {
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	AuditLogID     uuid.UUID          `json:"audit_log_id"`
+	EntityType     string             `json:"entity_type"`
+	EntityID       *uuid.UUID         `json:"entity_id"`
+	ChangeType     string             `json:"change_type"`
+	Action         string             `json:"action"`
+	ActorID        *uuid.UUID         `json:"actor_id"`
+	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	OccurredAt     pgtype.Timestamptz `json:"occurred_at"`
+	Reason         *string            `json:"reason"`
+}
+
+func (q *Queries) InsertChangeDocumentHeader(ctx context.Context, arg InsertChangeDocumentHeaderParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertChangeDocumentHeader,
+		arg.OrganizationID,
+		arg.AuditLogID,
+		arg.EntityType,
+		arg.EntityID,
+		arg.ChangeType,
+		arg.Action,
+		arg.ActorID,
+		arg.CorrelationID,
+		arg.OccurredAt,
+		arg.Reason,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertChangeDocumentItem = `-- name: InsertChangeDocumentItem :exec
+INSERT INTO audit.change_document_item (
+    header_id, organization_id, field_name, old_value, new_value
+) VALUES (
+    $1, $2, $3, $4, $5
+)
+`
+
+type InsertChangeDocumentItemParams struct {
+	HeaderID       uuid.UUID `json:"header_id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
+	FieldName      string    `json:"field_name"`
+	OldValue       *string   `json:"old_value"`
+	NewValue       *string   `json:"new_value"`
+}
+
+func (q *Queries) InsertChangeDocumentItem(ctx context.Context, arg InsertChangeDocumentItemParams) error {
+	_, err := q.db.Exec(ctx, insertChangeDocumentItem,
+		arg.HeaderID,
+		arg.OrganizationID,
+		arg.FieldName,
+		arg.OldValue,
+		arg.NewValue,
+	)
+	return err
 }
 
 const listAuditLogs = `-- name: ListAuditLogs :many
@@ -298,6 +424,105 @@ func (q *Queries) ListAuditLogsFiltered(ctx context.Context, arg ListAuditLogsFi
 			&i.CorrelationID,
 			&i.PrevHash,
 			&i.RowHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listChangeDocumentItems = `-- name: ListChangeDocumentItems :many
+SELECT id, header_id, organization_id, field_name, old_value, new_value, created_at
+FROM audit.change_document_item
+WHERE header_id = $1
+ORDER BY field_name
+`
+
+func (q *Queries) ListChangeDocumentItems(ctx context.Context, headerID uuid.UUID) ([]AuditChangeDocumentItem, error) {
+	rows, err := q.db.Query(ctx, listChangeDocumentItems, headerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditChangeDocumentItem
+	for rows.Next() {
+		var i AuditChangeDocumentItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.HeaderID,
+			&i.OrganizationID,
+			&i.FieldName,
+			&i.OldValue,
+			&i.NewValue,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listChangeDocuments = `-- name: ListChangeDocuments :many
+SELECT id, organization_id, audit_log_id, entity_type, entity_id, change_type,
+       action, actor_id, correlation_id, occurred_at, reason, created_at
+FROM audit.change_document_header
+WHERE ($3::text = '' OR entity_type = $3::text)
+  AND ($4::uuid IS NULL OR entity_id = $4::uuid)
+  AND ($5::text = '' OR action = $5::text)
+  AND ($6::timestamptz IS NULL OR occurred_at >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL OR occurred_at <= $7::timestamptz)
+ORDER BY occurred_at DESC, id DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListChangeDocumentsParams struct {
+	Limit      int32              `json:"limit"`
+	Offset     int32              `json:"offset"`
+	EntityType string             `json:"entity_type"`
+	EntityID   *uuid.UUID         `json:"entity_id"`
+	Action     string             `json:"action"`
+	FromTs     pgtype.Timestamptz `json:"from_ts"`
+	ToTs       pgtype.Timestamptz `json:"to_ts"`
+}
+
+func (q *Queries) ListChangeDocuments(ctx context.Context, arg ListChangeDocumentsParams) ([]AuditChangeDocumentHeader, error) {
+	rows, err := q.db.Query(ctx, listChangeDocuments,
+		arg.Limit,
+		arg.Offset,
+		arg.EntityType,
+		arg.EntityID,
+		arg.Action,
+		arg.FromTs,
+		arg.ToTs,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditChangeDocumentHeader
+	for rows.Next() {
+		var i AuditChangeDocumentHeader
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.AuditLogID,
+			&i.EntityType,
+			&i.EntityID,
+			&i.ChangeType,
+			&i.Action,
+			&i.ActorID,
+			&i.CorrelationID,
+			&i.OccurredAt,
+			&i.Reason,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

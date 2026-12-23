@@ -22,6 +22,8 @@ import (
 type Store interface {
 	ListFiltered(ctx context.Context, scope []uuid.UUID, filter repository.ListFilter) ([]auditdb.ListAuditLogsFilteredRow, int64, error)
 	GetByID(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (auditdb.AuditAuditLog, error)
+	ListChangeDocuments(ctx context.Context, scope []uuid.UUID, filter repository.ChangeDocumentFilter) ([]auditdb.AuditChangeDocumentHeader, int64, error)
+	GetChangeDocument(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (auditdb.AuditChangeDocumentHeader, []auditdb.AuditChangeDocumentItem, error)
 }
 
 // Server serves audit-trail HTTP routes.
@@ -36,6 +38,8 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /audit-events/export", s.exportAuditEvents)
 	mux.HandleFunc("GET /audit-events/verify-chain", s.verifyAuditChain)
 	mux.HandleFunc("GET /audit-events/{id}", s.getAuditEvent)
+	mux.HandleFunc("GET /change-documents", s.listChangeDocuments)
+	mux.HandleFunc("GET /change-documents/{id}", s.getChangeDocument)
 }
 
 type auditEventDTO struct {

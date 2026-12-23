@@ -106,6 +106,8 @@ var DomainTopics = []string{
 	"erp.notification.message.sent.v1",
 	"erp.notification.webhook.delivered.v1",
 	"erp.notification.webhook.received.v1",
+	"erp.treasury.bank_account.upserted.v1",
+	"erp.hr.compensation.updated.v1",
 }
 
 // StreamEvent matches both frontend RealtimeEvent (`timestamp`, `payload`) and Go EventEnvelope (`occurredAt`, `data`).
