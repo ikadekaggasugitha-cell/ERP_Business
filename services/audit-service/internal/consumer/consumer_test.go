@@ -260,6 +260,8 @@ func TestAllTopicsContainsExpectedDomainTopics(t *testing.T) {
 		eventbus.TopicFor("manufacturing.workorder.completed"),
 		eventbus.TopicFor("masterdata.party.upserted"),
 		eventbus.TopicFor("masterdata.item.upserted"),
+		eventbus.TopicFor("masterdata.party_role.upserted"),
+		eventbus.TopicFor("masterdata.partner_function.upserted"),
 		eventbus.TopicFor("org.unit.upserted"),
 		eventbus.TopicFor("org.functional_unit.upserted"),
 		eventbus.TopicFor("org.functional_assignment.upserted"),

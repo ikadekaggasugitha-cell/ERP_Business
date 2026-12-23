@@ -9,16 +9,25 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/sinergiinvestasiproperti/erp/services/masterdata-service/internal/masterdatadb"
+	"github.com/sinergiinvestasiproperti/erp/services/masterdata-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/platform"
 )
 
 type fakeMDStore struct {
-	updatedEvents []masterdatadb.InsertOutboxParams
-	lastPartyIn   masterdatadb.CreatePartyParams
-	lastItemIn    masterdatadb.CreateItemParams
+	updatedEvents    []masterdatadb.InsertOutboxParams
+	lastPartyIn      masterdatadb.CreatePartyParams
+	lastItemIn       masterdatadb.CreateItemParams
+	roles            map[uuid.UUID]masterdatadb.GetPartyRoleRow
+	partnerFunctions map[uuid.UUID]masterdatadb.GetPartnerFunctionRow
+	lastRoleIn       masterdatadb.CreatePartyRoleParams
+	lastFunctionIn   masterdatadb.CreatePartnerFunctionParams
+	roleEvents       []masterdatadb.InsertOutboxParams
+	functionEvents   []masterdatadb.InsertOutboxParams
+	missingPartyID   uuid.UUID
 }
 
 func (f *fakeMDStore) CreatePartyAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartyParams, _ []masterdatadb.CreatePartyAddressParams, _ masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRow, error) {
@@ -40,6 +49,105 @@ func (f *fakeMDStore) UpdatePartyAndEmit(_ context.Context, _ []uuid.UUID, _ mas
 }
 
 func (f *fakeMDStore) DeleteParty(_ context.Context, _ []uuid.UUID, _ masterdatadb.DeletePartyParams) (int64, error) {
+	return 1, nil
+}
+
+func (f *fakeMDStore) CreatePartyRoleAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartyRoleParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRoleRow, error) {
+	if arg.PartyID == f.missingPartyID {
+		return masterdatadb.CreatePartyRoleRow{}, repository.ErrPartyNotFound
+	}
+	f.lastRoleIn = arg
+	f.roleEvents = append(f.roleEvents, ev)
+	if f.roles == nil {
+		f.roles = make(map[uuid.UUID]masterdatadb.GetPartyRoleRow)
+	}
+	id := uuid.New()
+	f.roles[id] = masterdatadb.GetPartyRoleRow{ID: id, OrganizationID: arg.OrganizationID, PartyID: arg.PartyID, RoleCode: arg.RoleCode, RowVersion: 1}
+	return masterdatadb.CreatePartyRoleRow{ID: id, RowVersion: 1}, nil
+}
+
+func (f *fakeMDStore) ListPartyRoles(_ context.Context, _ []uuid.UUID, partyID uuid.UUID) ([]masterdatadb.ListPartyRolesRow, error) {
+	if partyID == f.missingPartyID {
+		return nil, repository.ErrPartyNotFound
+	}
+	out := make([]masterdatadb.ListPartyRolesRow, 0)
+	for _, r := range f.roles {
+		if r.PartyID != partyID {
+			continue
+		}
+		out = append(out, masterdatadb.ListPartyRolesRow{ID: r.ID, OrganizationID: r.OrganizationID, PartyID: r.PartyID, RoleCode: r.RoleCode, RowVersion: r.RowVersion})
+	}
+	return out, nil
+}
+
+func (f *fakeMDStore) GetPartyRole(_ context.Context, _ []uuid.UUID, id uuid.UUID) (masterdatadb.GetPartyRoleRow, error) {
+	row, ok := f.roles[id]
+	if !ok {
+		return masterdatadb.GetPartyRoleRow{}, pgx.ErrNoRows
+	}
+	return row, nil
+}
+
+func (f *fakeMDStore) DeletePartyRoleAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.DeletePartyRoleParams, ev masterdatadb.InsertOutboxParams) (int64, error) {
+	row, ok := f.roles[arg.ID]
+	if !ok || row.PartyID != arg.PartyID || row.RowVersion != arg.RowVersion {
+		return 0, nil
+	}
+	delete(f.roles, arg.ID)
+	f.roleEvents = append(f.roleEvents, ev)
+	return 1, nil
+}
+
+func (f *fakeMDStore) CreatePartnerFunctionAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartnerFunctionParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartnerFunctionRow, error) {
+	if arg.PartyID == f.missingPartyID || arg.PartnerID == f.missingPartyID {
+		return masterdatadb.CreatePartnerFunctionRow{}, repository.ErrPartyNotFound
+	}
+	f.lastFunctionIn = arg
+	f.functionEvents = append(f.functionEvents, ev)
+	if f.partnerFunctions == nil {
+		f.partnerFunctions = make(map[uuid.UUID]masterdatadb.GetPartnerFunctionRow)
+	}
+	id := uuid.New()
+	f.partnerFunctions[id] = masterdatadb.GetPartnerFunctionRow{
+		ID: id, OrganizationID: arg.OrganizationID, PartyID: arg.PartyID,
+		FunctionCode: arg.FunctionCode, PartnerID: arg.PartnerID, IsDefault: arg.IsDefault, RowVersion: 1,
+	}
+	return masterdatadb.CreatePartnerFunctionRow{ID: id, RowVersion: 1}, nil
+}
+
+func (f *fakeMDStore) ListPartnerFunctions(_ context.Context, _ []uuid.UUID, arg masterdatadb.ListPartnerFunctionsParams) ([]masterdatadb.ListPartnerFunctionsRow, error) {
+	if arg.PartyID == f.missingPartyID {
+		return nil, repository.ErrPartyNotFound
+	}
+	out := make([]masterdatadb.ListPartnerFunctionsRow, 0)
+	for _, r := range f.partnerFunctions {
+		if r.PartyID != arg.PartyID || (arg.FunctionCode != nil && r.FunctionCode != *arg.FunctionCode) {
+			continue
+		}
+		out = append(out, masterdatadb.ListPartnerFunctionsRow{
+			ID: r.ID, OrganizationID: r.OrganizationID, PartyID: r.PartyID,
+			FunctionCode: r.FunctionCode, PartnerID: r.PartnerID, PartnerCode: "BP-PARTNER",
+			PartnerName: "Partner", PartnerPartyType: "customer", IsDefault: r.IsDefault, RowVersion: r.RowVersion,
+		})
+	}
+	return out, nil
+}
+
+func (f *fakeMDStore) GetPartnerFunction(_ context.Context, _ []uuid.UUID, id uuid.UUID) (masterdatadb.GetPartnerFunctionRow, error) {
+	row, ok := f.partnerFunctions[id]
+	if !ok {
+		return masterdatadb.GetPartnerFunctionRow{}, pgx.ErrNoRows
+	}
+	return row, nil
+}
+
+func (f *fakeMDStore) DeletePartnerFunctionAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.DeletePartnerFunctionParams, ev masterdatadb.InsertOutboxParams) (int64, error) {
+	row, ok := f.partnerFunctions[arg.ID]
+	if !ok || row.PartyID != arg.PartyID || row.RowVersion != arg.RowVersion {
+		return 0, nil
+	}
+	delete(f.partnerFunctions, arg.ID)
+	f.functionEvents = append(f.functionEvents, ev)
 	return 1, nil
 }
 

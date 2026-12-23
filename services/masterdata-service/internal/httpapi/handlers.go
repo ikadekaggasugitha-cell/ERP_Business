@@ -19,6 +19,16 @@ type Store interface {
 	UpdatePartyAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.UpdatePartyParams, events ...masterdatadb.InsertOutboxParams) (int32, error)
 	DeleteParty(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartyParams) (int64, error)
 
+	CreatePartyRoleAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreatePartyRoleParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRoleRow, error)
+	ListPartyRoles(ctx context.Context, scope []uuid.UUID, partyID uuid.UUID) ([]masterdatadb.ListPartyRolesRow, error)
+	GetPartyRole(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.GetPartyRoleRow, error)
+	DeletePartyRoleAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartyRoleParams, ev masterdatadb.InsertOutboxParams) (int64, error)
+
+	CreatePartnerFunctionAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreatePartnerFunctionParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartnerFunctionRow, error)
+	ListPartnerFunctions(ctx context.Context, scope []uuid.UUID, arg masterdatadb.ListPartnerFunctionsParams) ([]masterdatadb.ListPartnerFunctionsRow, error)
+	GetPartnerFunction(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.GetPartnerFunctionRow, error)
+	DeletePartnerFunctionAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartnerFunctionParams, ev masterdatadb.InsertOutboxParams) (int64, error)
+
 	CreateItemAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreateItemParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemRow, error)
 	GetItemWithUOMs(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.MdItem, []masterdatadb.ListItemUOMsRow, error)
 	ListItemsWithCount(ctx context.Context, scope []uuid.UUID, arg masterdatadb.ListItemsParams) ([]masterdatadb.ListItemsRow, int64, error)
@@ -41,6 +51,14 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /parties/{id}", s.getParty)
 	mux.HandleFunc("PUT /parties/{id}", s.updateParty)
 	mux.HandleFunc("DELETE /parties/{id}", s.deleteParty)
+
+	mux.HandleFunc("GET /parties/{id}/roles", s.listPartyRoles)
+	mux.HandleFunc("POST /parties/{id}/roles", s.assignPartyRole)
+	mux.HandleFunc("DELETE /parties/{id}/roles/{roleId}", s.deletePartyRole)
+
+	mux.HandleFunc("GET /parties/{id}/partner-functions", s.listPartnerFunctions)
+	mux.HandleFunc("POST /parties/{id}/partner-functions", s.createPartnerFunction)
+	mux.HandleFunc("DELETE /parties/{id}/partner-functions/{functionId}", s.deletePartnerFunction)
 
 	mux.HandleFunc("POST /items", s.createItem)
 	mux.HandleFunc("GET /items", s.listItems)

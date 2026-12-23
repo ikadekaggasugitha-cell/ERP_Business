@@ -61,6 +61,21 @@ type MdOutbox struct {
 	PublishedAt    pgtype.Timestamptz `json:"published_at"`
 }
 
+type MdPartnerFunction struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	PartyID        uuid.UUID          `json:"party_id"`
+	FunctionCode   string             `json:"function_code"`
+	PartnerID      uuid.UUID          `json:"partner_id"`
+	IsDefault      bool               `json:"is_default"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type MdParty struct {
 	ID               uuid.UUID          `json:"id"`
 	OrganizationID   uuid.UUID          `json:"organization_id"`
@@ -93,6 +108,19 @@ type MdPartyAddress struct {
 	PostalCode     *string            `json:"postal_code"`
 	CountryCode    *string            `json:"country_code"`
 	IsPrimary      bool               `json:"is_primary"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type MdPartyRole struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	PartyID        uuid.UUID          `json:"party_id"`
+	RoleCode       string             `json:"role_code"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`

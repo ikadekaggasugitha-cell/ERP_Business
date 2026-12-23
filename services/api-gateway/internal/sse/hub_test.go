@@ -102,6 +102,8 @@ func TestDomainTopicsIncludesSynchronizedTopics(t *testing.T) {
 		"erp.manufacturing.workorder.completed.v1",
 		"erp.masterdata.party.upserted.v1",
 		"erp.masterdata.item.upserted.v1",
+		"erp.masterdata.party_role.upserted.v1",
+		"erp.masterdata.partner_function.upserted.v1",
 		"erp.org.unit.upserted.v1",
 		"erp.org.functional_unit.upserted.v1",
 		"erp.org.functional_assignment.upserted.v1",

@@ -468,6 +468,16 @@ paths:
     get: { summary: List RBAC permissions, responses: { "200": { description: OK } } }
   /api/v1/parties:
     get: { summary: List business partners, responses: { "200": { description: OK } } }
+  /api/v1/parties/{id}/roles:
+    get: { summary: List business partner roles, responses: { "200": { description: OK } } }
+    post: { summary: Assign business partner role, responses: { "201": { description: Created } } }
+  /api/v1/parties/{id}/roles/{roleId}:
+    delete: { summary: Remove business partner role, responses: { "204": { description: No Content } } }
+  /api/v1/parties/{id}/partner-functions:
+    get: { summary: List partner functions (Sold-to/Ship-to/Bill-to/Payer), responses: { "200": { description: OK } } }
+    post: { summary: Assign partner function, responses: { "201": { description: Created } } }
+  /api/v1/parties/{id}/partner-functions/{functionId}:
+    delete: { summary: Remove partner function, responses: { "204": { description: No Content } } }
   /api/v1/items:
     get: { summary: List master items, responses: { "200": { description: OK } } }
   /api/v1/organization-types:

@@ -46,6 +46,36 @@ CREATE TABLE md.party_address (
     PRIMARY KEY (id)
 );
 
+CREATE TABLE md.party_role (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    party_id         uuid         NOT NULL REFERENCES md.party(id) ON DELETE RESTRICT,
+    role_code        varchar(30)  NOT NULL,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE md.partner_function (
+    id               uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid         NOT NULL,
+    party_id         uuid         NOT NULL REFERENCES md.party(id) ON DELETE RESTRICT,
+    function_code    varchar(20)  NOT NULL,
+    partner_id       uuid         NOT NULL REFERENCES md.party(id) ON DELETE RESTRICT,
+    is_default       boolean      NOT NULL DEFAULT false,
+    created_at       timestamptz  NOT NULL DEFAULT now(),
+    created_by       uuid         NOT NULL,
+    updated_at       timestamptz  NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
 CREATE TABLE md.item (
     id                   uuid          NOT NULL DEFAULT gen_random_uuid(),
     organization_id      uuid          NOT NULL,
