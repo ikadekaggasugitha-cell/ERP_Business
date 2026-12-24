@@ -63,6 +63,7 @@ jobs:
           - { name: notification-service, context: services, service: notification-service }
           - { name: output-service, context: services, service: output-service }
           - { name: job-scheduler-service, context: services, service: job-scheduler-service }
+          - { name: migration-cockpit-service, context: services, service: migration-cockpit-service }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

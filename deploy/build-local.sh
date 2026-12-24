@@ -16,6 +16,7 @@ SERVICES=(
   crm-service localization-service document-service notification-service
   output-service
   job-scheduler-service
+  migration-cockpit-service
   api-gateway
 )
 

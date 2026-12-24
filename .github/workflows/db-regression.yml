@@ -108,6 +108,7 @@ jobs:
           - maintenance_db
           - manufacturing_db
           - masterdata_db
+          - migration_db
           - notification_db
           - org_db
           - output_db
@@ -187,6 +188,7 @@ jobs:
           - maintenance_db
           - manufacturing_db
           - masterdata_db
+          - migration_db
           - notification_db
           - org_db
           - output_db

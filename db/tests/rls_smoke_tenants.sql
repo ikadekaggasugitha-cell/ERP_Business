@@ -261,3 +261,10 @@ INSERT INTO job.job_definition (organization_id, code, name, job_type, created_b
   ('22222222-2222-2222-2222-222222222222', 'JOB_TENANT_B', 'Job Tenant B', 'MRP', '00000000-0000-0000-0000-000000000001')
 ON CONFLICT (organization_id, code) DO NOTHING;
 \endif
+
+\if :db = 'migration_db'
+INSERT INTO mig.migration_project (organization_id, code, name, created_by) VALUES
+  ('11111111-1111-1111-1111-111111111111', 'MIG_TENANT_A', 'Migration Tenant A', '00000000-0000-0000-0000-000000000001'),
+  ('22222222-2222-2222-2222-222222222222', 'MIG_TENANT_B', 'Migration Tenant B', '00000000-0000-0000-0000-000000000001')
+ON CONFLICT (organization_id, code) DO NOTHING;
+\endif

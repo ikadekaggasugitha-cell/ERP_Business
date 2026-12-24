@@ -113,6 +113,8 @@ var AllTopics = []string{
 	eventbus.TopicFor("job.run.triggered"),
 	eventbus.TopicFor("job.run.completed"),
 	eventbus.TopicFor("job.run.failed"),
+	eventbus.TopicFor("migration.batch.validated"),
+	eventbus.TopicFor("migration.batch.executed"),
 }
 
 // Recorder persists processed domain events into audit_db.

@@ -113,6 +113,8 @@ var DomainTopics = []string{
 	"erp.job.run.triggered.v1",
 	"erp.job.run.completed.v1",
 	"erp.job.run.failed.v1",
+	"erp.migration.batch.validated.v1",
+	"erp.migration.batch.executed.v1",
 }
 
 // StreamEvent matches both frontend RealtimeEvent (`timestamp`, `payload`) and Go EventEnvelope (`occurredAt`, `data`).

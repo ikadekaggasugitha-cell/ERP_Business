@@ -803,3 +803,33 @@ paths:
     delete: { summary: Soft-delete number range object, responses: { "204": { description: No Content } } }
   /api/v1/number-ranges/{id}/next:
     post: { summary: Allocate next formatted number from interval, responses: { "200": { description: OK } } }
+  # Data Migration Cockpit / LTMC (staging, dry-run simulation, per-row errors)
+  /api/v1/migration-projects:
+    get: { summary: List migration projects, responses: { "200": { description: OK } } }
+    post: { summary: Create migration project, responses: { "201": { description: Created } } }
+  /api/v1/migration-projects/{id}:
+    get: { summary: Get migration project, responses: { "200": { description: OK } } }
+    put: { summary: Update migration project, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete migration project, responses: { "204": { description: No Content } } }
+  /api/v1/migration-objects:
+    get: { summary: List migration object mappings, responses: { "200": { description: OK } } }
+    post: { summary: Create migration object mapping with required/unique field config, responses: { "201": { description: Created } } }
+  /api/v1/migration-objects/{id}:
+    get: { summary: Get migration object mapping, responses: { "200": { description: OK } } }
+    put: { summary: Update migration object mapping, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete migration object mapping, responses: { "204": { description: No Content } } }
+  /api/v1/staging-batches:
+    get: { summary: List staging batches, responses: { "200": { description: OK } } }
+    post: { summary: Create staging batch, responses: { "201": { description: Created } } }
+  /api/v1/staging-batches/{id}:
+    get: { summary: Get staging batch, responses: { "200": { description: OK } } }
+  /api/v1/staging-batches/{id}/upload:
+    post: { summary: Upload JSON or CSV rows into staging batch, responses: { "200": { description: OK } } }
+  /api/v1/staging-batches/{id}/validate:
+    post: { summary: Validate staging rows against mapping config and emit migration.batch.validated event, responses: { "200": { description: OK } } }
+  /api/v1/staging-batches/{id}/simulate:
+    post: { summary: Dry-run staging batch import summary, responses: { "200": { description: OK } } }
+  /api/v1/staging-batches/{id}/execute:
+    post: { summary: Execute staging batch import and emit migration.batch.executed event, responses: { "200": { description: OK } } }
+  /api/v1/staging-batches/{id}/errors:
+    get: { summary: List staging batch validation errors, responses: { "200": { description: OK } } }

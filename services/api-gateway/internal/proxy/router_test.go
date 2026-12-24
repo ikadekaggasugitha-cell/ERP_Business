@@ -225,6 +225,7 @@ func TestRouterExtendedServicesRouting(t *testing.T) {
 	t.Setenv("CRM_SERVICE_URL", "http://127.0.0.1:18109")
 	t.Setenv("OUTPUT_SERVICE_URL", "http://127.0.0.1:18112")
 	t.Setenv("JOB_SCHEDULER_SERVICE_URL", "http://127.0.0.1:18113")
+	t.Setenv("MIGRATION_COCKPIT_SERVICE_URL", "http://127.0.0.1:18114")
 
 	router, err := NewRouter()
 	if err != nil {
@@ -248,6 +249,9 @@ func TestRouterExtendedServicesRouting(t *testing.T) {
 		{"/api/v1/job-definitions", "127.0.0.1:18113"},
 		{"/api/v1/job-runs", "127.0.0.1:18113"},
 		{"/api/v1/number-ranges", "127.0.0.1:18113"},
+		{"/api/v1/migration-projects", "127.0.0.1:18114"},
+		{"/api/v1/migration-objects", "127.0.0.1:18114"},
+		{"/api/v1/staging-batches", "127.0.0.1:18114"},
 	}
 	for _, tc := range cases {
 		req := httptest.NewRequest(http.MethodGet, "http://gateway.local"+tc.path, nil)
