@@ -14,6 +14,7 @@ SERVICES=(
   dimension-service fixedasset-service budget-service financialclose-service
   consolidation-service project-service asset-service maintenance-service
   crm-service localization-service document-service notification-service
+  output-service
   api-gateway
 )
 

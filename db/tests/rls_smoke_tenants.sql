@@ -247,3 +247,10 @@ INSERT INTO ntf.notification_template (organization_id, code, channel, subject_t
   ('22222222-2222-2222-2222-222222222222', 'TENANT_B', 'EMAIL', 'Subjek B', 'Isi B', true, '00000000-0000-0000-0000-000000000001')
 ON CONFLICT (organization_id, code, channel) DO NOTHING;
 \endif
+
+\if :db = 'output_db'
+INSERT INTO out.output_template (organization_id, code, name, document_type, title_template, body_template, created_by) VALUES
+  ('11111111-1111-1111-1111-111111111111', 'TPL_TENANT_A', 'Template A', 'PO', 'PO A', 'Body A', '00000000-0000-0000-0000-000000000001'),
+  ('22222222-2222-2222-2222-222222222222', 'TPL_TENANT_B', 'Template B', 'PO', 'PO B', 'Body B', '00000000-0000-0000-0000-000000000001')
+ON CONFLICT (organization_id, code) DO NOTHING;
+\endif

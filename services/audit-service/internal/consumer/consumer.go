@@ -108,6 +108,8 @@ var AllTopics = []string{
 	eventbus.TopicFor("notification.webhook.received"),
 	eventbus.TopicFor("treasury.bank_account.upserted"),
 	eventbus.TopicFor("hr.compensation.updated"),
+	eventbus.TopicFor("output.document.rendered"),
+	eventbus.TopicFor("output.document.dispatched"),
 }
 
 // Recorder persists processed domain events into audit_db.

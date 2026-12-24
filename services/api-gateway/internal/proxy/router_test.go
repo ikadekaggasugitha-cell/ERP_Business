@@ -223,6 +223,7 @@ func TestRouterExtendedServicesRouting(t *testing.T) {
 	t.Setenv("ASSET_SERVICE_URL", "http://127.0.0.1:18107")
 	t.Setenv("MAINTENANCE_SERVICE_URL", "http://127.0.0.1:18108")
 	t.Setenv("CRM_SERVICE_URL", "http://127.0.0.1:18109")
+	t.Setenv("OUTPUT_SERVICE_URL", "http://127.0.0.1:18112")
 
 	router, err := NewRouter()
 	if err != nil {
@@ -240,6 +241,9 @@ func TestRouterExtendedServicesRouting(t *testing.T) {
 		{"/api/v1/asset-movements", "127.0.0.1:18107"},
 		{"/api/v1/maintenance-work-orders", "127.0.0.1:18108"},
 		{"/api/v1/opportunities", "127.0.0.1:18109"},
+		{"/api/v1/output-templates", "127.0.0.1:18112"},
+		{"/api/v1/output-rules", "127.0.0.1:18112"},
+		{"/api/v1/output-jobs", "127.0.0.1:18112"},
 	}
 	for _, tc := range cases {
 		req := httptest.NewRequest(http.MethodGet, "http://gateway.local"+tc.path, nil)
@@ -253,4 +257,3 @@ func TestRouterExtendedServicesRouting(t *testing.T) {
 		}
 	}
 }
-

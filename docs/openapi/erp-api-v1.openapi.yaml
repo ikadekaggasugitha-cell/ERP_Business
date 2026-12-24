@@ -743,3 +743,31 @@ paths:
     post: { summary: Retry outbound webhook delivery with exponential backoff, responses: { "200": { description: OK } } }
   /api/v1/webhooks/inbound/{provider}:
     post: { summary: Receive HMAC-SHA256 verified inbound webhook callback, responses: { "202": { description: Accepted } } }
+  # Output Management (BRF+ PDF Form Engine) & Output Dispatch
+  /api/v1/output-templates:
+    get: { summary: List output templates, responses: { "200": { description: OK } } }
+    post: { summary: Create output template, responses: { "201": { description: Created } } }
+  /api/v1/output-templates/{id}:
+    get: { summary: Get output template, responses: { "200": { description: OK } } }
+    put: { summary: Update output template, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete output template, responses: { "204": { description: No Content } } }
+  /api/v1/output-rules:
+    get: { summary: List output determination rules, responses: { "200": { description: OK } } }
+    post: { summary: Create output determination rule, responses: { "201": { description: Created } } }
+  /api/v1/output-rules/{id}:
+    get: { summary: Get output determination rule, responses: { "200": { description: OK } } }
+    put: { summary: Update output determination rule, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete output determination rule, responses: { "204": { description: No Content } } }
+  /api/v1/output-jobs:
+    get: { summary: List output jobs, responses: { "200": { description: OK } } }
+    post: { summary: Create output job, responses: { "201": { description: Created } } }
+  /api/v1/output-jobs/{id}:
+    get: { summary: Get output job, responses: { "200": { description: OK } } }
+  /api/v1/output-jobs/{id}/render:
+    post: { summary: Render output job to PDF and archive to DMS, responses: { "200": { description: OK } } }
+  /api/v1/output-jobs/{id}/reprint:
+    post: { summary: Reprint rendered output job, responses: { "200": { description: OK } } }
+  /api/v1/output-jobs/{id}/dispatch:
+    post: { summary: Dispatch output job via PRINT/EMAIL/PORTAL, responses: { "200": { description: OK } } }
+  /api/v1/output-jobs/{id}/dispatches:
+    get: { summary: List output dispatch and reprint history, responses: { "200": { description: OK } } }

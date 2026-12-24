@@ -60,6 +60,7 @@ scrape_configs:
           - localization-service:8080
           - document-service:8080
           - notification-service:8080
+          - output-service:8080
         labels:
           component: microservice
 
@@ -100,6 +101,7 @@ scrape_configs:
           - host.docker.internal:8110
           - host.docker.internal:8111
           - host.docker.internal:8115
+          - host.docker.internal:8112
         labels:
           environment: local-compose
 

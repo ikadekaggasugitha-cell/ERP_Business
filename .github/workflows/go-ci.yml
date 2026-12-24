@@ -65,6 +65,7 @@ jobs:
           - crm-service
           - document-service
           - notification-service
+          - output-service
     defaults:
       run:
         working-directory: services/${{ matrix.service }}

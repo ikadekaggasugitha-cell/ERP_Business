@@ -58,6 +58,8 @@ images:
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-org-service
     newTag: "0.0.0-unset"
+  - name: ghcr.io/ikadekaggasugitha-cell/erp-output-service
+    newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-payroll-service
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-procurement-service

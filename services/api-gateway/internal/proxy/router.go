@@ -65,6 +65,7 @@ func NewRouter() (*Router, error) {
 		{"CRM_SERVICE_URL", "http://crm-service:8080", []string{"/leads", "/opportunities", "/customer-segments", "/interactions", "/support-cases", "/activity-tasks"}},
 		{"DOCUMENT_SERVICE_URL", "http://document-service:8080", []string{"/documents", "/attachments"}},
 		{"NOTIFICATION_SERVICE_URL", "http://notification-service:8080", []string{"/notifications", "/webhooks"}},
+		{"OUTPUT_SERVICE_URL", "http://output-service:8080", []string{"/output-templates", "/output-rules", "/output-jobs"}},
 	}
 
 	transport := &http.Transport{

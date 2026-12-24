@@ -321,6 +321,8 @@ func TestAllTopicsContainsExpectedDomainTopics(t *testing.T) {
 		eventbus.TopicFor("notification.webhook.received"),
 		eventbus.TopicFor("treasury.bank_account.upserted"),
 		eventbus.TopicFor("hr.compensation.updated"),
+		eventbus.TopicFor("output.document.rendered"),
+		eventbus.TopicFor("output.document.dispatched"),
 	}
 
 	seen := make(map[string]bool, len(AllTopics))
@@ -505,4 +507,3 @@ func parseStringSliceVar(t *testing.T, filePath, varName string) []string {
 	t.Fatalf("%s: var %s not found", filePath, varName)
 	return nil
 }
-

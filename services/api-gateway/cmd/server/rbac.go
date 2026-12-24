@@ -67,6 +67,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow.approve", "workflow:approve",
 		"reporting.read", "reporting:read",
+		"output:read",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -97,6 +98,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read", "output:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -112,6 +114,7 @@ var rolePermissions = map[string][]string{
 		"budget.read", "budget:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read", "output:write",
 		"procurement.read", "procurement:read",
 		"sales.read", "sales:read",
 		"inventory.read", "inventory:read",
@@ -130,6 +133,7 @@ var rolePermissions = map[string][]string{
 		"financialclose.read", "financialclose:read",
 		"reporting.read", "reporting:read",
 		"workflow:read", "workflow:write",
+		"output:read", "output:write",
 		"inventory.read", "inventory:read",
 		"procurement.read", "procurement:read",
 		"sales.read", "sales:read",
@@ -148,6 +152,7 @@ var rolePermissions = map[string][]string{
 		"budget.read", "budget:read",
 		"reporting.read", "reporting:read",
 		"workflow:read", "workflow:write",
+		"output:read",
 		"procurement.read", "procurement:read",
 		"sales.read", "sales:read",
 		"masterdata:read",
@@ -174,6 +179,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read", "output:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -184,6 +190,7 @@ var rolePermissions = map[string][]string{
 		"budget.read", "budget:read",
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
+		"output:read", "output:write",
 		"org.read", "org:read",
 	},
 	"PROCUREMENT_STAFF": {
@@ -192,6 +199,7 @@ var rolePermissions = map[string][]string{
 		"budget.read", "budget:read",
 		"masterdata:read",
 		"workflow:read", "workflow:write",
+		"output:read",
 		"org.read", "org:read",
 	},
 
@@ -205,6 +213,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -216,6 +225,7 @@ var rolePermissions = map[string][]string{
 		"maintenance.read", "maintenance:read",
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
+		"output:read",
 		"org.read", "org:read",
 	},
 	"WAREHOUSE_STAFF": {
@@ -225,6 +235,7 @@ var rolePermissions = map[string][]string{
 		"sales.read", "sales:read",
 		"masterdata:read",
 		"workflow:read",
+		"output:read",
 		"org.read", "org:read",
 	},
 
@@ -238,6 +249,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read", "masterdata:write",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read", "output:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -248,6 +260,7 @@ var rolePermissions = map[string][]string{
 		"inventory.read", "inventory:read",
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
+		"output:read", "output:write",
 		"org.read", "org:read",
 	},
 	"SALES_STAFF": {
@@ -257,6 +270,7 @@ var rolePermissions = map[string][]string{
 		"inventory.read", "inventory:read",
 		"masterdata:read",
 		"workflow:read", "workflow:write",
+		"output:read",
 		"org.read", "org:read",
 	},
 
@@ -272,6 +286,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read", "output:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -284,6 +299,7 @@ var rolePermissions = map[string][]string{
 		"procurement.read", "procurement:read",
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
+		"output:read",
 		"org.read", "org:read",
 	},
 	"OPERATIONS_STAFF": {
@@ -294,6 +310,7 @@ var rolePermissions = map[string][]string{
 		"asset.read", "asset:read",
 		"masterdata:read",
 		"workflow:read",
+		"output:read",
 		"org.read", "org:read",
 	},
 
@@ -303,6 +320,7 @@ var rolePermissions = map[string][]string{
 		"payroll:read", "payroll:write", "payroll:approve", "payroll.approve",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
+		"output:read", "output:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 		"user:read",
@@ -311,6 +329,7 @@ var rolePermissions = map[string][]string{
 		"hr:read", "hr:write",
 		"payroll:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
+		"output:read",
 		"org.read", "org:read",
 	},
 	"HR_STAFF": {
@@ -358,6 +377,7 @@ var rolePermissions = map[string][]string{
 		"audit.read", "audit:read",
 		"localization.read", "localization:read",
 		"reporting.read", "reporting:read",
+		"output:read",
 	},
 
 	// Business Read-Only Viewer (no Admin Portal, no Audit/Security/User/Payroll PII)
@@ -378,6 +398,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"localization.read", "localization:read",
 		"reporting.read", "reporting:read",
+		"output:read",
 		"org.read", "org:read",
 	},
 }

@@ -61,6 +61,7 @@ jobs:
           - { name: crm-service, context: services, service: crm-service }
           - { name: document-service, context: services, service: document-service }
           - { name: notification-service, context: services, service: notification-service }
+          - { name: output-service, context: services, service: output-service }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

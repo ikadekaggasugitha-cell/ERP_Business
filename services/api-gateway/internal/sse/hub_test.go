@@ -160,6 +160,8 @@ func TestDomainTopicsIncludesSynchronizedTopics(t *testing.T) {
 		"erp.notification.webhook.received.v1",
 		"erp.treasury.bank_account.upserted.v1",
 		"erp.hr.compensation.updated.v1",
+		"erp.output.document.rendered.v1",
+		"erp.output.document.dispatched.v1",
 	}
 	topicSet := make(map[string]bool, len(DomainTopics))
 	for _, topic := range DomainTopics {
@@ -272,5 +274,3 @@ func parseStringSliceVar(t *testing.T, filePath, varName string) []string {
 	t.Fatalf("%s: var %s not found", filePath, varName)
 	return nil
 }
-
-
