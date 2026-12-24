@@ -103,6 +103,7 @@ jobs:
           - gl_db
           - hr_db
           - inventory_db
+          - job_db
           - localization_db
           - maintenance_db
           - manufacturing_db
@@ -181,6 +182,7 @@ jobs:
           - gl_db
           - hr_db
           - inventory_db
+          - job_db
           - localization_db
           - maintenance_db
           - manufacturing_db

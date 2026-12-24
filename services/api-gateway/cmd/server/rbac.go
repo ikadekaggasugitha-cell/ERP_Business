@@ -68,6 +68,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow.approve", "workflow:approve",
 		"reporting.read", "reporting:read",
 		"output:read",
+		"job:read", "numberrange:read",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -99,6 +100,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -115,6 +117,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"procurement.read", "procurement:read",
 		"sales.read", "sales:read",
 		"inventory.read", "inventory:read",
@@ -134,6 +137,7 @@ var rolePermissions = map[string][]string{
 		"reporting.read", "reporting:read",
 		"workflow:read", "workflow:write",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"inventory.read", "inventory:read",
 		"procurement.read", "procurement:read",
 		"sales.read", "sales:read",
@@ -153,6 +157,7 @@ var rolePermissions = map[string][]string{
 		"reporting.read", "reporting:read",
 		"workflow:read", "workflow:write",
 		"output:read",
+		"job:read", "numberrange:read",
 		"procurement.read", "procurement:read",
 		"sales.read", "sales:read",
 		"masterdata:read",
@@ -180,6 +185,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -191,6 +197,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"org.read", "org:read",
 	},
 	"PROCUREMENT_STAFF": {
@@ -200,6 +207,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 
@@ -214,6 +222,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read",
+		"job:read", "numberrange:read",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -226,6 +235,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 	"WAREHOUSE_STAFF": {
@@ -236,6 +246,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 
@@ -250,6 +261,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -261,6 +273,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"org.read", "org:read",
 	},
 	"SALES_STAFF": {
@@ -271,6 +284,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 
@@ -287,6 +301,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 	},
@@ -300,6 +315,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 	"OPERATIONS_STAFF": {
@@ -311,6 +327,7 @@ var rolePermissions = map[string][]string{
 		"masterdata:read",
 		"workflow:read",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 
@@ -321,6 +338,7 @@ var rolePermissions = map[string][]string{
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"reporting.read", "reporting:read",
 		"output:read", "output:write",
+		"job:read", "job:write", "numberrange:read", "numberrange:write",
 		"localization.read", "localization:read",
 		"org.read", "org:read",
 		"user:read",
@@ -330,6 +348,7 @@ var rolePermissions = map[string][]string{
 		"payroll:read",
 		"workflow:read", "workflow:write", "workflow:approve", "workflow.approve",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 	"HR_STAFF": {
@@ -378,6 +397,7 @@ var rolePermissions = map[string][]string{
 		"localization.read", "localization:read",
 		"reporting.read", "reporting:read",
 		"output:read",
+		"job:read", "numberrange:read",
 	},
 
 	// Business Read-Only Viewer (no Admin Portal, no Audit/Security/User/Payroll PII)
@@ -399,6 +419,7 @@ var rolePermissions = map[string][]string{
 		"localization.read", "localization:read",
 		"reporting.read", "reporting:read",
 		"output:read",
+		"job:read", "numberrange:read",
 		"org.read", "org:read",
 	},
 }

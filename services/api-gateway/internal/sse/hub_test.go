@@ -162,6 +162,9 @@ func TestDomainTopicsIncludesSynchronizedTopics(t *testing.T) {
 		"erp.hr.compensation.updated.v1",
 		"erp.output.document.rendered.v1",
 		"erp.output.document.dispatched.v1",
+		"erp.job.run.triggered.v1",
+		"erp.job.run.completed.v1",
+		"erp.job.run.failed.v1",
 	}
 	topicSet := make(map[string]bool, len(DomainTopics))
 	for _, topic := range DomainTopics {

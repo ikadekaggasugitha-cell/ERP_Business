@@ -66,6 +66,7 @@ func NewRouter() (*Router, error) {
 		{"DOCUMENT_SERVICE_URL", "http://document-service:8080", []string{"/documents", "/attachments"}},
 		{"NOTIFICATION_SERVICE_URL", "http://notification-service:8080", []string{"/notifications", "/webhooks"}},
 		{"OUTPUT_SERVICE_URL", "http://output-service:8080", []string{"/output-templates", "/output-rules", "/output-jobs"}},
+		{"JOB_SCHEDULER_SERVICE_URL", "http://job-scheduler-service:8080", []string{"/job-definitions", "/job-runs", "/number-ranges"}},
 	}
 
 	transport := &http.Transport{

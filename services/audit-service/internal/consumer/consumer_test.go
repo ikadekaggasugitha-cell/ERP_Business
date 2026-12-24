@@ -323,6 +323,9 @@ func TestAllTopicsContainsExpectedDomainTopics(t *testing.T) {
 		eventbus.TopicFor("hr.compensation.updated"),
 		eventbus.TopicFor("output.document.rendered"),
 		eventbus.TopicFor("output.document.dispatched"),
+		eventbus.TopicFor("job.run.triggered"),
+		eventbus.TopicFor("job.run.completed"),
+		eventbus.TopicFor("job.run.failed"),
 	}
 
 	seen := make(map[string]bool, len(AllTopics))

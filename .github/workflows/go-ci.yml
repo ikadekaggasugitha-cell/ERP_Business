@@ -66,6 +66,7 @@ jobs:
           - document-service
           - notification-service
           - output-service
+          - job-scheduler-service
     defaults:
       run:
         working-directory: services/${{ matrix.service }}

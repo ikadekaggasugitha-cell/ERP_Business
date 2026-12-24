@@ -62,6 +62,7 @@ jobs:
           - { name: document-service, context: services, service: document-service }
           - { name: notification-service, context: services, service: notification-service }
           - { name: output-service, context: services, service: output-service }
+          - { name: job-scheduler-service, context: services, service: job-scheduler-service }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

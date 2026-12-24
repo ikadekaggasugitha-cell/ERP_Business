@@ -771,3 +771,35 @@ paths:
     post: { summary: Dispatch output job via PRINT/EMAIL/PORTAL, responses: { "200": { description: OK } } }
   /api/v1/output-jobs/{id}/dispatches:
     get: { summary: List output dispatch and reprint history, responses: { "200": { description: OK } } }
+  # Application Jobs (SM36/SM37) & Number Range Management (SNRO)
+  /api/v1/job-definitions:
+    get: { summary: List application job definitions, responses: { "200": { description: OK } } }
+    post: { summary: Create application job definition with optional schedule, responses: { "201": { description: Created } } }
+  /api/v1/job-definitions/{id}:
+    get: { summary: Get application job definition, responses: { "200": { description: OK } } }
+    put: { summary: Update application job definition and schedule, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete application job definition, responses: { "204": { description: No Content } } }
+  /api/v1/job-runs:
+    get: { summary: List application job runs, responses: { "200": { description: OK } } }
+    post: { summary: Create scheduled application job run, responses: { "201": { description: Created } } }
+  /api/v1/job-runs/{id}:
+    get: { summary: Get application job run, responses: { "200": { description: OK } } }
+  /api/v1/job-runs/{id}/trigger:
+    post: { summary: Trigger scheduled job run and emit job.run.triggered event, responses: { "200": { description: OK } } }
+  /api/v1/job-runs/{id}/complete:
+    post: { summary: Complete running job run and emit job.run.completed event, responses: { "200": { description: OK } } }
+  /api/v1/job-runs/{id}/fail:
+    post: { summary: Mark running job run failed and emit job.run.failed event, responses: { "200": { description: OK } } }
+  /api/v1/job-runs/{id}/cancel:
+    post: { summary: Cancel scheduled or running job run, responses: { "200": { description: OK } } }
+  /api/v1/job-runs/{id}/logs:
+    get: { summary: List job run execution logs, responses: { "200": { description: OK } } }
+  /api/v1/number-ranges:
+    get: { summary: List number range objects with intervals, responses: { "200": { description: OK } } }
+    post: { summary: Create number range object with intervals, responses: { "201": { description: Created } } }
+  /api/v1/number-ranges/{id}:
+    get: { summary: Get number range object with intervals, responses: { "200": { description: OK } } }
+    put: { summary: Update number range object, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete number range object, responses: { "204": { description: No Content } } }
+  /api/v1/number-ranges/{id}/next:
+    post: { summary: Allocate next formatted number from interval, responses: { "200": { description: OK } } }

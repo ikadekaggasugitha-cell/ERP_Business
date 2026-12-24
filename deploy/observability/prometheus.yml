@@ -61,6 +61,7 @@ scrape_configs:
           - document-service:8080
           - notification-service:8080
           - output-service:8080
+          - job-scheduler-service:8080
         labels:
           component: microservice
 
@@ -102,6 +103,7 @@ scrape_configs:
           - host.docker.internal:8111
           - host.docker.internal:8115
           - host.docker.internal:8112
+          - host.docker.internal:8113
         labels:
           environment: local-compose
 

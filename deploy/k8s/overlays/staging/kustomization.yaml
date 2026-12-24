@@ -46,6 +46,8 @@ images:
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-inventory-service
     newTag: "0.0.0-unset"
+  - name: ghcr.io/ikadekaggasugitha-cell/erp-job-scheduler-service
+    newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-localization-service
     newTag: "0.0.0-unset"
   - name: ghcr.io/ikadekaggasugitha-cell/erp-maintenance-service
