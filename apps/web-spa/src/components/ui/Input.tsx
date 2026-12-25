@@ -11,7 +11,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, error, numeric, leftIcon, rightAdornment, type = 'text', ...props }, ref) => {
     const baseInputClass = cn(
-      'w-full h-[var(--erp-control-h)] rounded-lg border bg-surface px-3 text-[length:var(--erp-control-text)] text-ink placeholder:text-ink-muted transition-colors',
+      'w-full h-[var(--erp-control-h)] min-h-11 sm:min-h-0 rounded-lg border bg-surface px-3 text-[length:var(--erp-control-text)] text-ink placeholder:text-ink-muted transition-colors',
       error
         ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'
         : 'border-border-strong hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-focus',

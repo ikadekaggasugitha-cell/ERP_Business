@@ -13,6 +13,7 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
 import { Route as AuthApRouteImport } from './routes/_auth/ap'
+import { Route as AuthApplicationJobsRouteImport } from './routes/_auth/application-jobs'
 import { Route as AuthArRouteImport } from './routes/_auth/ar'
 import { Route as AuthAssetsRouteImport } from './routes/_auth/assets'
 import { Route as AuthAuditRouteImport } from './routes/_auth/audit'
@@ -32,8 +33,11 @@ import { Route as AuthLocalizationRouteImport } from './routes/_auth/localizatio
 import { Route as AuthMaintenanceRouteImport } from './routes/_auth/maintenance'
 import { Route as AuthManufacturingRouteImport } from './routes/_auth/manufacturing'
 import { Route as AuthMasterdataRouteImport } from './routes/_auth/masterdata'
+import { Route as AuthMigrationCockpitRouteImport } from './routes/_auth/migration-cockpit'
 import { Route as AuthNotificationsRouteImport } from './routes/_auth/notifications'
+import { Route as AuthNumberRangesRouteImport } from './routes/_auth/number-ranges'
 import { Route as AuthOrganizationsRouteImport } from './routes/_auth/organizations'
+import { Route as AuthOutputManagementRouteImport } from './routes/_auth/output-management'
 import { Route as AuthPayrollRouteImport } from './routes/_auth/payroll'
 import { Route as AuthProcurementRouteImport } from './routes/_auth/procurement'
 import { Route as AuthProjectsRouteImport } from './routes/_auth/projects'
@@ -65,6 +69,11 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
 const AuthApRoute = AuthApRouteImport.update({
   id: '/ap',
   path: '/ap',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthApplicationJobsRoute = AuthApplicationJobsRouteImport.update({
+  id: '/application-jobs',
+  path: '/application-jobs',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthArRoute = AuthArRouteImport.update({
@@ -162,14 +171,29 @@ const AuthMasterdataRoute = AuthMasterdataRouteImport.update({
   path: '/masterdata',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthMigrationCockpitRoute = AuthMigrationCockpitRouteImport.update({
+  id: '/migration-cockpit',
+  path: '/migration-cockpit',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthNotificationsRoute = AuthNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthNumberRangesRoute = AuthNumberRangesRouteImport.update({
+  id: '/number-ranges',
+  path: '/number-ranges',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthOrganizationsRoute = AuthOrganizationsRouteImport.update({
   id: '/organizations',
   path: '/organizations',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthOutputManagementRoute = AuthOutputManagementRouteImport.update({
+  id: '/output-management',
+  path: '/output-management',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthPayrollRoute = AuthPayrollRouteImport.update({
@@ -246,6 +270,7 @@ const PublicTermsRoute = PublicTermsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
   '/ap': typeof AuthApRoute
+  '/application-jobs': typeof AuthApplicationJobsRoute
   '/ar': typeof AuthArRoute
   '/assets': typeof AuthAssetsRoute
   '/audit': typeof AuthAuditRoute
@@ -265,8 +290,11 @@ export interface FileRoutesByFullPath {
   '/maintenance': typeof AuthMaintenanceRoute
   '/manufacturing': typeof AuthManufacturingRoute
   '/masterdata': typeof AuthMasterdataRoute
+  '/migration-cockpit': typeof AuthMigrationCockpitRoute
   '/notifications': typeof AuthNotificationsRoute
+  '/number-ranges': typeof AuthNumberRangesRoute
   '/organizations': typeof AuthOrganizationsRoute
+  '/output-management': typeof AuthOutputManagementRoute
   '/payroll': typeof AuthPayrollRoute
   '/procurement': typeof AuthProcurementRoute
   '/projects': typeof AuthProjectsRoute
@@ -285,6 +313,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AuthIndexRoute
   '/ap': typeof AuthApRoute
+  '/application-jobs': typeof AuthApplicationJobsRoute
   '/ar': typeof AuthArRoute
   '/assets': typeof AuthAssetsRoute
   '/audit': typeof AuthAuditRoute
@@ -304,8 +333,11 @@ export interface FileRoutesByTo {
   '/maintenance': typeof AuthMaintenanceRoute
   '/manufacturing': typeof AuthManufacturingRoute
   '/masterdata': typeof AuthMasterdataRoute
+  '/migration-cockpit': typeof AuthMigrationCockpitRoute
   '/notifications': typeof AuthNotificationsRoute
+  '/number-ranges': typeof AuthNumberRangesRoute
   '/organizations': typeof AuthOrganizationsRoute
+  '/output-management': typeof AuthOutputManagementRoute
   '/payroll': typeof AuthPayrollRoute
   '/procurement': typeof AuthProcurementRoute
   '/projects': typeof AuthProjectsRoute
@@ -326,6 +358,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
   '/_auth/ap': typeof AuthApRoute
+  '/_auth/application-jobs': typeof AuthApplicationJobsRoute
   '/_auth/ar': typeof AuthArRoute
   '/_auth/assets': typeof AuthAssetsRoute
   '/_auth/audit': typeof AuthAuditRoute
@@ -345,8 +378,11 @@ export interface FileRoutesById {
   '/_auth/maintenance': typeof AuthMaintenanceRoute
   '/_auth/manufacturing': typeof AuthManufacturingRoute
   '/_auth/masterdata': typeof AuthMasterdataRoute
+  '/_auth/migration-cockpit': typeof AuthMigrationCockpitRoute
   '/_auth/notifications': typeof AuthNotificationsRoute
+  '/_auth/number-ranges': typeof AuthNumberRangesRoute
   '/_auth/organizations': typeof AuthOrganizationsRoute
+  '/_auth/output-management': typeof AuthOutputManagementRoute
   '/_auth/payroll': typeof AuthPayrollRoute
   '/_auth/procurement': typeof AuthProcurementRoute
   '/_auth/projects': typeof AuthProjectsRoute
@@ -368,6 +404,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/ap'
+    | '/application-jobs'
     | '/ar'
     | '/assets'
     | '/audit'
@@ -387,8 +424,11 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/manufacturing'
     | '/masterdata'
+    | '/migration-cockpit'
     | '/notifications'
+    | '/number-ranges'
     | '/organizations'
+    | '/output-management'
     | '/payroll'
     | '/procurement'
     | '/projects'
@@ -407,6 +447,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/ap'
+    | '/application-jobs'
     | '/ar'
     | '/assets'
     | '/audit'
@@ -426,8 +467,11 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/manufacturing'
     | '/masterdata'
+    | '/migration-cockpit'
     | '/notifications'
+    | '/number-ranges'
     | '/organizations'
+    | '/output-management'
     | '/payroll'
     | '/procurement'
     | '/projects'
@@ -447,6 +491,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_public'
     | '/_auth/ap'
+    | '/_auth/application-jobs'
     | '/_auth/ar'
     | '/_auth/assets'
     | '/_auth/audit'
@@ -466,8 +511,11 @@ export interface FileRouteTypes {
     | '/_auth/maintenance'
     | '/_auth/manufacturing'
     | '/_auth/masterdata'
+    | '/_auth/migration-cockpit'
     | '/_auth/notifications'
+    | '/_auth/number-ranges'
     | '/_auth/organizations'
+    | '/_auth/output-management'
     | '/_auth/payroll'
     | '/_auth/procurement'
     | '/_auth/projects'
@@ -518,6 +566,13 @@ declare module '@tanstack/react-router' {
       path: '/ap'
       fullPath: '/ap'
       preLoaderRoute: typeof AuthApRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/application-jobs': {
+      id: '/_auth/application-jobs'
+      path: '/application-jobs'
+      fullPath: '/application-jobs'
+      preLoaderRoute: typeof AuthApplicationJobsRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/ar': {
@@ -653,6 +708,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthMasterdataRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/migration-cockpit': {
+      id: '/_auth/migration-cockpit'
+      path: '/migration-cockpit'
+      fullPath: '/migration-cockpit'
+      preLoaderRoute: typeof AuthMigrationCockpitRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/notifications': {
       id: '/_auth/notifications'
       path: '/notifications'
@@ -660,11 +722,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthNotificationsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/number-ranges': {
+      id: '/_auth/number-ranges'
+      path: '/number-ranges'
+      fullPath: '/number-ranges'
+      preLoaderRoute: typeof AuthNumberRangesRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/organizations': {
       id: '/_auth/organizations'
       path: '/organizations'
       fullPath: '/organizations'
       preLoaderRoute: typeof AuthOrganizationsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/output-management': {
+      id: '/_auth/output-management'
+      path: '/output-management'
+      fullPath: '/output-management'
+      preLoaderRoute: typeof AuthOutputManagementRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/payroll': {
@@ -770,6 +846,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthRouteChildren {
   AuthApRoute: typeof AuthApRoute
+  AuthApplicationJobsRoute: typeof AuthApplicationJobsRoute
   AuthArRoute: typeof AuthArRoute
   AuthAssetsRoute: typeof AuthAssetsRoute
   AuthAuditRoute: typeof AuthAuditRoute
@@ -789,8 +866,11 @@ interface AuthRouteChildren {
   AuthMaintenanceRoute: typeof AuthMaintenanceRoute
   AuthManufacturingRoute: typeof AuthManufacturingRoute
   AuthMasterdataRoute: typeof AuthMasterdataRoute
+  AuthMigrationCockpitRoute: typeof AuthMigrationCockpitRoute
   AuthNotificationsRoute: typeof AuthNotificationsRoute
+  AuthNumberRangesRoute: typeof AuthNumberRangesRoute
   AuthOrganizationsRoute: typeof AuthOrganizationsRoute
+  AuthOutputManagementRoute: typeof AuthOutputManagementRoute
   AuthPayrollRoute: typeof AuthPayrollRoute
   AuthProcurementRoute: typeof AuthProcurementRoute
   AuthProjectsRoute: typeof AuthProjectsRoute
@@ -807,6 +887,7 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthApRoute: AuthApRoute,
+  AuthApplicationJobsRoute: AuthApplicationJobsRoute,
   AuthArRoute: AuthArRoute,
   AuthAssetsRoute: AuthAssetsRoute,
   AuthAuditRoute: AuthAuditRoute,
@@ -826,8 +907,11 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthMaintenanceRoute: AuthMaintenanceRoute,
   AuthManufacturingRoute: AuthManufacturingRoute,
   AuthMasterdataRoute: AuthMasterdataRoute,
+  AuthMigrationCockpitRoute: AuthMigrationCockpitRoute,
   AuthNotificationsRoute: AuthNotificationsRoute,
+  AuthNumberRangesRoute: AuthNumberRangesRoute,
   AuthOrganizationsRoute: AuthOrganizationsRoute,
+  AuthOutputManagementRoute: AuthOutputManagementRoute,
   AuthPayrollRoute: AuthPayrollRoute,
   AuthProcurementRoute: AuthProcurementRoute,
   AuthProjectsRoute: AuthProjectsRoute,

@@ -34,7 +34,7 @@ export function Breadcrumbs({ items, className, showHome = true }: BreadcrumbsPr
             {hasRouter ? (
               <Link
                 to="/"
-                className="inline-flex items-center text-ink-muted hover:text-ink transition-colors"
+                className="inline-flex min-h-11 min-w-11 -my-3.5 sm:min-h-0 sm:min-w-0 sm:my-0 items-center justify-center text-ink-muted hover:text-ink transition-colors"
                 aria-label="Home"
               >
                 <Home className="h-3.5 w-3.5" />
@@ -42,7 +42,7 @@ export function Breadcrumbs({ items, className, showHome = true }: BreadcrumbsPr
             ) : (
               <a
                 href="/"
-                className="inline-flex items-center text-ink-muted hover:text-ink transition-colors"
+                className="inline-flex min-h-11 min-w-11 -my-3.5 sm:min-h-0 sm:min-w-0 sm:my-0 items-center justify-center text-ink-muted hover:text-ink transition-colors"
                 aria-label="Home"
               >
                 <Home className="h-3.5 w-3.5" />

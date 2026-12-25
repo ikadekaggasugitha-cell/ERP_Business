@@ -29,7 +29,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex shrink-0 items-center justify-center whitespace-nowrap text-xs font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50',
+      'inline-flex min-h-11 sm:min-h-0 shrink-0 items-center justify-center whitespace-nowrap text-xs font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50',
       variant === 'pills'
         ? 'rounded-md border border-transparent px-2.5 py-1 text-ink-muted hover:text-ink data-[state=active]:bg-surface data-[state=active]:text-accent data-[state=active]:border-accent-border'
         : 'border-b-2 border-transparent px-3 py-2 text-ink-2 hover:text-ink data-[state=active]:border-accent data-[state=active]:text-accent',

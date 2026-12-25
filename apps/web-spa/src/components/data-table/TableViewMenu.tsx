@@ -217,6 +217,7 @@ export function TableViewMenu({
       <Button
         variant="secondary"
         size="sm"
+        className="min-h-11 sm:min-h-0"
         aria-expanded={open}
         aria-controls={panelId}
         leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}

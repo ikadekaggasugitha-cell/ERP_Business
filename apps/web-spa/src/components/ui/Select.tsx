@@ -50,7 +50,7 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={error || undefined}
         className={cn(
-          'flex h-[var(--erp-control-h)] w-full items-center justify-between gap-2 rounded-lg border bg-surface px-3 text-left text-[length:var(--erp-control-text)] text-ink transition-colors cursor-pointer [&>span]:truncate [&>span]:min-w-0',
+          'flex h-[var(--erp-control-h)] min-h-11 sm:min-h-0 w-full items-center justify-between gap-2 rounded-lg border bg-surface px-3 text-left text-[length:var(--erp-control-text)] text-ink transition-colors cursor-pointer [&>span]:truncate [&>span]:min-w-0',
           'data-placeholder:text-ink-muted',
           error
             ? 'border-bad focus-visible:outline-2 focus-visible:outline-bad'

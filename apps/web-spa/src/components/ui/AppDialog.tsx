@@ -97,7 +97,7 @@ export function AppDialog({
 
                 <DialogPrimitive.Close
                   aria-label={t('app.closeDialog')}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
+                  className="inline-flex h-7 w-7 min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </DialogPrimitive.Close>

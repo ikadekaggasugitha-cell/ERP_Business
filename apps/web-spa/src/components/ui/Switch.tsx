@@ -19,9 +19,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150',
-          checked ? 'bg-accent' : 'bg-border-strong',
-          'disabled:cursor-not-allowed disabled:opacity-55',
+          'relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-55 sm:h-6 sm:w-11',
           className
         )}
         {...props}
@@ -29,10 +27,17 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         <span
           aria-hidden="true"
           className={cn(
-            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface transition-transform duration-150',
-            checked ? 'translate-x-5' : 'translate-x-0'
+            'inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-150',
+            checked ? 'bg-accent' : 'bg-border-strong'
           )}
-        />
+        >
+          <span
+            className={cn(
+              'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface transition-transform duration-150',
+              checked ? 'translate-x-5' : 'translate-x-0'
+            )}
+          />
+        </span>
       </button>
     );
   }
