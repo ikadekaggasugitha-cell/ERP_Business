@@ -100,3 +100,70 @@ CREATE TABLE trs.processed_event (
     processed_at timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
 );
+
+CREATE TABLE trs.cash_forecast_line (
+    id               uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid          NOT NULL,
+    source_type      varchar(20)   NOT NULL,
+    source_ref       varchar(100)  NOT NULL,
+    direction        varchar(10)   NOT NULL,
+    amount           numeric(20,4) NOT NULL,
+    currency_code    varchar(3)    NOT NULL DEFAULT 'IDR',
+    expected_date    date          NOT NULL,
+    status           varchar(20)   NOT NULL DEFAULT 'Open',
+    description      text,
+    created_at       timestamptz   NOT NULL DEFAULT now(),
+    created_by       uuid          NOT NULL,
+    updated_at       timestamptz   NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, source_type, source_ref)
+);
+
+CREATE TABLE trs.loan_contract (
+    id                uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id   uuid          NOT NULL,
+    loan_no           varchar(50)   NOT NULL,
+    lender_name       varchar(150)  NOT NULL,
+    principal_amount  numeric(20,4) NOT NULL,
+    currency_code     varchar(3)    NOT NULL DEFAULT 'IDR',
+    interest_rate     numeric(10,4) NOT NULL DEFAULT 0,
+    term_months       integer       NOT NULL,
+    start_date        date          NOT NULL,
+    maturity_date     date          NOT NULL,
+    payment_frequency varchar(20)   NOT NULL DEFAULT 'Monthly',
+    status            varchar(20)   NOT NULL DEFAULT 'Active',
+    notes             text,
+    created_at        timestamptz   NOT NULL DEFAULT now(),
+    created_by        uuid          NOT NULL,
+    updated_at        timestamptz   NOT NULL DEFAULT now(),
+    updated_by        uuid,
+    deleted_at        timestamptz,
+    row_version       integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, loan_no)
+);
+
+CREATE TABLE trs.fx_hedge_contract (
+    id               uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid          NOT NULL,
+    hedge_no         varchar(50)   NOT NULL,
+    hedge_type       varchar(20)   NOT NULL,
+    currency_pair    varchar(10)   NOT NULL,
+    notional_amount  numeric(20,4) NOT NULL,
+    contracted_rate  numeric(20,6) NOT NULL,
+    settlement_date  date          NOT NULL,
+    counterparty     varchar(150)  NOT NULL,
+    status           varchar(20)   NOT NULL DEFAULT 'Active',
+    notes            text,
+    created_at       timestamptz   NOT NULL DEFAULT now(),
+    created_by       uuid          NOT NULL,
+    updated_at       timestamptz   NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, hedge_no)
+);

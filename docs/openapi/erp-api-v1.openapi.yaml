@@ -412,6 +412,21 @@ paths:
       summary: List AR dunning runs
       responses:
         "200": { description: OK }
+  /api/v1/credit-accounts:
+    get: { summary: List FSCM credit accounts, responses: { "200": { description: OK } } }
+    post: { summary: Create credit account, responses: { "201": { description: Created } } }
+  /api/v1/credit-accounts/{id}:
+    get: { summary: Get credit account with exposure, responses: { "200": { description: OK } } }
+    put: { summary: Update credit account limit and settings, responses: { "200": { description: OK } } }
+  /api/v1/credit-accounts/{id}/exposure:
+    get: { summary: Compute customer credit exposure, responses: { "200": { description: OK } } }
+  /api/v1/credit-blocked-documents:
+    get: { summary: List credit-blocked documents, responses: { "200": { description: OK } } }
+    post: { summary: Block document due to credit limit breach, responses: { "201": { description: Created } } }
+  /api/v1/credit-blocked-documents/{id}:
+    get: { summary: Get credit-blocked document, responses: { "200": { description: OK } } }
+  /api/v1/credit-blocked-documents/{id}/release:
+    post: { summary: "Release credit-blocked document (permission credit:release, SoD)", responses: { "200": { description: OK } } }
   # COA & Fiscal Service
   /api/v1/charts-of-accounts:
     get: { summary: List charts of accounts, responses: { "200": { description: OK } } }
@@ -473,6 +488,29 @@ paths:
     get: { summary: List MT940/CSV bank statement lines, responses: { "200": { description: OK } } }
   /api/v1/cash-position:
     get: { summary: Get treasury cash position, responses: { "200": { description: OK } } }
+  /api/v1/cash-forecast:
+    get: { summary: Get cash flow forecast from open PO/SO/AP/AR lines and pending payments, responses: { "200": { description: OK } } }
+  /api/v1/cash-forecast-lines:
+    get: { summary: List cash forecast lines, responses: { "200": { description: OK } } }
+    post: { summary: Create cash forecast line, responses: { "201": { description: Created } } }
+  /api/v1/cash-forecast-lines/{id}:
+    get: { summary: Get cash forecast line, responses: { "200": { description: OK } } }
+    put: { summary: Update cash forecast line, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete cash forecast line, responses: { "204": { description: No Content } } }
+  /api/v1/loan-contracts:
+    get: { summary: List loan contracts, responses: { "200": { description: OK } } }
+    post: { summary: Create loan contract, responses: { "201": { description: Created } } }
+  /api/v1/loan-contracts/{id}:
+    get: { summary: Get loan contract, responses: { "200": { description: OK } } }
+    put: { summary: Update loan contract, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete loan contract, responses: { "204": { description: No Content } } }
+  /api/v1/fx-hedge-contracts:
+    get: { summary: List FX hedge contracts, responses: { "200": { description: OK } } }
+    post: { summary: Create FX hedge contract, responses: { "201": { description: Created } } }
+  /api/v1/fx-hedge-contracts/{id}:
+    get: { summary: Get FX hedge contract, responses: { "200": { description: OK } } }
+    put: { summary: Update FX hedge contract, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete FX hedge contract, responses: { "204": { description: No Content } } }
   # User, Security, Masterdata, Org, Workflow Services
   /api/v1/users:
     get: { summary: List users, responses: { "200": { description: OK } } }
@@ -508,6 +546,20 @@ paths:
     delete: { summary: Remove partner function, responses: { "204": { description: No Content } } }
   /api/v1/items:
     get: { summary: List master items, responses: { "200": { description: OK } } }
+  /api/v1/items/{id}/views:
+    get: { summary: List material views per plant/sales org/warehouse, responses: { "200": { description: OK } } }
+    post: { summary: Create material view, responses: { "201": { description: Created } } }
+  /api/v1/items/{id}/views/{viewId}:
+    delete: { summary: Delete material view, responses: { "204": { description: No Content } } }
+  /api/v1/items/{id}/variant-characteristics:
+    get: { summary: List LO-VC variant characteristics, responses: { "200": { description: OK } } }
+    post: { summary: Create variant characteristic, responses: { "201": { description: Created } } }
+  /api/v1/items/{id}/variant-characteristics/{characteristicId}:
+    delete: { summary: Delete variant characteristic, responses: { "204": { description: No Content } } }
+  /api/v1/items/{id}/uoms:
+    post: { summary: Create alternative unit of measure with exact rational conversion, responses: { "201": { description: Created } } }
+  /api/v1/items/{id}/uom-conversions:
+    get: { summary: Convert quantity between units of measure, responses: { "200": { description: OK } } }
   /api/v1/organization-types:
     get: { summary: List organization types, responses: { "200": { description: OK } } }
   /api/v1/organizations:
@@ -545,6 +597,29 @@ paths:
     get: { summary: List outline agreements, responses: { "200": { description: OK } } }
   /api/v1/supplier-evaluations:
     get: { summary: List supplier evaluations, responses: { "200": { description: OK } } }
+  /api/v1/purchasing-info-records:
+    get: { summary: List purchasing info records (PIR), responses: { "200": { description: OK } } }
+    post: { summary: Create purchasing info record, responses: { "201": { description: Created } } }
+  /api/v1/purchasing-info-records/{id}:
+    get: { summary: Get purchasing info record, responses: { "200": { description: OK } } }
+    put: { summary: Update purchasing info record, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete purchasing info record, responses: { "204": { description: No Content } } }
+  /api/v1/purchase-orders/{id}/delivery-costs:
+    get: { summary: List planned delivery costs, responses: { "200": { description: OK } } }
+    post: { summary: Create planned delivery cost, responses: { "201": { description: Created } } }
+  /api/v1/purchase-orders/{id}/delivery-costs/{costId}:
+    delete: { summary: Delete planned delivery cost, responses: { "204": { description: No Content } } }
+  /api/v1/purchase-orders/{id}/landed-costs:
+    get: { summary: Compute allocated landed cost, responses: { "200": { description: OK } } }
+  /api/v1/purchase-orders/{id}/subcontract-components:
+    get: { summary: List subcontracting components, responses: { "200": { description: OK } } }
+    post: { summary: Add subcontracting component, responses: { "201": { description: Created } } }
+  /api/v1/purchase-orders/{id}/subcontract-components/{componentId}/issue:
+    post: { summary: Issue subcontracting component to vendor, responses: { "200": { description: OK } } }
+  /api/v1/purchase-orders/{id}/ers-settlement:
+    get: { summary: Get ERS settlement status, responses: { "200": { description: OK } } }
+  /api/v1/purchase-orders/{id}/ers-settle:
+    post: { summary: Settle evaluated receipt settlement, responses: { "200": { description: OK } } }
   # Inventory Service (incl. EWM & QM)
   /api/v1/warehouses:
     get: { summary: List warehouses, responses: { "200": { description: OK } } }
@@ -564,6 +639,54 @@ paths:
     get: { summary: List QM inspection plans, responses: { "200": { description: OK } } }
   /api/v1/inspection-lots:
     get: { summary: List QM inspection lots, responses: { "200": { description: OK } } }
+  /api/v1/handling-units:
+    get: { summary: List EWM handling units, responses: { "200": { description: OK } } }
+    post: { summary: Create handling unit (SSCC), responses: { "201": { description: Created } } }
+  /api/v1/handling-units/{id}:
+    get: { summary: Get handling unit, responses: { "200": { description: OK } } }
+  /api/v1/handling-units/{id}/children:
+    get: { summary: List nested child handling units, responses: { "200": { description: OK } } }
+  /api/v1/handling-units/{id}/parent:
+    put: { summary: Reparent handling unit with cycle guard, responses: { "200": { description: OK } } }
+  /api/v1/serial-numbers:
+    get: { summary: List serial numbers, responses: { "200": { description: OK } } }
+    post: { summary: Register serial number, responses: { "201": { description: Created } } }
+  /api/v1/serial-numbers/{id}:
+    get: { summary: Get serial number, responses: { "200": { description: OK } } }
+  /api/v1/serial-numbers/{id}/transition:
+    post: { summary: Transition serial number status, responses: { "200": { description: OK } } }
+  /api/v1/pick-waves:
+    get: { summary: List pick waves, responses: { "200": { description: OK } } }
+    post: { summary: Create pick wave, responses: { "201": { description: Created } } }
+  /api/v1/pick-waves/{id}:
+    get: { summary: Get pick wave, responses: { "200": { description: OK } } }
+  /api/v1/pick-waves/{id}/lines/{lineId}/pick:
+    post: { summary: Pick pick-wave line, responses: { "200": { description: OK } } }
+  /api/v1/special-stocks:
+    get: { summary: List special stock balances, responses: { "200": { description: OK } } }
+    post: { summary: Create special stock balance, responses: { "201": { description: Created } } }
+  /api/v1/special-stocks/{id}:
+    get: { summary: Get special stock balance, responses: { "200": { description: OK } } }
+  /api/v1/special-stocks/{id}/issue:
+    post: { summary: Issue special stock, responses: { "200": { description: OK } } }
+  /api/v1/qm-certificates:
+    get: { summary: List QM certificates (CoA), responses: { "200": { description: OK } } }
+    post: { summary: Create QM certificate, responses: { "201": { description: Created } } }
+  /api/v1/qm-certificates/{id}:
+    get: { summary: Get QM certificate, responses: { "200": { description: OK } } }
+  /api/v1/qm-certificates/{id}/issue:
+    post: { summary: Issue QM certificate, responses: { "200": { description: OK } } }
+  /api/v1/capa-notifications:
+    get: { summary: List QM CAPA (8D) notifications, responses: { "200": { description: OK } } }
+    post: { summary: Create CAPA notification, responses: { "201": { description: Created } } }
+  /api/v1/capa-notifications/{id}:
+    get: { summary: Get CAPA notification, responses: { "200": { description: OK } } }
+    put: { summary: Update CAPA notification (8D stages), responses: { "200": { description: OK } } }
+  /api/v1/inspection-plans/{id}/skip-lot:
+    get: { summary: Get dynamic skip-lot state, responses: { "200": { description: OK } } }
+    put: { summary: Update dynamic skip-lot state, responses: { "200": { description: OK } } }
+  /api/v1/inspection-plans/{id}/skip-lot-result:
+    post: { summary: Apply inspection result to skip-lot state, responses: { "200": { description: OK } } }
   # Manufacturing Service
   /api/v1/bill-of-materials:
     get: { summary: List BOMs, responses: { "200": { description: OK } } }
@@ -573,6 +696,25 @@ paths:
     get: { summary: List work centers, responses: { "200": { description: OK } } }
   /api/v1/routings:
     get: { summary: List routings, responses: { "200": { description: OK } } }
+  /api/v1/work-orders/mto:
+    post: { summary: Create make-to-order work order, responses: { "201": { description: Created } } }
+  /api/v1/work-orders/{id}/mto:
+    get: { summary: Get MTO work-order detail, responses: { "200": { description: OK } } }
+  /api/v1/work-orders/{id}/mto/schedule:
+    put: { summary: Schedule MTO work order, responses: { "200": { description: OK } } }
+  /api/v1/bill-of-materials/{id}/co-products:
+    get: { summary: List BOM co-products/by-products, responses: { "200": { description: OK } } }
+    post: { summary: Add BOM co-product/by-product, responses: { "201": { description: Created } } }
+  /api/v1/repetitive-orders:
+    get: { summary: List repetitive manufacturing orders, responses: { "200": { description: OK } } }
+    post: { summary: Create repetitive manufacturing order, responses: { "201": { description: Created } } }
+  /api/v1/repetitive-orders/{id}:
+    get: { summary: Get repetitive manufacturing order, responses: { "200": { description: OK } } }
+  /api/v1/repetitive-orders/{id}/backflush:
+    post: { summary: Backflush repetitive order, responses: { "200": { description: OK } } }
+  /api/v1/capacity-schedule:
+    get: { summary: List finite capacity schedules, responses: { "200": { description: OK } } }
+    post: { summary: Plan finite capacity schedule, responses: { "201": { description: Created } } }
   # Sales Service
   /api/v1/sales-orders:
     get: { summary: List sales orders, responses: { "200": { description: OK } } }
@@ -586,6 +728,22 @@ paths:
     get: { summary: List TM freight orders, responses: { "200": { description: OK } } }
   /api/v1/sales-returns:
     get: { summary: List RMA sales returns, responses: { "200": { description: OK } } }
+  /api/v1/condition-contracts:
+    get: { summary: List condition contracts (CCM rebates/royalties), responses: { "200": { description: OK } } }
+    post: { summary: Create condition contract, responses: { "201": { description: Created } } }
+  /api/v1/condition-contracts/{id}:
+    get: { summary: Get condition contract, responses: { "200": { description: OK } } }
+  /api/v1/condition-contracts/{id}/settle:
+    post: { summary: Settle condition contract rebate/royalty, responses: { "200": { description: OK } } }
+  /api/v1/billing-plans:
+    get: { summary: List billing plans, responses: { "200": { description: OK } } }
+    post: { summary: Create billing plan, responses: { "201": { description: Created } } }
+  /api/v1/billing-plans/{id}:
+    get: { summary: Get billing plan, responses: { "200": { description: OK } } }
+  /api/v1/billing-plans/{id}/cancel:
+    post: { summary: Cancel billing plan, responses: { "200": { description: OK } } }
+  /api/v1/sales-orders/{id}/drop-ship:
+    put: { summary: Update third-party/drop-ship order flag, responses: { "200": { description: OK } } }
   # HR & Payroll Services
   /api/v1/employees:
     get: { summary: List employees (PII decrypted & masked), responses: { "200": { description: OK } } }
@@ -687,6 +845,13 @@ paths:
     get: { summary: List asset verifications, responses: { "200": { description: OK } } }
   /api/v1/functional-locations:
     get: { summary: List functional locations, responses: { "200": { description: OK } } }
+  /api/v1/equipment-boms:
+    get: { summary: List equipment BOMs, responses: { "200": { description: OK } } }
+    post: { summary: Create equipment BOM with lines, responses: { "201": { description: Created } } }
+  /api/v1/equipment-boms/{id}:
+    get: { summary: Get equipment BOM, responses: { "200": { description: OK } } }
+    put: { summary: Update equipment BOM, responses: { "200": { description: OK } } }
+    delete: { summary: Soft-delete equipment BOM, responses: { "204": { description: No Content } } }
   /api/v1/maintenance-schedules:
     get: { summary: List maintenance schedules, responses: { "200": { description: OK } } }
   /api/v1/maintenance-work-orders:
@@ -695,6 +860,14 @@ paths:
     get: { summary: List maintenance checklists, responses: { "200": { description: OK } } }
   /api/v1/maintenance-notifications:
     get: { summary: List maintenance notifications, responses: { "200": { description: OK } } }
+  /api/v1/measuring-points:
+    get: { summary: List measuring points/counters, responses: { "200": { description: OK } } }
+    post: { summary: Create measuring point, responses: { "201": { description: Created } } }
+  /api/v1/measuring-points/{id}:
+    get: { summary: Get measuring point, responses: { "200": { description: OK } } }
+  /api/v1/measuring-points/{id}/readings:
+    get: { summary: List measurement readings, responses: { "200": { description: OK } } }
+    post: { summary: Record measurement reading (monotonic counter validation), responses: { "201": { description: Created } } }
   /api/v1/leads:
     get: { summary: List CRM leads, responses: { "200": { description: OK } } }
   /api/v1/opportunities:

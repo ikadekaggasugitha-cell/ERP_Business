@@ -30,6 +30,14 @@ type fakeInvStore struct {
 	plans      []inventorydb.ListInspectionPlansRow
 	lots       map[uuid.UUID]inventorydb.ListInspectionLotsRow
 	outbox     []inventorydb.InsertOutboxParams
+
+	hus       map[uuid.UUID]inventorydb.GetHandlingUnitRow
+	serials   map[uuid.UUID]inventorydb.GetSerialNumberRow
+	waves     map[uuid.UUID]inventorydb.GetPickWaveRow
+	waveLines map[uuid.UUID][]inventorydb.ListPickWaveLinesRow
+	specials  map[uuid.UUID]inventorydb.GetSpecialStockBalanceRow
+	certs     map[uuid.UUID]inventorydb.GetQMCertificateRow
+	capas     map[uuid.UUID]inventorydb.GetCAPANotificationRow
 }
 
 func newFakeInvStore() *fakeInvStore {
@@ -551,4 +559,3 @@ func TestInventoryBalanceMovementAndReservationFlow(t *testing.T) {
 		t.Fatalf("release expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
-

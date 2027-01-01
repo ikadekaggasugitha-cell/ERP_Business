@@ -153,3 +153,45 @@ CREATE TABLE ar.dunning_notice (
     row_version     integer       NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE ar.credit_account (
+    id                  uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id     uuid          NOT NULL,
+    customer_id         uuid          NOT NULL,
+    credit_control_area varchar(20)   NOT NULL DEFAULT 'DEFAULT',
+    credit_limit        numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code       varchar(3)    NOT NULL DEFAULT 'IDR',
+    risk_category       varchar(15)   NOT NULL DEFAULT 'Low',
+    status              varchar(20)   NOT NULL DEFAULT 'Active',
+    created_at          timestamptz   NOT NULL DEFAULT now(),
+    created_by          uuid          NOT NULL,
+    updated_at          timestamptz   NOT NULL DEFAULT now(),
+    updated_by          uuid,
+    deleted_at          timestamptz,
+    row_version         integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE ar.credit_blocked_document (
+    id                  uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id     uuid          NOT NULL,
+    credit_control_area varchar(20)   NOT NULL DEFAULT 'DEFAULT',
+    customer_id         uuid          NOT NULL,
+    source_service      varchar(30)   NOT NULL DEFAULT 'sales-service',
+    document_type       varchar(30)   NOT NULL,
+    document_id         uuid          NOT NULL,
+    document_no         varchar(80)   NOT NULL,
+    exposure_amount     numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code       varchar(3)    NOT NULL DEFAULT 'IDR',
+    block_reason        text          NOT NULL DEFAULT '',
+    status              varchar(20)   NOT NULL DEFAULT 'Blocked',
+    released_by         uuid,
+    released_at         timestamptz,
+    created_at          timestamptz   NOT NULL DEFAULT now(),
+    created_by          uuid          NOT NULL,
+    updated_at          timestamptz   NOT NULL DEFAULT now(),
+    updated_by          uuid,
+    deleted_at          timestamptz,
+    row_version         integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

@@ -39,6 +39,21 @@ type Store interface {
 	ConsumeOutlineAgreementAmount(ctx context.Context, scope []uuid.UUID, id uuid.UUID, amount pgtype.Numeric, actor uuid.UUID) (procurementdb.ConsumeOutlineAgreementRow, error)
 	CreateSupplierEvaluation(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateSupplierEvaluationParams) (procurementdb.CreateSupplierEvaluationRow, error)
 	ListSupplierEvaluationsWithCount(ctx context.Context, scope []uuid.UUID, arg procurementdb.ListSupplierEvaluationsParams) ([]procurementdb.ListSupplierEvaluationsRow, int64, error)
+
+	CreatePIRAndEmit(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreatePurchasingInfoRecordParams, ev procurementdb.InsertOutboxParams) (procurementdb.CreatePurchasingInfoRecordRow, error)
+	GetPIR(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (procurementdb.GetPurchasingInfoRecordRow, error)
+	ListPIRsWithCount(ctx context.Context, scope []uuid.UUID, arg procurementdb.ListPurchasingInfoRecordsParams) ([]procurementdb.ListPurchasingInfoRecordsRow, int64, error)
+	DeletePIRAndEmit(ctx context.Context, scope []uuid.UUID, arg procurementdb.DeletePurchasingInfoRecordParams, ev procurementdb.InsertOutboxParams) (int64, error)
+	CreatePlannedDeliveryCostAndEmit(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreatePlannedDeliveryCostParams, ev procurementdb.InsertOutboxParams) (procurementdb.CreatePlannedDeliveryCostRow, error)
+	GetPlannedDeliveryCost(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (procurementdb.GetPlannedDeliveryCostRow, error)
+	ListPlannedDeliveryCosts(ctx context.Context, scope []uuid.UUID, poID uuid.UUID) ([]procurementdb.ListPlannedDeliveryCostsRow, error)
+	DeletePlannedDeliveryCostAndEmit(ctx context.Context, scope []uuid.UUID, arg procurementdb.DeletePlannedDeliveryCostParams, ev procurementdb.InsertOutboxParams) (int64, error)
+	CreateSubcontractComponentAndEmit(ctx context.Context, scope []uuid.UUID, arg procurementdb.CreateSubcontractComponentParams, ev procurementdb.InsertOutboxParams) (procurementdb.CreateSubcontractComponentRow, error)
+	GetSubcontractComponent(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (procurementdb.GetSubcontractComponentRow, error)
+	ListSubcontractComponents(ctx context.Context, scope []uuid.UUID, poID uuid.UUID) ([]procurementdb.ListSubcontractComponentsRow, error)
+	IssueSubcontractComponentAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, qty pgtype.Numeric, actor uuid.UUID, ev procurementdb.InsertOutboxParams) (procurementdb.UpdateSubcontractComponentIssuedRow, error)
+	SettleERSAndEmit(ctx context.Context, scope []uuid.UUID, poID uuid.UUID, documentNo string, actor uuid.UUID, ev procurementdb.InsertOutboxParams) (procurementdb.CreateERSSettlementRow, error)
+	GetERSSettlement(ctx context.Context, scope []uuid.UUID, poID uuid.UUID) (procurementdb.GetERSSettlementByPORow, error)
 }
 
 // Server serves HTTP endpoints for procurement-service.
@@ -84,5 +99,19 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /outline-agreements/{id}/consume", s.consumeOutlineAgreement)
 	mux.HandleFunc("GET /supplier-evaluations", s.listSupplierEvaluations)
 	mux.HandleFunc("POST /supplier-evaluations", s.createSupplierEvaluation)
+
+	mux.HandleFunc("GET /purchasing-info-records", s.listPIRs)
+	mux.HandleFunc("POST /purchasing-info-records", s.createPIR)
+	mux.HandleFunc("GET /purchasing-info-records/{id}", s.getPIR)
+	mux.HandleFunc("DELETE /purchasing-info-records/{id}", s.deletePIR)
+	mux.HandleFunc("GET /purchase-orders/{id}/delivery-costs", s.listPlannedDeliveryCosts)
+	mux.HandleFunc("POST /purchase-orders/{id}/delivery-costs", s.createPlannedDeliveryCost)
+	mux.HandleFunc("DELETE /purchase-orders/{id}/delivery-costs/{costId}", s.deletePlannedDeliveryCost)
+	mux.HandleFunc("GET /purchase-orders/{id}/landed-costs", s.getLandedCostAllocation)
+	mux.HandleFunc("GET /purchase-orders/{id}/subcontract-components", s.listSubcontractComponents)
+	mux.HandleFunc("POST /purchase-orders/{id}/subcontract-components", s.createSubcontractComponent)
+	mux.HandleFunc("POST /purchase-orders/{id}/subcontract-components/{componentId}/issue", s.issueSubcontractComponent)
+	mux.HandleFunc("POST /purchase-orders/{id}/ers-settle", s.settleERS)
+	mux.HandleFunc("GET /purchase-orders/{id}/ers-settlement", s.getERSSettlement)
 }
 

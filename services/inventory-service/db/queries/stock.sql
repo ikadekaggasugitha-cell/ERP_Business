@@ -326,7 +326,8 @@ INSERT INTO inv.inspection_plan (
 RETURNING id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version;
 
 -- name: ListInspectionPlans :many
-SELECT id, organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version
+SELECT id, organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active,
+       skip_lot_enabled, skip_interval, consecutive_passed, row_version
 FROM inv.inspection_plan
 WHERE deleted_at IS NULL
 ORDER BY code ASC

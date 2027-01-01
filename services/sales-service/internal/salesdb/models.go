@@ -9,6 +9,52 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type SoBillingPlan struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	PlanNo           string             `json:"plan_no"`
+	SalesOrderID     uuid.UUID          `json:"sales_order_id"`
+	CustomerID       uuid.UUID          `json:"customer_id"`
+	TotalAmount      pgtype.Numeric     `json:"total_amount"`
+	InstallmentCount int32              `json:"installment_count"`
+	Frequency        string             `json:"frequency"`
+	StartDate        pgtype.Date        `json:"start_date"`
+	EndDate          pgtype.Date        `json:"end_date"`
+	CurrencyCode     string             `json:"currency_code"`
+	Status           string             `json:"status"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
+}
+
+type SoConditionContract struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	ContractNo        string             `json:"contract_no"`
+	Name              string             `json:"name"`
+	CustomerID        uuid.UUID          `json:"customer_id"`
+	ConditionType     string             `json:"condition_type"`
+	ItemID            *uuid.UUID         `json:"item_id"`
+	RatePct           pgtype.Numeric     `json:"rate_pct"`
+	ValidFrom         pgtype.Date        `json:"valid_from"`
+	ValidTo           pgtype.Date        `json:"valid_to"`
+	SettlementBasis   string             `json:"settlement_basis"`
+	SettledBaseAmount pgtype.Numeric     `json:"settled_base_amount"`
+	SettledAmount     pgtype.Numeric     `json:"settled_amount"`
+	CurrencyCode      string             `json:"currency_code"`
+	Status            string             `json:"status"`
+	SettledAt         pgtype.Timestamptz `json:"settled_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
 type SoDelivery struct {
 	ID             uuid.UUID          `json:"id"`
 	OrganizationID uuid.UUID          `json:"organization_id"`
@@ -141,6 +187,9 @@ type SoSalesOrder struct {
 	TotalAmount       pgtype.Numeric     `json:"total_amount"`
 	Status            string             `json:"status"`
 	CreditCheckStatus string             `json:"credit_check_status"`
+	OrderType         string             `json:"order_type"`
+	ShipToCustomerID  *uuid.UUID         `json:"ship_to_customer_id"`
+	VendorID          *uuid.UUID         `json:"vendor_id"`
 	QuotationID       *uuid.UUID         `json:"quotation_id"`
 	CorrelationID     uuid.UUID          `json:"correlation_id"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`

@@ -24,6 +24,23 @@ type MfgBillOfMaterial struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type MfgBomCoProduct struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	BomID          uuid.UUID          `json:"bom_id"`
+	ItemID         uuid.UUID          `json:"item_id"`
+	CoProductType  string             `json:"co_product_type"`
+	Quantity       pgtype.Numeric     `json:"quantity"`
+	Uom            string             `json:"uom"`
+	CostSharePct   pgtype.Numeric     `json:"cost_share_pct"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type MfgBomLine struct {
 	ID              uuid.UUID          `json:"id"`
 	OrganizationID  uuid.UUID          `json:"organization_id"`
@@ -38,6 +55,25 @@ type MfgBomLine struct {
 	UpdatedBy       *uuid.UUID         `json:"updated_by"`
 	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
 	RowVersion      int32              `json:"row_version"`
+}
+
+type MfgCapacitySchedule struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	WorkCenterID   uuid.UUID          `json:"work_center_id"`
+	WorkOrderID    *uuid.UUID         `json:"work_order_id"`
+	OperationName  string             `json:"operation_name"`
+	StepNo         int32              `json:"step_no"`
+	StartTime      pgtype.Timestamptz `json:"start_time"`
+	EndTime        pgtype.Timestamptz `json:"end_time"`
+	RequiredHours  pgtype.Numeric     `json:"required_hours"`
+	Sequence       int32              `json:"sequence"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
 }
 
 type MfgOutbox struct {
@@ -58,6 +94,28 @@ type MfgProcessedEvent struct {
 	ProcessedAt pgtype.Timestamptz `json:"processed_at"`
 }
 
+type MfgRepetitiveOrder struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	RepNo          string             `json:"rep_no"`
+	ProductItemID  uuid.UUID          `json:"product_item_id"`
+	BomID          uuid.UUID          `json:"bom_id"`
+	WorkCenterID   uuid.UUID          `json:"work_center_id"`
+	PlannedQty     pgtype.Numeric     `json:"planned_qty"`
+	ProducedQty    pgtype.Numeric     `json:"produced_qty"`
+	Backflush      bool               `json:"backflush"`
+	StartDate      pgtype.Date        `json:"start_date"`
+	EndDate        pgtype.Date        `json:"end_date"`
+	Status         string             `json:"status"`
+	CorrelationID  uuid.UUID          `json:"correlation_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type MfgRoutingStep struct {
 	ID                uuid.UUID          `json:"id"`
 	OrganizationID    uuid.UUID          `json:"organization_id"`
@@ -67,6 +125,10 @@ type MfgRoutingStep struct {
 	OperationName     string             `json:"operation_name"`
 	SetupMinutes      pgtype.Numeric     `json:"setup_minutes"`
 	RunMinutesPerUnit pgtype.Numeric     `json:"run_minutes_per_unit"`
+	IsExternal        bool               `json:"is_external"`
+	ExternalVendorID  *uuid.UUID         `json:"external_vendor_id"`
+	ExternalPrice     pgtype.Numeric     `json:"external_price"`
+	ExternalLeadDays  int32              `json:"external_lead_days"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	CreatedBy         uuid.UUID          `json:"created_by"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
@@ -92,20 +154,27 @@ type MfgWorkCenter struct {
 }
 
 type MfgWorkOrder struct {
-	ID             uuid.UUID          `json:"id"`
-	OrganizationID uuid.UUID          `json:"organization_id"`
-	WoNo           string             `json:"wo_no"`
-	ProductItemID  uuid.UUID          `json:"product_item_id"`
-	BomID          uuid.UUID          `json:"bom_id"`
-	PlannedQty     pgtype.Numeric     `json:"planned_qty"`
-	ProducedQty    pgtype.Numeric     `json:"produced_qty"`
-	Status         string             `json:"status"`
-	SalesOrderRef  *string            `json:"sales_order_ref"`
-	CorrelationID  uuid.UUID          `json:"correlation_id"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	CreatedBy      uuid.UUID          `json:"created_by"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy      *uuid.UUID         `json:"updated_by"`
-	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
-	RowVersion     int32              `json:"row_version"`
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	WoNo             string             `json:"wo_no"`
+	ProductItemID    uuid.UUID          `json:"product_item_id"`
+	BomID            uuid.UUID          `json:"bom_id"`
+	PlannedQty       pgtype.Numeric     `json:"planned_qty"`
+	ProducedQty      pgtype.Numeric     `json:"produced_qty"`
+	Status           string             `json:"status"`
+	SalesOrderRef    *string            `json:"sales_order_ref"`
+	OrderType        string             `json:"order_type"`
+	SalesOrderID     *uuid.UUID         `json:"sales_order_id"`
+	SalesOrderLineID *uuid.UUID         `json:"sales_order_line_id"`
+	PeggedCustomerID *uuid.UUID         `json:"pegged_customer_id"`
+	Backflush        bool               `json:"backflush"`
+	ScheduledStart   pgtype.Timestamptz `json:"scheduled_start"`
+	ScheduledEnd     pgtype.Timestamptz `json:"scheduled_end"`
+	CorrelationID    uuid.UUID          `json:"correlation_id"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
 }

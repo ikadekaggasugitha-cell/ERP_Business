@@ -29,6 +29,9 @@ type fakeMDStore struct {
 	roleEvents       []masterdatadb.InsertOutboxParams
 	functionEvents   []masterdatadb.InsertOutboxParams
 	missingPartyID   uuid.UUID
+	itemViews        map[uuid.UUID]masterdatadb.GetItemViewRow
+	variantChars     map[uuid.UUID]masterdatadb.GetItemVariantCharacteristicRow
+	itemViewEvents   []masterdatadb.InsertOutboxParams
 }
 
 func (f *fakeMDStore) CreatePartyAndEmit(_ context.Context, _ []uuid.UUID, arg masterdatadb.CreatePartyParams, _ []masterdatadb.CreatePartyAddressParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreatePartyRow, error) {
@@ -163,8 +166,12 @@ func (f *fakeMDStore) CreateItemAndEmit(_ context.Context, _ []uuid.UUID, arg ma
 
 func (f *fakeMDStore) GetItemWithUOMs(_ context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.MdItem, []masterdatadb.ListItemUOMsRow, error) {
 	one, _ := platform.ParseNumeric("1")
+	box, _ := platform.ParseNumeric("12")
 	return masterdatadb.MdItem{ID: id, OrganizationID: scope[0], Code: "SKU-1", Name: "Unit", ItemType: "stock", BaseUom: "PCS", RowVersion: 1},
-		[]masterdatadb.ListItemUOMsRow{{ID: uuid.New(), ItemID: id, UomCode: "PCS", ConversionToBase: one, IsBase: true, RowVersion: 1}}, nil
+		[]masterdatadb.ListItemUOMsRow{
+			{ID: uuid.New(), ItemID: id, UomCode: "PCS", ConversionToBase: one, IsBase: true, RowVersion: 1},
+			{ID: uuid.New(), ItemID: id, UomCode: "BOX", ConversionToBase: box, IsBase: false, RowVersion: 1},
+		}, nil
 }
 
 func (f *fakeMDStore) ListItemsWithCount(_ context.Context, scope []uuid.UUID, _ masterdatadb.ListItemsParams) ([]masterdatadb.ListItemsRow, int64, error) {

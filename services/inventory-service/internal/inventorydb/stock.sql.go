@@ -1067,7 +1067,8 @@ func (q *Queries) ListInspectionLots(ctx context.Context, arg ListInspectionLots
 }
 
 const listInspectionPlans = `-- name: ListInspectionPlans :many
-SELECT id, organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active, row_version
+SELECT id, organization_id, code, item_id, inspection_stage, check_criteria, sample_size_pct, is_active,
+       skip_lot_enabled, skip_interval, consecutive_passed, row_version
 FROM inv.inspection_plan
 WHERE deleted_at IS NULL
 ORDER BY code ASC
@@ -1080,15 +1081,18 @@ type ListInspectionPlansParams struct {
 }
 
 type ListInspectionPlansRow struct {
-	ID              uuid.UUID      `json:"id"`
-	OrganizationID  uuid.UUID      `json:"organization_id"`
-	Code            string         `json:"code"`
-	ItemID          uuid.UUID      `json:"item_id"`
-	InspectionStage string         `json:"inspection_stage"`
-	CheckCriteria   string         `json:"check_criteria"`
-	SampleSizePct   pgtype.Numeric `json:"sample_size_pct"`
-	IsActive        bool           `json:"is_active"`
-	RowVersion      int32          `json:"row_version"`
+	ID                uuid.UUID      `json:"id"`
+	OrganizationID    uuid.UUID      `json:"organization_id"`
+	Code              string         `json:"code"`
+	ItemID            uuid.UUID      `json:"item_id"`
+	InspectionStage   string         `json:"inspection_stage"`
+	CheckCriteria     string         `json:"check_criteria"`
+	SampleSizePct     pgtype.Numeric `json:"sample_size_pct"`
+	IsActive          bool           `json:"is_active"`
+	SkipLotEnabled    bool           `json:"skip_lot_enabled"`
+	SkipInterval      int32          `json:"skip_interval"`
+	ConsecutivePassed int32          `json:"consecutive_passed"`
+	RowVersion        int32          `json:"row_version"`
 }
 
 func (q *Queries) ListInspectionPlans(ctx context.Context, arg ListInspectionPlansParams) ([]ListInspectionPlansRow, error) {
@@ -1109,6 +1113,9 @@ func (q *Queries) ListInspectionPlans(ctx context.Context, arg ListInspectionPla
 			&i.CheckCriteria,
 			&i.SampleSizePct,
 			&i.IsActive,
+			&i.SkipLotEnabled,
+			&i.SkipInterval,
+			&i.ConsecutivePassed,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err

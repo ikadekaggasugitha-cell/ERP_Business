@@ -43,6 +43,67 @@ type TrsBankStatementLine struct {
 	RowVersion       int32              `json:"row_version"`
 }
 
+type TrsCashForecastLine struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	SourceType     string             `json:"source_type"`
+	SourceRef      string             `json:"source_ref"`
+	Direction      string             `json:"direction"`
+	Amount         pgtype.Numeric     `json:"amount"`
+	CurrencyCode   string             `json:"currency_code"`
+	ExpectedDate   pgtype.Date        `json:"expected_date"`
+	Status         string             `json:"status"`
+	Description    *string            `json:"description"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type TrsFxHedgeContract struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	HedgeNo        string             `json:"hedge_no"`
+	HedgeType      string             `json:"hedge_type"`
+	CurrencyPair   string             `json:"currency_pair"`
+	NotionalAmount pgtype.Numeric     `json:"notional_amount"`
+	ContractedRate pgtype.Numeric     `json:"contracted_rate"`
+	SettlementDate pgtype.Date        `json:"settlement_date"`
+	Counterparty   string             `json:"counterparty"`
+	Status         string             `json:"status"`
+	Notes          *string            `json:"notes"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type TrsLoanContract struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	LoanNo           string             `json:"loan_no"`
+	LenderName       string             `json:"lender_name"`
+	PrincipalAmount  pgtype.Numeric     `json:"principal_amount"`
+	CurrencyCode     string             `json:"currency_code"`
+	InterestRate     pgtype.Numeric     `json:"interest_rate"`
+	TermMonths       int32              `json:"term_months"`
+	StartDate        pgtype.Date        `json:"start_date"`
+	MaturityDate     pgtype.Date        `json:"maturity_date"`
+	PaymentFrequency string             `json:"payment_frequency"`
+	Status           string             `json:"status"`
+	Notes            *string            `json:"notes"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
+}
+
 type TrsOutbox struct {
 	ID             uuid.UUID          `json:"id"`
 	AggregateType  string             `json:"aggregate_type"`

@@ -69,6 +69,46 @@ type ArArReceiptAllocation struct {
 	RowVersion      int32              `json:"row_version"`
 }
 
+type ArCreditAccount struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	CustomerID        uuid.UUID          `json:"customer_id"`
+	CreditControlArea string             `json:"credit_control_area"`
+	CreditLimit       pgtype.Numeric     `json:"credit_limit"`
+	CurrencyCode      string             `json:"currency_code"`
+	RiskCategory      string             `json:"risk_category"`
+	Status            string             `json:"status"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
+type ArCreditBlockedDocument struct {
+	ID                uuid.UUID          `json:"id"`
+	OrganizationID    uuid.UUID          `json:"organization_id"`
+	CreditControlArea string             `json:"credit_control_area"`
+	CustomerID        uuid.UUID          `json:"customer_id"`
+	SourceService     string             `json:"source_service"`
+	DocumentType      string             `json:"document_type"`
+	DocumentID        uuid.UUID          `json:"document_id"`
+	DocumentNo        string             `json:"document_no"`
+	ExposureAmount    pgtype.Numeric     `json:"exposure_amount"`
+	CurrencyCode      string             `json:"currency_code"`
+	BlockReason       string             `json:"block_reason"`
+	Status            string             `json:"status"`
+	ReleasedBy        *uuid.UUID         `json:"released_by"`
+	ReleasedAt        pgtype.Timestamptz `json:"released_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CreatedBy         uuid.UUID          `json:"created_by"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy         *uuid.UUID         `json:"updated_by"`
+	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion        int32              `json:"row_version"`
+}
+
 type ArDocumentNumberRegistry struct {
 	ID             uuid.UUID          `json:"id"`
 	OrganizationID uuid.UUID          `json:"organization_id"`

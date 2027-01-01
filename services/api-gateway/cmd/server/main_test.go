@@ -484,6 +484,11 @@ func TestRolePermissionsColonAndDotCoverage(t *testing.T) {
 	if !hasPerm("AUDITOR", "localization:read") || hasPerm("AUDITOR", "localization:write") {
 		t.Fatal("AUDITOR must hold localization:read without localization:write")
 	}
+	// FSCM credit release: manager-level only (SoD), never L1/L2 or read-only roles.
+	if !hasPerm("FINANCE_MANAGER", "credit:release") || hasPerm("FINANCE_SUPERVISOR", "credit:release") ||
+		hasPerm("FINANCE_STAFF", "credit:release") || hasPerm("SALES_MANAGER", "credit:release") {
+		t.Fatal("credit:release must be granted to FINANCE_MANAGER only (SoD)")
+	}
 }
 
 func TestGatewayRejectsSystemOrgAsActiveTenant(t *testing.T) {

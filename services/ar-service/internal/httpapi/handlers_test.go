@@ -19,12 +19,15 @@ import (
 )
 
 type stubStore struct {
-	inv         ardb.ArArInvoice
-	lines       []ardb.ListInvoiceLinesRow
-	list        []ardb.ListInvoicesRow
-	total       int64
-	outbox      ardb.InsertOutboxParams
-	dunningRuns []repository.DunningRunDTO
+	inv            ardb.ArArInvoice
+	lines          []ardb.ListInvoiceLinesRow
+	list           []ardb.ListInvoicesRow
+	total          int64
+	outbox         ardb.InsertOutboxParams
+	dunningRuns    []repository.DunningRunDTO
+	creditAccounts map[uuid.UUID]repository.CreditAccountDTO
+	blockedDocs    map[uuid.UUID]repository.CreditBlockedDocumentDTO
+	openAR         string
 }
 
 func (s *stubStore) CreateInvoiceWithLinesAndEmit(_ context.Context, _ []uuid.UUID, inv ardb.CreateInvoiceParams, _ []ardb.CreateInvoiceLineParams, ev ardb.InsertOutboxParams) (ardb.CreateInvoiceRow, error) {

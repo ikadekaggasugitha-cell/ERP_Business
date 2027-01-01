@@ -111,3 +111,39 @@ CREATE TABLE ast.functional_location (
     row_version        INTEGER      NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE ast.equipment_bom (
+    id              UUID         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id UUID         NOT NULL,
+    parent_asset_id UUID         NOT NULL,
+    bom_no          VARCHAR(50)  NOT NULL,
+    description     TEXT,
+    status          VARCHAR(20)  NOT NULL DEFAULT 'Active',
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    created_by      UUID         NOT NULL,
+    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_by      UUID,
+    deleted_at      TIMESTAMPTZ,
+    row_version     INTEGER      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, bom_no)
+);
+
+CREATE TABLE ast.equipment_bom_line (
+    id                 UUID          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id    UUID          NOT NULL,
+    bom_id             UUID          NOT NULL,
+    line_no            INTEGER       NOT NULL,
+    component_asset_id UUID,
+    component_item_id  UUID,
+    quantity           NUMERIC(20,4) NOT NULL,
+    uom                VARCHAR(20)   NOT NULL DEFAULT 'PCS',
+    created_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    created_by         UUID          NOT NULL,
+    updated_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_by         UUID,
+    deleted_at         TIMESTAMPTZ,
+    row_version        INTEGER       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (bom_id, line_no)
+);

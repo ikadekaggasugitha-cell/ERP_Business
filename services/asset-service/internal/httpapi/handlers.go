@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sinergiinvestasiproperti/erp/services/asset-service/internal/astdb"
+	"github.com/sinergiinvestasiproperti/erp/services/asset-service/internal/repository"
 	"github.com/sinergiinvestasiproperti/erp/services/shared/httpx"
 )
 
@@ -26,6 +27,11 @@ type AssetStore interface {
 	ListVerifications(ctx context.Context, scope []uuid.UUID, assetID *uuid.UUID, limit, offset int32) ([]astdb.AstAssetVerification, int64, error)
 	CreateFunctionalLocation(ctx context.Context, scope []uuid.UUID, arg astdb.CreateFunctionalLocationParams) (astdb.CreateFunctionalLocationRow, error)
 	ListFunctionalLocations(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]astdb.ListFunctionalLocationsRow, int64, error)
+	CreateEquipmentBOMWithLinesAndEmit(ctx context.Context, scope []uuid.UUID, arg astdb.CreateEquipmentBOMParams, lines []astdb.CreateEquipmentBOMLineParams, ev astdb.InsertOutboxParams) (astdb.CreateEquipmentBOMRow, error)
+	GetEquipmentBOM(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.EquipmentBOMDetail, error)
+	ListEquipmentBOMsWithCount(ctx context.Context, scope []uuid.UUID, arg astdb.ListEquipmentBOMsParams) ([]astdb.ListEquipmentBOMsRow, int64, error)
+	UpdateEquipmentBOMAndEmit(ctx context.Context, scope []uuid.UUID, arg astdb.UpdateEquipmentBOMParams, ev astdb.InsertOutboxParams) (int32, error)
+	SoftDeleteEquipmentBOMAndEmit(ctx context.Context, scope []uuid.UUID, arg astdb.SoftDeleteEquipmentBOMParams, ev astdb.InsertOutboxParams) (int64, error)
 }
 
 type Server struct {
@@ -57,4 +63,10 @@ func (s *Server) Register(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /functional-locations", s.listFunctionalLocations)
 	mux.HandleFunc("POST /functional-locations", s.createFunctionalLocation)
+
+	mux.HandleFunc("GET /equipment-boms", s.listEquipmentBOMs)
+	mux.HandleFunc("POST /equipment-boms", s.createEquipmentBOM)
+	mux.HandleFunc("GET /equipment-boms/{id}", s.getEquipmentBOM)
+	mux.HandleFunc("PUT /equipment-boms/{id}", s.updateEquipmentBOM)
+	mux.HandleFunc("DELETE /equipment-boms/{id}", s.deleteEquipmentBOM)
 }

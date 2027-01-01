@@ -137,3 +137,43 @@ CREATE TABLE md.processed_event (
     processed_at timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id)
 );
+
+CREATE TABLE md.item_plant_view (
+    id               uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id  uuid          NOT NULL,
+    item_id          uuid          NOT NULL REFERENCES md.item (id) ON DELETE CASCADE,
+    view_scope       varchar(20)   NOT NULL,
+    plant_id         uuid,
+    sales_org_id     uuid,
+    warehouse_id     uuid,
+    mrp_type         varchar(10)   NOT NULL DEFAULT 'MRP',
+    procurement_type varchar(15)   NOT NULL DEFAULT 'External',
+    lead_time_days   integer       NOT NULL DEFAULT 0,
+    safety_stock     numeric(20,4) NOT NULL DEFAULT 0,
+    storage_group    varchar(30),
+    price_group      varchar(30),
+    is_active        boolean       NOT NULL DEFAULT true,
+    created_at       timestamptz   NOT NULL DEFAULT now(),
+    created_by       uuid          NOT NULL,
+    updated_at       timestamptz   NOT NULL DEFAULT now(),
+    updated_by       uuid,
+    deleted_at       timestamptz,
+    row_version      integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE md.item_variant_characteristic (
+    id                   uuid         NOT NULL DEFAULT gen_random_uuid(),
+    organization_id      uuid         NOT NULL,
+    item_id              uuid         NOT NULL REFERENCES md.item (id) ON DELETE CASCADE,
+    characteristic_name  varchar(100) NOT NULL,
+    characteristic_value varchar(200) NOT NULL,
+    is_active            boolean      NOT NULL DEFAULT true,
+    created_at           timestamptz  NOT NULL DEFAULT now(),
+    created_by           uuid         NOT NULL,
+    updated_at           timestamptz  NOT NULL DEFAULT now(),
+    updated_by           uuid,
+    deleted_at           timestamptz,
+    row_version          integer      NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

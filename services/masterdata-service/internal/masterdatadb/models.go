@@ -34,6 +34,29 @@ type MdItem struct {
 	RowVersion         int32              `json:"row_version"`
 }
 
+type MdItemPlantView struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	ItemID          uuid.UUID          `json:"item_id"`
+	ViewScope       string             `json:"view_scope"`
+	PlantID         *uuid.UUID         `json:"plant_id"`
+	SalesOrgID      *uuid.UUID         `json:"sales_org_id"`
+	WarehouseID     *uuid.UUID         `json:"warehouse_id"`
+	MrpType         string             `json:"mrp_type"`
+	ProcurementType string             `json:"procurement_type"`
+	LeadTimeDays    int32              `json:"lead_time_days"`
+	SafetyStock     pgtype.Numeric     `json:"safety_stock"`
+	StorageGroup    *string            `json:"storage_group"`
+	PriceGroup      *string            `json:"price_group"`
+	IsActive        bool               `json:"is_active"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
+}
+
 type MdItemUom struct {
 	ID               uuid.UUID          `json:"id"`
 	OrganizationID   uuid.UUID          `json:"organization_id"`
@@ -47,6 +70,21 @@ type MdItemUom struct {
 	UpdatedBy        *uuid.UUID         `json:"updated_by"`
 	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
 	RowVersion       int32              `json:"row_version"`
+}
+
+type MdItemVariantCharacteristic struct {
+	ID                  uuid.UUID          `json:"id"`
+	OrganizationID      uuid.UUID          `json:"organization_id"`
+	ItemID              uuid.UUID          `json:"item_id"`
+	CharacteristicName  string             `json:"characteristic_name"`
+	CharacteristicValue string             `json:"characteristic_value"`
+	IsActive            bool               `json:"is_active"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	CreatedBy           uuid.UUID          `json:"created_by"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy           *uuid.UUID         `json:"updated_by"`
+	DeletedAt           pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion          int32              `json:"row_version"`
 }
 
 type MdOutbox struct {

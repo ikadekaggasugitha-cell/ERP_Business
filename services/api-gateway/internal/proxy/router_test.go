@@ -265,3 +265,54 @@ func TestRouterExtendedServicesRouting(t *testing.T) {
 		}
 	}
 }
+
+func TestRouterLogisticsAndTreasuryRoutes(t *testing.T) {
+	t.Setenv("AR_SERVICE_URL", "http://127.0.0.1:18201")
+	t.Setenv("TREASURY_SERVICE_URL", "http://127.0.0.1:18202")
+	t.Setenv("PROCUREMENT_SERVICE_URL", "http://127.0.0.1:18203")
+	t.Setenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:18204")
+	t.Setenv("MANUFACTURING_SERVICE_URL", "http://127.0.0.1:18205")
+	t.Setenv("SALES_SERVICE_URL", "http://127.0.0.1:18206")
+	t.Setenv("ASSET_SERVICE_URL", "http://127.0.0.1:18207")
+	t.Setenv("MAINTENANCE_SERVICE_URL", "http://127.0.0.1:18208")
+
+	router, err := NewRouter()
+	if err != nil {
+		t.Fatalf("NewRouter: %v", err)
+	}
+	cases := []struct {
+		path     string
+		wantHost string
+	}{
+		{"/api/v1/credit-accounts", "127.0.0.1:18201"},
+		{"/api/v1/credit-blocked-documents/123/release", "127.0.0.1:18201"},
+		{"/api/v1/cash-forecast", "127.0.0.1:18202"},
+		{"/api/v1/cash-forecast-lines", "127.0.0.1:18202"},
+		{"/api/v1/loan-contracts", "127.0.0.1:18202"},
+		{"/api/v1/fx-hedge-contracts", "127.0.0.1:18202"},
+		{"/api/v1/purchasing-info-records", "127.0.0.1:18203"},
+		{"/api/v1/handling-units", "127.0.0.1:18204"},
+		{"/api/v1/serial-numbers", "127.0.0.1:18204"},
+		{"/api/v1/pick-waves", "127.0.0.1:18204"},
+		{"/api/v1/special-stocks", "127.0.0.1:18204"},
+		{"/api/v1/qm-certificates", "127.0.0.1:18204"},
+		{"/api/v1/capa-notifications", "127.0.0.1:18204"},
+		{"/api/v1/repetitive-orders", "127.0.0.1:18205"},
+		{"/api/v1/capacity-schedule", "127.0.0.1:18205"},
+		{"/api/v1/condition-contracts", "127.0.0.1:18206"},
+		{"/api/v1/billing-plans", "127.0.0.1:18206"},
+		{"/api/v1/equipment-boms", "127.0.0.1:18207"},
+		{"/api/v1/measuring-points", "127.0.0.1:18208"},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(http.MethodGet, "http://gateway.local"+tc.path, nil)
+		rp, ok := router.Match(req.URL.Path)
+		if !ok || rp == nil {
+			t.Fatalf("expected Match(%q) = true", tc.path)
+		}
+		rp.Director(req)
+		if req.URL.Host != tc.wantHost {
+			t.Fatalf("%s routed to %s, want %s", tc.path, req.URL.Host, tc.wantHost)
+		}
+	}
+}

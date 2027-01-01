@@ -79,6 +79,38 @@ type AstAssetVerification struct {
 	RowVersion       int32              `json:"row_version"`
 }
 
+type AstEquipmentBom struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	ParentAssetID  uuid.UUID          `json:"parent_asset_id"`
+	BomNo          string             `json:"bom_no"`
+	Description    *string            `json:"description"`
+	Status         string             `json:"status"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type AstEquipmentBomLine struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	BomID            uuid.UUID          `json:"bom_id"`
+	LineNo           int32              `json:"line_no"`
+	ComponentAssetID *uuid.UUID         `json:"component_asset_id"`
+	ComponentItemID  *uuid.UUID         `json:"component_item_id"`
+	Quantity         pgtype.Numeric     `json:"quantity"`
+	Uom              string             `json:"uom"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
+}
+
 type AstFunctionalLocation struct {
 	ID               uuid.UUID          `json:"id"`
 	OrganizationID   uuid.UUID          `json:"organization_id"`

@@ -14,6 +14,9 @@ CREATE TABLE so.sales_order (
     total_amount    numeric(20,4) NOT NULL DEFAULT 0,
     status              varchar(20)   NOT NULL DEFAULT 'Draft',
     credit_check_status varchar(20)   NOT NULL DEFAULT 'Passed',
+    order_type          varchar(20)   NOT NULL DEFAULT 'Standard',
+    ship_to_customer_id uuid,
+    vendor_id           uuid,
     quotation_id        uuid,
     correlation_id  uuid          NOT NULL,
     created_at      timestamptz   NOT NULL DEFAULT now(),
@@ -231,5 +234,53 @@ CREATE TABLE so.sales_return (
     updated_by      uuid,
     deleted_at      timestamptz,
     row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE so.condition_contract (
+    id                  uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id     uuid          NOT NULL,
+    contract_no         varchar(50)   NOT NULL,
+    name                varchar(150)  NOT NULL,
+    customer_id         uuid          NOT NULL,
+    condition_type      varchar(20)   NOT NULL,
+    item_id             uuid,
+    rate_pct            numeric(12,6) NOT NULL DEFAULT 0,
+    valid_from          date          NOT NULL,
+    valid_to            date,
+    settlement_basis    varchar(20)   NOT NULL DEFAULT 'NetSales',
+    settled_base_amount numeric(20,4) NOT NULL DEFAULT 0,
+    settled_amount      numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code       varchar(3)    NOT NULL DEFAULT 'IDR',
+    status              varchar(20)   NOT NULL DEFAULT 'Active',
+    settled_at          timestamptz,
+    created_at          timestamptz   NOT NULL DEFAULT now(),
+    created_by          uuid          NOT NULL,
+    updated_at          timestamptz   NOT NULL DEFAULT now(),
+    updated_by          uuid,
+    deleted_at          timestamptz,
+    row_version         integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE so.billing_plan (
+    id                 uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id    uuid          NOT NULL,
+    plan_no            varchar(50)   NOT NULL,
+    sales_order_id     uuid          NOT NULL,
+    customer_id        uuid          NOT NULL,
+    total_amount       numeric(20,4) NOT NULL DEFAULT 0,
+    installment_count  integer       NOT NULL DEFAULT 1,
+    frequency          varchar(20)   NOT NULL DEFAULT 'Monthly',
+    start_date         date          NOT NULL,
+    end_date           date,
+    currency_code      varchar(3)    NOT NULL DEFAULT 'IDR',
+    status             varchar(20)   NOT NULL DEFAULT 'Active',
+    created_at         timestamptz   NOT NULL DEFAULT now(),
+    created_by         uuid          NOT NULL,
+    updated_at         timestamptz   NOT NULL DEFAULT now(),
+    updated_by         uuid,
+    deleted_at         timestamptz,
+    row_version        integer       NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );

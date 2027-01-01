@@ -39,6 +39,15 @@ type Store interface {
 	GetSalesReturn(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.SalesReturnDTO, error)
 	ListSalesReturns(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.SalesReturnDTO, int64, error)
 	TransitionSalesReturn(ctx context.Context, scope []uuid.UUID, id uuid.UUID, fromStatus, toStatus string, actor uuid.UUID) (repository.SalesReturnDTO, error)
+	CreateConditionContractAndEmit(ctx context.Context, scope []uuid.UUID, arg salesdb.CreateConditionContractParams, ev salesdb.InsertOutboxParams) (salesdb.GetConditionContractRow, error)
+	GetConditionContract(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.ConditionContractDTO, error)
+	ListConditionContractsWithCount(ctx context.Context, scope []uuid.UUID, status *string, customerID *uuid.UUID, limit, offset int32) ([]repository.ConditionContractDTO, int64, error)
+	SettleConditionContractAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVersion int32, baseAmount pgtype.Numeric, actor uuid.UUID, ev salesdb.InsertOutboxParams) (repository.ConditionContractDTO, error)
+	UpdateSalesOrderDropShipAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVersion int32, orderType string, shipTo, vendor *uuid.UUID, actor uuid.UUID, ev salesdb.InsertOutboxParams) (repository.DropShipResult, error)
+	CreateBillingPlanAndEmit(ctx context.Context, scope []uuid.UUID, arg salesdb.CreateBillingPlanParams, ev salesdb.InsertOutboxParams) (repository.BillingPlanDTO, error)
+	GetBillingPlan(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.BillingPlanDTO, error)
+	ListBillingPlansWithCount(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]repository.BillingPlanDTO, int64, error)
+	CancelBillingPlanAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVersion int32, actor uuid.UUID, ev salesdb.InsertOutboxParams) (repository.BillingPlanDTO, error)
 }
 
 type Handler struct {
@@ -93,5 +102,15 @@ func NewRouter(store Store, metrics *httpx.Metrics, checks ...httpx.ReadinessChe
 	mux.HandleFunc("POST /sales-returns", h.handleCreateSalesReturn)
 	mux.HandleFunc("POST /sales-returns/{id}/approve", h.handleApproveSalesReturn)
 	mux.HandleFunc("POST /sales-returns/{id}/complete", h.handleCompleteSalesReturn)
+
+	mux.HandleFunc("GET /condition-contracts", h.handleListConditionContracts)
+	mux.HandleFunc("POST /condition-contracts", h.handleCreateConditionContract)
+	mux.HandleFunc("GET /condition-contracts/{id}", h.handleGetConditionContract)
+	mux.HandleFunc("POST /condition-contracts/{id}/settle", h.handleSettleConditionContract)
+	mux.HandleFunc("PUT /sales-orders/{id}/drop-ship", h.handleUpdateSalesOrderDropShip)
+	mux.HandleFunc("GET /billing-plans", h.handleListBillingPlans)
+	mux.HandleFunc("POST /billing-plans", h.handleCreateBillingPlan)
+	mux.HandleFunc("GET /billing-plans/{id}", h.handleGetBillingPlan)
+	mux.HandleFunc("POST /billing-plans/{id}/cancel", h.handleCancelBillingPlan)
 	return metrics.Wrap(httpx.Middleware(mux))
 }

@@ -32,6 +32,15 @@ type Store interface {
 	ListDunningRuns(ctx context.Context, scope []uuid.UUID, limit, offset int32) ([]repository.DunningRunDTO, int64, error)
 	GetDunningRun(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.DunningRunDTO, error)
 	SendDunningRun(ctx context.Context, scope []uuid.UUID, id, actor, corrID uuid.UUID) (repository.DunningRunDTO, error)
+	CreateCreditAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg ardb.CreateCreditAccountParams, ev ardb.InsertOutboxParams) (repository.CreditAccountDTO, error)
+	GetCreditAccount(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.CreditAccountDTO, error)
+	ListCreditAccountsWithCount(ctx context.Context, scope []uuid.UUID, customerID *uuid.UUID, status *string, limit, offset int32) ([]repository.CreditAccountDTO, int64, error)
+	UpdateCreditAccountAndEmit(ctx context.Context, scope []uuid.UUID, arg ardb.UpdateCreditAccountParams, ev ardb.InsertOutboxParams) (repository.CreditAccountDTO, error)
+	GetCreditExposure(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.CreditExposureDTO, error)
+	CreateCreditBlockedDocumentAndEmit(ctx context.Context, scope []uuid.UUID, arg ardb.CreateCreditBlockedDocumentParams, ev ardb.InsertOutboxParams) (repository.CreditBlockedDocumentDTO, error)
+	GetCreditBlockedDocument(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (repository.CreditBlockedDocumentDTO, error)
+	ListCreditBlockedDocumentsWithCount(ctx context.Context, scope []uuid.UUID, status *string, customerID *uuid.UUID, limit, offset int32) ([]repository.CreditBlockedDocumentDTO, int64, error)
+	ReleaseCreditBlockedDocumentAndEmit(ctx context.Context, scope []uuid.UUID, id uuid.UUID, rowVersion int32, actor uuid.UUID, ev ardb.InsertOutboxParams) (repository.CreditBlockedDocumentDTO, error)
 }
 
 // Server serves AR HTTP endpoints.
@@ -61,6 +70,17 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /dunning-runs", s.createDunningRun)
 	mux.HandleFunc("GET /dunning-runs/{id}", s.getDunningRun)
 	mux.HandleFunc("POST /dunning-runs/{id}/send", s.sendDunningRun)
+
+	mux.HandleFunc("GET /credit-accounts", s.listCreditAccounts)
+	mux.HandleFunc("POST /credit-accounts", s.createCreditAccount)
+	mux.HandleFunc("GET /credit-accounts/{id}", s.getCreditAccount)
+	mux.HandleFunc("PUT /credit-accounts/{id}", s.updateCreditAccount)
+	mux.HandleFunc("GET /credit-accounts/{id}/exposure", s.getCreditExposure)
+
+	mux.HandleFunc("GET /credit-blocked-documents", s.listCreditBlockedDocuments)
+	mux.HandleFunc("POST /credit-blocked-documents", s.createCreditBlockedDocument)
+	mux.HandleFunc("GET /credit-blocked-documents/{id}", s.getCreditBlockedDocument)
+	mux.HandleFunc("POST /credit-blocked-documents/{id}/release", s.releaseCreditBlockedDocument)
 }
 
 type lineReq struct {

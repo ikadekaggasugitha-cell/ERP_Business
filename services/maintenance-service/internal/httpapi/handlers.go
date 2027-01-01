@@ -36,6 +36,11 @@ type MaintenanceStore interface {
 	CreateNotification(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateNotificationParams) (mntdb.CreateNotificationRow, error)
 	ListNotifications(ctx context.Context, scope []uuid.UUID, status *string, limit, offset int32) ([]mntdb.ListNotificationsRow, int64, error)
 	ConvertNotificationToWO(ctx context.Context, scope []uuid.UUID, notifID, actor, corr uuid.UUID, woNo string, scheduledDate pgtype.Date) (repository.ConvertNotificationResult, error)
+	CreateMeasuringPointAndEmit(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateMeasuringPointParams, ev mntdb.InsertOutboxParams) (mntdb.CreateMeasuringPointRow, error)
+	GetMeasuringPoint(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (mntdb.GetMeasuringPointRow, error)
+	ListMeasuringPointsWithCount(ctx context.Context, scope []uuid.UUID, arg mntdb.ListMeasuringPointsParams) ([]mntdb.ListMeasuringPointsRow, int64, error)
+	RecordMeasurementReadingAndEmit(ctx context.Context, scope []uuid.UUID, arg mntdb.CreateMeasurementReadingParams, ev mntdb.InsertOutboxParams) (mntdb.CreateMeasurementReadingRow, error)
+	ListMeasurementReadings(ctx context.Context, scope []uuid.UUID, arg mntdb.ListMeasurementReadingsParams) ([]mntdb.ListMeasurementReadingsRow, int64, error)
 }
 
 type Server struct {
@@ -74,6 +79,12 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /maintenance-notifications", s.listNotifications)
 	mux.HandleFunc("POST /maintenance-notifications", s.createNotification)
 	mux.HandleFunc("POST /maintenance-notifications/{id}/convert-wo", s.convertNotificationToWO)
+
+	mux.HandleFunc("GET /measuring-points", s.listMeasuringPoints)
+	mux.HandleFunc("POST /measuring-points", s.createMeasuringPoint)
+	mux.HandleFunc("GET /measuring-points/{id}", s.getMeasuringPoint)
+	mux.HandleFunc("GET /measuring-points/{id}/readings", s.listMeasurementReadings)
+	mux.HandleFunc("POST /measuring-points/{id}/readings", s.createMeasurementReading)
 }
 
 func parseOptDate(raw *string) (pgtype.Date, error) {

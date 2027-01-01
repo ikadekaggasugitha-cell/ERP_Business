@@ -26,6 +26,9 @@ type fakeMaintenanceStore struct {
 	parts         []mntdb.MntWorkOrderPart
 	notifs        []mntdb.ListNotificationsRow
 	convertedWOs  int
+	points        map[uuid.UUID]mntdb.GetMeasuringPointRow
+	readings      []mntdb.ListMeasurementReadingsRow
+	outbox        []mntdb.InsertOutboxParams
 }
 
 func (f *fakeMaintenanceStore) CreateSchedule(context.Context, []uuid.UUID, mntdb.CreateMaintenanceScheduleParams) (mntdb.CreateMaintenanceScheduleRow, error) {

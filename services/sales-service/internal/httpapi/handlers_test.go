@@ -29,6 +29,9 @@ type memSalesStore struct {
 	freightEvents   int
 	creditBlockedBy map[uuid.UUID]bool
 	confirmWH       *uuid.UUID
+	contracts       map[uuid.UUID]salesdb.GetConditionContractRow
+	billingPlans    map[uuid.UUID]salesdb.GetBillingPlanRow
+	dropShips       map[uuid.UUID]repository.DropShipResult
 }
 
 func newMemSalesStore() *memSalesStore {
@@ -40,6 +43,9 @@ func newMemSalesStore() *memSalesStore {
 		freightOrders:   make(map[uuid.UUID]repository.FreightOrderDTO),
 		salesReturns:    make(map[uuid.UUID]repository.SalesReturnDTO),
 		creditBlockedBy: make(map[uuid.UUID]bool),
+		contracts:       make(map[uuid.UUID]salesdb.GetConditionContractRow),
+		billingPlans:    make(map[uuid.UUID]salesdb.GetBillingPlanRow),
+		dropShips:       make(map[uuid.UUID]repository.DropShipResult),
 	}
 }
 
@@ -627,4 +633,3 @@ func TestSalesOrderLifecycleValidationRBACAndDeliveries(t *testing.T) {
 		t.Fatalf("expected 204 delete draft, got %d %s", rec.Code, rec.Body.String())
 	}
 }
-

@@ -221,3 +221,74 @@ CREATE TABLE pr.supplier_evaluation (
     row_version     integer      NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE pr.purchasing_info_record (
+    id              uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id uuid          NOT NULL,
+    info_record_no  varchar(50)   NOT NULL,
+    vendor_id       uuid          NOT NULL,
+    item_id         uuid          NOT NULL,
+    unit_price      numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code   varchar(3)    NOT NULL DEFAULT 'IDR',
+    min_order_qty   numeric(20,4) NOT NULL DEFAULT 1,
+    lead_time_days  integer       NOT NULL DEFAULT 0,
+    valid_from      date          NOT NULL,
+    valid_to        date,
+    is_active       boolean       NOT NULL DEFAULT true,
+    created_at      timestamptz   NOT NULL DEFAULT now(),
+    created_by      uuid          NOT NULL,
+    updated_at      timestamptz   NOT NULL DEFAULT now(),
+    updated_by      uuid,
+    deleted_at      timestamptz,
+    row_version     integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE po.planned_delivery_cost (
+    id                uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id   uuid          NOT NULL,
+    purchase_order_id uuid          NOT NULL REFERENCES po.purchase_order (id) ON DELETE CASCADE,
+    cost_type         varchar(30)   NOT NULL DEFAULT 'Freight',
+    description       varchar(200)  NOT NULL DEFAULT '',
+    amount            numeric(20,4) NOT NULL DEFAULT 0,
+    allocation_method varchar(20)   NOT NULL DEFAULT 'ByValue',
+    currency_code     varchar(3)    NOT NULL DEFAULT 'IDR',
+    created_at        timestamptz   NOT NULL DEFAULT now(),
+    created_by        uuid          NOT NULL,
+    updated_at        timestamptz   NOT NULL DEFAULT now(),
+    updated_by        uuid,
+    deleted_at        timestamptz,
+    row_version       integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE po.subcontract_component (
+    id                uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id   uuid          NOT NULL,
+    purchase_order_id uuid          NOT NULL REFERENCES po.purchase_order (id) ON DELETE CASCADE,
+    po_line_id        uuid          NOT NULL REFERENCES po.po_line (id) ON DELETE CASCADE,
+    component_item_id uuid          NOT NULL,
+    required_qty      numeric(20,4) NOT NULL DEFAULT 0,
+    issued_qty        numeric(20,4) NOT NULL DEFAULT 0,
+    created_at        timestamptz   NOT NULL DEFAULT now(),
+    created_by        uuid          NOT NULL,
+    updated_at        timestamptz   NOT NULL DEFAULT now(),
+    updated_by        uuid,
+    deleted_at        timestamptz,
+    row_version       integer       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE po.ers_settlement (
+    id                   uuid          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id      uuid          NOT NULL,
+    purchase_order_id    uuid          NOT NULL REFERENCES po.purchase_order (id) ON DELETE CASCADE,
+    document_no          varchar(50)   NOT NULL,
+    base_amount          numeric(20,4) NOT NULL DEFAULT 0,
+    delivery_cost_amount numeric(20,4) NOT NULL DEFAULT 0,
+    total_amount         numeric(20,4) NOT NULL DEFAULT 0,
+    currency_code        varchar(3)    NOT NULL DEFAULT 'IDR',
+    created_at           timestamptz   NOT NULL DEFAULT now(),
+    created_by           uuid          NOT NULL,
+    PRIMARY KEY (id)
+);

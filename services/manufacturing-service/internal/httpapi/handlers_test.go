@@ -22,6 +22,10 @@ type fakeMfgStore struct {
 	wos         map[uuid.UUID]manufacturingdb.GetWorkOrderRow
 	workCenters map[uuid.UUID]manufacturingdb.ListWorkCentersRow
 	routings    map[uuid.UUID]manufacturingdb.ListRoutingStepsRow
+	mto         map[uuid.UUID]manufacturingdb.GetMTOWorkOrderRow
+	coProducts  map[uuid.UUID]manufacturingdb.ListBomCoProductsRow
+	reps        map[uuid.UUID]manufacturingdb.GetRepetitiveOrderRow
+	schedules   []manufacturingdb.ListCapacitySchedulesRow
 	outbox      []manufacturingdb.InsertOutboxParams
 }
 
@@ -32,6 +36,9 @@ func newFakeMfgStore() *fakeMfgStore {
 		wos:         make(map[uuid.UUID]manufacturingdb.GetWorkOrderRow),
 		workCenters: make(map[uuid.UUID]manufacturingdb.ListWorkCentersRow),
 		routings:    make(map[uuid.UUID]manufacturingdb.ListRoutingStepsRow),
+		mto:         make(map[uuid.UUID]manufacturingdb.GetMTOWorkOrderRow),
+		coProducts:  make(map[uuid.UUID]manufacturingdb.ListBomCoProductsRow),
+		reps:        make(map[uuid.UUID]manufacturingdb.GetRepetitiveOrderRow),
 	}
 }
 

@@ -5,6 +5,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -31,6 +32,17 @@ type Store interface {
 	CreateRoutingStep(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CreateRoutingStepParams) (manufacturingdb.CreateRoutingStepRow, error)
 	ListRoutingStepsWithCount(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ListRoutingStepsParams) ([]manufacturingdb.ListRoutingStepsRow, int64, error)
 	DeleteRoutingStep(ctx context.Context, scope []uuid.UUID, id, actor uuid.UUID) (int64, error)
+	CreateMTOWorkOrderAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CreateMTOWorkOrderParams, ev manufacturingdb.InsertOutboxParams) (manufacturingdb.CreateMTOWorkOrderRow, error)
+	GetMTO(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (manufacturingdb.GetMTOWorkOrderRow, error)
+	ScheduleWorkOrderAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ScheduleWorkOrderParams, ev manufacturingdb.InsertOutboxParams) (manufacturingdb.ScheduleWorkOrderRow, error)
+	CreateCoProductAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CreateBomCoProductParams, ev manufacturingdb.InsertOutboxParams) (manufacturingdb.CreateBomCoProductRow, error)
+	ListCoProducts(ctx context.Context, scope []uuid.UUID, bomID uuid.UUID) ([]manufacturingdb.ListBomCoProductsRow, error)
+	CreateRepetitiveOrderAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.CreateRepetitiveOrderParams, ev manufacturingdb.InsertOutboxParams) (manufacturingdb.CreateRepetitiveOrderRow, error)
+	GetRepetitiveOrder(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (manufacturingdb.GetRepetitiveOrderRow, error)
+	ListRepetitiveOrdersWithCount(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ListRepetitiveOrdersParams) ([]manufacturingdb.ListRepetitiveOrdersRow, int64, error)
+	BackflushRepetitiveOrderAndEmit(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.BackflushRepetitiveOrderParams, ev manufacturingdb.InsertOutboxParams) (manufacturingdb.BackflushRepetitiveOrderRow, error)
+	ScheduleCapacityAndEmit(ctx context.Context, scope []uuid.UUID, in repository.CapacityPlanInput, ev manufacturingdb.InsertOutboxParams) (manufacturingdb.CreateCapacityScheduleRow, time.Time, time.Time, error)
+	ListCapacitySchedulesWithCount(ctx context.Context, scope []uuid.UUID, arg manufacturingdb.ListCapacitySchedulesParams) ([]manufacturingdb.ListCapacitySchedulesRow, int64, error)
 }
 
 // Server serves HTTP endpoints for manufacturing-service.
@@ -67,4 +79,16 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /routings", s.listRoutings)
 	mux.HandleFunc("POST /routings", s.createRoutingStep)
 	mux.HandleFunc("DELETE /routings/{id}", s.deleteRoutingStep)
+
+	mux.HandleFunc("POST /work-orders/mto", s.createMTOWorkOrder)
+	mux.HandleFunc("GET /work-orders/{id}/mto", s.getMTOWorkOrder)
+	mux.HandleFunc("PUT /work-orders/{id}/mto/schedule", s.scheduleWorkOrder)
+	mux.HandleFunc("POST /bill-of-materials/{id}/co-products", s.createCoProduct)
+	mux.HandleFunc("GET /bill-of-materials/{id}/co-products", s.listCoProducts)
+	mux.HandleFunc("POST /repetitive-orders", s.createRepetitiveOrder)
+	mux.HandleFunc("GET /repetitive-orders", s.listRepetitiveOrders)
+	mux.HandleFunc("GET /repetitive-orders/{id}", s.getRepetitiveOrder)
+	mux.HandleFunc("POST /repetitive-orders/{id}/backflush", s.backflushRepetitiveOrder)
+	mux.HandleFunc("POST /capacity-schedule", s.planCapacitySchedule)
+	mux.HandleFunc("GET /capacity-schedule", s.listCapacitySchedules)
 }

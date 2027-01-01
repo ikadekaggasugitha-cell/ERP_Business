@@ -20,6 +20,9 @@ type fakeAssetStore struct {
 	createCalls int
 	assetRow    *astdb.AstAsset
 	locs        []astdb.ListFunctionalLocationsRow
+	boms        []astdb.ListEquipmentBOMsRow
+	bomLines    map[uuid.UUID][]astdb.ListEquipmentBOMLinesRow
+	outbox      []astdb.InsertOutboxParams
 }
 
 func (f *fakeAssetStore) CreateAsset(context.Context, []uuid.UUID, astdb.CreateAssetParams) (astdb.CreateAssetRow, error) {

@@ -40,6 +40,42 @@ type MntMaintenanceSchedule struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type MntMeasurementReading struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	MeasuringPointID uuid.UUID          `json:"measuring_point_id"`
+	ReadingValue     pgtype.Numeric     `json:"reading_value"`
+	DeltaValue       pgtype.Numeric     `json:"delta_value"`
+	ReadingAt        pgtype.Timestamptz `json:"reading_at"`
+	RecordedBy       uuid.UUID          `json:"recorded_by"`
+	Notes            *string            `json:"notes"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
+}
+
+type MntMeasuringPoint struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	Code           string             `json:"code"`
+	Name           string             `json:"name"`
+	AssetRef       uuid.UUID          `json:"asset_ref"`
+	PointType      string             `json:"point_type"`
+	Unit           string             `json:"unit"`
+	CurrentValue   pgtype.Numeric     `json:"current_value"`
+	Status         string             `json:"status"`
+	Description    *string            `json:"description"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
 type MntNotification struct {
 	ID                    uuid.UUID          `json:"id"`
 	OrganizationID        uuid.UUID          `json:"organization_id"`

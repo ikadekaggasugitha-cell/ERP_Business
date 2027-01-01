@@ -78,7 +78,7 @@ var rolePermissions = map[string][]string{
 	"FINANCE_MANAGER": {
 		"gl.create", "gl.read", "gl.update", "gl.approve", "gl:read", "gl:write", "gl:approve",
 		"ap.create", "ap.read", "ap.update", "ap.approve", "ap:read", "ap:write", "ap:approve",
-		"ar.create", "ar.read", "ar.update", "ar.approve", "ar:read", "ar:write", "ar:approve",
+		"ar.create", "ar.read", "ar.update", "ar.approve", "ar:read", "ar:write", "ar:approve", "credit:release",
 		"coa:read", "coa:write",
 		"tax.create", "tax.read", "tax.update", "tax.approve", "tax:read", "tax:write", "tax:approve",
 		"currency:read", "currency:write",

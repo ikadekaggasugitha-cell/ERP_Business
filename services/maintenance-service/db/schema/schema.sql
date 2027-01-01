@@ -127,3 +127,42 @@ CREATE TABLE mnt.notification (
     row_version             INTEGER     NOT NULL DEFAULT 1,
     PRIMARY KEY (id)
 );
+
+CREATE TABLE mnt.measuring_point (
+    id              UUID          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id UUID          NOT NULL,
+    code            VARCHAR(50)   NOT NULL,
+    name            VARCHAR(150)  NOT NULL,
+    asset_ref       UUID          NOT NULL,
+    point_type      VARCHAR(20)   NOT NULL DEFAULT 'MachineHours',
+    unit            VARCHAR(20)   NOT NULL DEFAULT 'h',
+    current_value   NUMERIC(20,4) NOT NULL DEFAULT 0,
+    status          VARCHAR(20)   NOT NULL DEFAULT 'Active',
+    description     TEXT,
+    created_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    created_by      UUID          NOT NULL,
+    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_by      UUID,
+    deleted_at      TIMESTAMPTZ,
+    row_version     INTEGER       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE (organization_id, code)
+);
+
+CREATE TABLE mnt.measurement_reading (
+    id                 UUID          NOT NULL DEFAULT gen_random_uuid(),
+    organization_id    UUID          NOT NULL,
+    measuring_point_id UUID          NOT NULL REFERENCES mnt.measuring_point (id) ON DELETE CASCADE,
+    reading_value      NUMERIC(20,4) NOT NULL,
+    delta_value        NUMERIC(20,4) NOT NULL DEFAULT 0,
+    reading_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    recorded_by        UUID          NOT NULL,
+    notes              TEXT,
+    created_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    created_by         UUID          NOT NULL,
+    updated_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_by         UUID,
+    deleted_at         TIMESTAMPTZ,
+    row_version        INTEGER       NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);

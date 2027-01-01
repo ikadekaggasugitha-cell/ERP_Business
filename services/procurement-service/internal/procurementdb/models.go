@@ -41,6 +41,36 @@ type GrGrLine struct {
 	RowVersion     int32              `json:"row_version"`
 }
 
+type PoErsSettlement struct {
+	ID                 uuid.UUID          `json:"id"`
+	OrganizationID     uuid.UUID          `json:"organization_id"`
+	PurchaseOrderID    uuid.UUID          `json:"purchase_order_id"`
+	DocumentNo         string             `json:"document_no"`
+	BaseAmount         pgtype.Numeric     `json:"base_amount"`
+	DeliveryCostAmount pgtype.Numeric     `json:"delivery_cost_amount"`
+	TotalAmount        pgtype.Numeric     `json:"total_amount"`
+	CurrencyCode       string             `json:"currency_code"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	CreatedBy          uuid.UUID          `json:"created_by"`
+}
+
+type PoPlannedDeliveryCost struct {
+	ID               uuid.UUID          `json:"id"`
+	OrganizationID   uuid.UUID          `json:"organization_id"`
+	PurchaseOrderID  uuid.UUID          `json:"purchase_order_id"`
+	CostType         string             `json:"cost_type"`
+	Description      string             `json:"description"`
+	Amount           pgtype.Numeric     `json:"amount"`
+	AllocationMethod string             `json:"allocation_method"`
+	CurrencyCode     string             `json:"currency_code"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CreatedBy        uuid.UUID          `json:"created_by"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy        *uuid.UUID         `json:"updated_by"`
+	DeletedAt        pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion       int32              `json:"row_version"`
+}
+
 type PoPoLine struct {
 	ID              uuid.UUID          `json:"id"`
 	OrganizationID  uuid.UUID          `json:"organization_id"`
@@ -75,6 +105,22 @@ type PoPurchaseOrder struct {
 	UpdatedBy             *uuid.UUID         `json:"updated_by"`
 	DeletedAt             pgtype.Timestamptz `json:"deleted_at"`
 	RowVersion            int32              `json:"row_version"`
+}
+
+type PoSubcontractComponent struct {
+	ID              uuid.UUID          `json:"id"`
+	OrganizationID  uuid.UUID          `json:"organization_id"`
+	PurchaseOrderID uuid.UUID          `json:"purchase_order_id"`
+	PoLineID        uuid.UUID          `json:"po_line_id"`
+	ComponentItemID uuid.UUID          `json:"component_item_id"`
+	RequiredQty     pgtype.Numeric     `json:"required_qty"`
+	IssuedQty       pgtype.Numeric     `json:"issued_qty"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       uuid.UUID          `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       *uuid.UUID         `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion      int32              `json:"row_version"`
 }
 
 type PrMasterdataCache struct {
@@ -148,6 +194,27 @@ type PrPurchaseRequisition struct {
 	Status         string             `json:"status"`
 	WorkflowRef    *string            `json:"workflow_ref"`
 	NeededDate     pgtype.Date        `json:"needed_date"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      uuid.UUID          `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      *uuid.UUID         `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	RowVersion     int32              `json:"row_version"`
+}
+
+type PrPurchasingInfoRecord struct {
+	ID             uuid.UUID          `json:"id"`
+	OrganizationID uuid.UUID          `json:"organization_id"`
+	InfoRecordNo   string             `json:"info_record_no"`
+	VendorID       uuid.UUID          `json:"vendor_id"`
+	ItemID         uuid.UUID          `json:"item_id"`
+	UnitPrice      pgtype.Numeric     `json:"unit_price"`
+	CurrencyCode   string             `json:"currency_code"`
+	MinOrderQty    pgtype.Numeric     `json:"min_order_qty"`
+	LeadTimeDays   int32              `json:"lead_time_days"`
+	ValidFrom      pgtype.Date        `json:"valid_from"`
+	ValidTo        pgtype.Date        `json:"valid_to"`
+	IsActive       bool               `json:"is_active"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      uuid.UUID          `json:"created_by"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`

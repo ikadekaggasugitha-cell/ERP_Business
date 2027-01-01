@@ -29,6 +29,16 @@ type Store interface {
 	GetPartnerFunction(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.GetPartnerFunctionRow, error)
 	DeletePartnerFunctionAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeletePartnerFunctionParams, ev masterdatadb.InsertOutboxParams) (int64, error)
 
+	CreateItemViewAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreateItemViewParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemViewRow, error)
+	ListItemViews(ctx context.Context, scope []uuid.UUID, itemID uuid.UUID, viewScope *string) ([]masterdatadb.ListItemViewsRow, error)
+	GetItemView(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.GetItemViewRow, error)
+	DeleteItemViewAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeleteItemViewParams, ev masterdatadb.InsertOutboxParams) (int64, error)
+	CreateVariantCharacteristicAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreateItemVariantCharacteristicParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemVariantCharacteristicRow, error)
+	ListVariantCharacteristics(ctx context.Context, scope []uuid.UUID, itemID uuid.UUID) ([]masterdatadb.ListItemVariantCharacteristicsRow, error)
+	GetVariantCharacteristic(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.GetItemVariantCharacteristicRow, error)
+	DeleteVariantCharacteristicAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.DeleteItemVariantCharacteristicParams, ev masterdatadb.InsertOutboxParams) (int64, error)
+	CreateItemUOMAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreateItemUOMRowParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemUOMRowRow, error)
+
 	CreateItemAndEmit(ctx context.Context, scope []uuid.UUID, arg masterdatadb.CreateItemParams, ev masterdatadb.InsertOutboxParams) (masterdatadb.CreateItemRow, error)
 	GetItemWithUOMs(ctx context.Context, scope []uuid.UUID, id uuid.UUID) (masterdatadb.MdItem, []masterdatadb.ListItemUOMsRow, error)
 	ListItemsWithCount(ctx context.Context, scope []uuid.UUID, arg masterdatadb.ListItemsParams) ([]masterdatadb.ListItemsRow, int64, error)
@@ -65,6 +75,15 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /items/{id}", s.getItem)
 	mux.HandleFunc("PUT /items/{id}", s.updateItem)
 	mux.HandleFunc("DELETE /items/{id}", s.deleteItem)
+
+	mux.HandleFunc("GET /items/{id}/views", s.listItemViews)
+	mux.HandleFunc("POST /items/{id}/views", s.createItemView)
+	mux.HandleFunc("DELETE /items/{id}/views/{viewId}", s.deleteItemView)
+	mux.HandleFunc("GET /items/{id}/variant-characteristics", s.listVariantCharacteristics)
+	mux.HandleFunc("POST /items/{id}/variant-characteristics", s.createVariantCharacteristic)
+	mux.HandleFunc("DELETE /items/{id}/variant-characteristics/{characteristicId}", s.deleteVariantCharacteristic)
+	mux.HandleFunc("POST /items/{id}/uoms", s.createItemUOM)
+	mux.HandleFunc("GET /items/{id}/uom-conversions", s.convertItemUOM)
 }
 
 func requireRead(w http.ResponseWriter, r *http.Request) ([]uuid.UUID, bool) {

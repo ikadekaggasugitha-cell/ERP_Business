@@ -130,12 +130,15 @@ WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: CreateRoutingStep :one
 INSERT INTO mfg.routing_step (
-    organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version;
+    organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit,
+    is_external, external_vendor_id, external_price, external_lead_days, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+RETURNING id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit,
+          is_external, external_vendor_id, external_price, external_lead_days, row_version;
 
 -- name: ListRoutingSteps :many
-SELECT id, organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version
+SELECT id, organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit,
+       is_external, external_vendor_id, external_price, external_lead_days, row_version
 FROM mfg.routing_step
 WHERE deleted_at IS NULL
   AND (sqlc.narg(bom_id)::uuid IS NULL OR bom_id = sqlc.narg(bom_id))

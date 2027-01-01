@@ -18,11 +18,17 @@ import (
 )
 
 type fakeTreasuryStore struct {
-	settledEvents []treasurydb.InsertOutboxParams
-	bankEvents    []treasurydb.InsertOutboxParams
-	createdBy     uuid.UUID
-	allocs        []treasurydb.ListPaymentAllocationsRow
-	updatedAllocs []treasurydb.CreatePaymentAllocationParams
+	settledEvents    []treasurydb.InsertOutboxParams
+	bankEvents       []treasurydb.InsertOutboxParams
+	createdBy        uuid.UUID
+	allocs           []treasurydb.ListPaymentAllocationsRow
+	updatedAllocs    []treasurydb.CreatePaymentAllocationParams
+	forecastLines    []treasurydb.ListCashForecastLinesRow
+	loanContracts    []treasurydb.ListLoanContractsRow
+	fxHedges         []treasurydb.ListFxHedgeContractsRow
+	openLines        []treasurydb.ListOpenCashForecastLinesRow
+	paymentsOverride []treasurydb.ListPaymentsRow
+	planningEvents   []treasurydb.InsertOutboxParams
 }
 
 func (f *fakeTreasuryStore) CreateBankAccountAndEmit(_ context.Context, _ []uuid.UUID, _ treasurydb.CreateBankAccountParams, ev treasurydb.InsertOutboxParams) (treasurydb.CreateBankAccountRow, error) {
@@ -82,6 +88,9 @@ func (f *fakeTreasuryStore) GetWithAllocations(_ context.Context, scope []uuid.U
 }
 
 func (f *fakeTreasuryStore) ListWithCount(_ context.Context, scope []uuid.UUID, _ treasurydb.ListPaymentsParams) ([]treasurydb.ListPaymentsRow, int64, error) {
+	if f.paymentsOverride != nil {
+		return f.paymentsOverride, int64(len(f.paymentsOverride)), nil
+	}
 	amt, _ := platform.ParseNumeric("500.0000")
 	dt, _ := platform.ParseDate("2026-03-15")
 	return []treasurydb.ListPaymentsRow{{

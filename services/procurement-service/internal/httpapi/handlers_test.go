@@ -32,6 +32,10 @@ type fakePOStore struct {
 	agreements map[uuid.UUID]procurementdb.ListOutlineAgreementsRow
 	evals      []procurementdb.ListSupplierEvaluationsRow
 	outbox     []procurementdb.InsertOutboxParams
+	pirs       map[uuid.UUID]procurementdb.GetPurchasingInfoRecordRow
+	costs      map[uuid.UUID]procurementdb.GetPlannedDeliveryCostRow
+	subs       map[uuid.UUID]procurementdb.GetSubcontractComponentRow
+	ersByPO    map[uuid.UUID]procurementdb.GetERSSettlementByPORow
 }
 
 func newFakePOStore() *fakePOStore {

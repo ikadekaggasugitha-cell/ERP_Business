@@ -171,9 +171,11 @@ func (q *Queries) CreateBomLine(ctx context.Context, arg CreateBomLineParams) er
 
 const createRoutingStep = `-- name: CreateRoutingStep :one
 INSERT INTO mfg.routing_step (
-    organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version
+    organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit,
+    is_external, external_vendor_id, external_price, external_lead_days, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+RETURNING id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit,
+          is_external, external_vendor_id, external_price, external_lead_days, row_version
 `
 
 type CreateRoutingStepParams struct {
@@ -184,6 +186,10 @@ type CreateRoutingStepParams struct {
 	OperationName     string         `json:"operation_name"`
 	SetupMinutes      pgtype.Numeric `json:"setup_minutes"`
 	RunMinutesPerUnit pgtype.Numeric `json:"run_minutes_per_unit"`
+	IsExternal        bool           `json:"is_external"`
+	ExternalVendorID  *uuid.UUID     `json:"external_vendor_id"`
+	ExternalPrice     pgtype.Numeric `json:"external_price"`
+	ExternalLeadDays  int32          `json:"external_lead_days"`
 	CreatedBy         uuid.UUID      `json:"created_by"`
 }
 
@@ -195,6 +201,10 @@ type CreateRoutingStepRow struct {
 	OperationName     string         `json:"operation_name"`
 	SetupMinutes      pgtype.Numeric `json:"setup_minutes"`
 	RunMinutesPerUnit pgtype.Numeric `json:"run_minutes_per_unit"`
+	IsExternal        bool           `json:"is_external"`
+	ExternalVendorID  *uuid.UUID     `json:"external_vendor_id"`
+	ExternalPrice     pgtype.Numeric `json:"external_price"`
+	ExternalLeadDays  int32          `json:"external_lead_days"`
 	RowVersion        int32          `json:"row_version"`
 }
 
@@ -207,6 +217,10 @@ func (q *Queries) CreateRoutingStep(ctx context.Context, arg CreateRoutingStepPa
 		arg.OperationName,
 		arg.SetupMinutes,
 		arg.RunMinutesPerUnit,
+		arg.IsExternal,
+		arg.ExternalVendorID,
+		arg.ExternalPrice,
+		arg.ExternalLeadDays,
 		arg.CreatedBy,
 	)
 	var i CreateRoutingStepRow
@@ -218,6 +232,10 @@ func (q *Queries) CreateRoutingStep(ctx context.Context, arg CreateRoutingStepPa
 		&i.OperationName,
 		&i.SetupMinutes,
 		&i.RunMinutesPerUnit,
+		&i.IsExternal,
+		&i.ExternalVendorID,
+		&i.ExternalPrice,
+		&i.ExternalLeadDays,
 		&i.RowVersion,
 	)
 	return i, err
@@ -558,7 +576,8 @@ func (q *Queries) ListBomLines(ctx context.Context, bomID uuid.UUID) ([]ListBomL
 }
 
 const listRoutingSteps = `-- name: ListRoutingSteps :many
-SELECT id, organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit, row_version
+SELECT id, organization_id, bom_id, step_no, work_center_id, operation_name, setup_minutes, run_minutes_per_unit,
+       is_external, external_vendor_id, external_price, external_lead_days, row_version
 FROM mfg.routing_step
 WHERE deleted_at IS NULL
   AND ($3::uuid IS NULL OR bom_id = $3)
@@ -581,6 +600,10 @@ type ListRoutingStepsRow struct {
 	OperationName     string         `json:"operation_name"`
 	SetupMinutes      pgtype.Numeric `json:"setup_minutes"`
 	RunMinutesPerUnit pgtype.Numeric `json:"run_minutes_per_unit"`
+	IsExternal        bool           `json:"is_external"`
+	ExternalVendorID  *uuid.UUID     `json:"external_vendor_id"`
+	ExternalPrice     pgtype.Numeric `json:"external_price"`
+	ExternalLeadDays  int32          `json:"external_lead_days"`
 	RowVersion        int32          `json:"row_version"`
 }
 
@@ -602,6 +625,10 @@ func (q *Queries) ListRoutingSteps(ctx context.Context, arg ListRoutingStepsPara
 			&i.OperationName,
 			&i.SetupMinutes,
 			&i.RunMinutesPerUnit,
+			&i.IsExternal,
+			&i.ExternalVendorID,
+			&i.ExternalPrice,
+			&i.ExternalLeadDays,
 			&i.RowVersion,
 		); err != nil {
 			return nil, err
